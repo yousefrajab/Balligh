@@ -1,0 +1,504 @@
+// بلّغ — database schema. See docs/SPEC.md section 5.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrgType {
+  MUNICIPALITY
+  NGO
+  CAMP_COMMITTEE
+  OTHER
+}
+
+enum OrgRole {
+  REVIEWER
+  ORG_ADMIN
+}
+
+enum AreaType {
+  NEIGHBORHOOD
+  CAMP
+  DISPLACEMENT_SITE
+}
+
+enum ReportStatus {
+  NEW
+  UNDER_REVIEW
+  VERIFIED
+  CLOSED
+  REJECTED
+  DUPLICATE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum PriorityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum AiMethod {
+  IMAGE
+  TEXT
+  IMAGE_TEXT
+}
+
+enum AiStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum DuplicateDecision {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum ExperimentStatus {
+  DRAFT
+  RUNNING
+  DONE
+  FAILED
+}
+
+// ───────────────────────────── Accounts ─────────────────────────────
+
+model User {
+  id              Int        @id @default(autoincrement())
+  name            String     @db.VarChar(80)
+  email           String     @unique @db.VarChar(191)
+  phone           String?    @db.VarChar(20)
+  passwordHash    String     @db.VarChar(100)
+  role            UserRole   @default(USER)
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  avatarPath      String?    @db.VarChar(255)
+  locale          String     @default("ar") @db.VarChar(5)
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  memberships   OrganizationMember[]
+  reports       Report[]              @relation("ReportAuthor")
+  confirmations ReportConfirmation[]
+  notifications Notification[]
+  statusChanges ReportStatusHistory[]
+  notes         ReportNote[]
+  auditLogs     AuditLog[]
+  tokens        UserToken[]
+
+  @@map("users")
+}
+
+/// One-time tokens for email verification and password reset (stored hashed).
+model UserToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  type      String    @db.VarChar(30) // EMAIL_VERIFY | PASSWORD_RESET
+  tokenHash String    @unique @db.VarChar(100)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("user_tokens")
+}
+
+model Organization {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(120)
+  slug        String     @unique @db.VarChar(140)
+  type        OrgType    @default(OTHER)
+  description String?    @db.Text
+  logoPath    String?    @db.VarChar(255)
+  email       String?    @db.VarChar(191)
+  phone       String?    @db.VarChar(20)
+  website     String?    @db.VarChar(191)
+  isPublic    Boolean    @default(true)
+  status      UserStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  members OrganizationMember[]
+  areas   Area[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             Int      @id @default(autoincrement())
+  organizationId Int
+  userId         Int
+  role           OrgRole  @default(REVIEWER)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+// ───────────────────────────── Places ─────────────────────────────
+
+/// A neighbourhood, camp or displacement site. Polygon is GeoJSON; the bounding box makes
+/// "which area contains this point" fast before the exact point-in-polygon check.
+model Area {
+  id             Int      @id @default(autoincrement())
+  name           String   @db.VarChar(120)
+  type           AreaType @default(NEIGHBORHOOD)
+  polygon        Json
+  minLat         Decimal  @db.Decimal(10, 7)
+  maxLat         Decimal  @db.Decimal(10, 7)
+  minLng         Decimal  @db.Decimal(10, 7)
+  maxLng         Decimal  @db.Decimal(10, 7)
+  organizationId Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  reports      Report[]
+
+  @@index([minLat, maxLat, minLng, maxLng])
+  @@map("areas")
+}
+
+// ───────────────────────────── Reports ─────────────────────────────
+
+model Category {
+  id             Int      @id @default(autoincrement())
+  code           String   @unique @db.VarChar(40)
+  nameAr         String   @db.VarChar(80)
+  nameEn         String   @db.VarChar(80)
+  descriptionAr  String?  @db.Text
+  icon           String   @default("circle-help") @db.VarChar(40)
+  color          String   @default("#64748b") @db.VarChar(9)
+  severityWeight Float    @default(0.5)
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reports Report[]
+
+  @@map("categories")
+}
+
+model Report {
+  id                 Int           @id @default(autoincrement())
+  /// Public reference, e.g. BL-2026-000123
+  reference          String        @unique @db.VarChar(20)
+  authorId           Int?
+  description        String        @db.Text
+  summary            String?       @db.Text
+  categoryId         Int?
+  severity           Severity?
+  priorityScore      Int           @default(0)
+  priorityLevel      PriorityLevel @default(LOW)
+  priorityOverride   Boolean       @default(false)
+  status             ReportStatus  @default(NEW)
+  latitude           Decimal       @db.Decimal(10, 7)
+  longitude          Decimal       @db.Decimal(10, 7)
+  /// Rounded position shown to the public (about 100 m)
+  publicLatitude     Decimal       @db.Decimal(10, 7)
+  publicLongitude    Decimal       @db.Decimal(10, 7)
+  accuracyMeters     Int?
+  addressText        String?       @db.VarChar(255)
+  areaId             Int?
+  duplicateOfId      Int?
+  confirmationsCount Int           @default(0)
+  aiStatus           AiStatus      @default(PENDING)
+  isPubliclyVisible  Boolean       @default(false)
+  closeReason        String?       @db.VarChar(255)
+  observedAt         DateTime      @default(now())
+  reviewedAt         DateTime?
+  closedAt           DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  author        User?                 @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  category      Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  area          Area?                 @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  duplicateOf   Report?               @relation("Duplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates    Report[]              @relation("Duplicates")
+  images        ReportImage[]
+  analyses      AiAnalysis[]
+  history       ReportStatusHistory[]
+  notes         ReportNote[]
+  confirmations ReportConfirmation[]
+  candidatesA   DuplicateCandidate[]  @relation("CandidateReport")
+  candidatesB   DuplicateCandidate[]  @relation("CandidateMatch")
+
+  @@index([status, priorityScore])
+  @@index([latitude, longitude])
+  @@index([categoryId, createdAt])
+  @@index([areaId, status])
+  @@index([authorId, createdAt])
+  @@map("reports")
+}
+
+model ReportImage {
+  id        Int      @id @default(autoincrement())
+  reportId  Int
+  path      String   @db.VarChar(255)
+  thumbPath String   @db.VarChar(255)
+  width     Int
+  height    Int
+  sizeBytes Int
+  /// 64-bit perceptual hash (hex) for near-duplicate image detection
+  phash     String?  @db.VarChar(16)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_images")
+}
+
+/// One Gemini analysis of a report (a report can have several: image, text, image+text, retries).
+model AiAnalysis {
+  id                  Int       @id @default(autoincrement())
+  reportId            Int
+  method              AiMethod
+  model               String    @db.VarChar(60)
+  status              AiStatus  @default(PENDING)
+  categoryCode        String?   @db.VarChar(40)
+  confidence          Float?
+  severity            Severity?
+  summary             String?   @db.Text
+  hazards             Json?
+  keywords            Json?
+  imageTextConsistent Boolean?
+  containsPeople      Boolean?
+  rawResponse         Json?
+  error               String?   @db.Text
+  latencyMs           Int?
+  createdAt           DateTime  @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, method])
+  @@map("ai_analyses")
+}
+
+model ReportStatusHistory {
+  id         Int           @id @default(autoincrement())
+  reportId   Int
+  fromStatus ReportStatus?
+  toStatus   ReportStatus
+  userId     Int?
+  reason     String?       @db.VarChar(500)
+  createdAt  DateTime      @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+  @@map("report_status_history")
+}
+
+/// Internal notes, visible to reviewers only.
+model ReportNote {
+  id        Int      @id @default(autoincrement())
+  reportId  Int
+  userId    Int?
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+  @@map("report_notes")
+}
+
+/// "I see this problem too."
+model ReportConfirmation {
+  id        Int      @id @default(autoincrement())
+  reportId  Int
+  userId    Int
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, userId])
+  @@map("report_confirmations")
+}
+
+model DuplicateCandidate {
+  id             Int               @id @default(autoincrement())
+  reportId       Int
+  matchId        Int
+  distanceMeters Float
+  hoursApart     Float
+  categoryScore  Float
+  textScore      Float?
+  imageScore     Float?
+  totalScore     Float
+  decision       DuplicateDecision @default(PENDING)
+  decidedById    Int?
+  decidedAt      DateTime?
+  createdAt      DateTime          @default(now())
+
+  report Report @relation("CandidateReport", fields: [reportId], references: [id], onDelete: Cascade)
+  match  Report @relation("CandidateMatch", fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, matchId])
+  @@index([decision, totalScore])
+  @@map("duplicate_candidates")
+}
+
+// ───────────────────────────── System ─────────────────────────────
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  type      String    @db.VarChar(50)
+  data      Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  action     String   @db.VarChar(60)
+  entityType String   @db.VarChar(40)
+  entityId   Int?
+  before     Json?
+  after      Json?
+  ip         String?  @db.VarChar(45)
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model ContactMessage {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(80)
+  email     String    @db.VarChar(191)
+  subject   String    @db.VarChar(150)
+  body      String    @db.Text
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("contact_messages")
+}
+
+// ───────────────────────────── Research ─────────────────────────────
+
+model Experiment {
+  id          Int              @id @default(autoincrement())
+  name        String           @db.VarChar(120)
+  description String?          @db.Text
+  model       String           @db.VarChar(60)
+  temperature Float            @default(0)
+  repeats     Int              @default(1)
+  status      ExperimentStatus @default(DRAFT)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  samples ExperimentSample[]
+  runs    ExperimentRun[]
+
+  @@map("experiments")
+}
+
+/// One test case: an image, a description and the correct category chosen by the team.
+model ExperimentSample {
+  id             Int      @id @default(autoincrement())
+  experimentId   Int
+  imagePath      String   @db.VarChar(255)
+  description    String   @db.Text
+  trueCategory   String   @db.VarChar(40)
+  sourceReportId Int?
+  notes          String?  @db.VarChar(255)
+  createdAt      DateTime @default(now())
+
+  experiment Experiment         @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  results    ExperimentResult[]
+
+  @@index([experimentId])
+  @@map("experiment_samples")
+}
+
+model ExperimentRun {
+  id           Int              @id @default(autoincrement())
+  experimentId Int
+  method       AiMethod
+  repeatIndex  Int              @default(0)
+  status       ExperimentStatus @default(RUNNING)
+  startedAt    DateTime         @default(now())
+  finishedAt   DateTime?
+
+  experiment Experiment         @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  results    ExperimentResult[]
+
+  @@index([experimentId, method])
+  @@map("experiment_runs")
+}
+
+model ExperimentResult {
+  id                Int      @id @default(autoincrement())
+  runId             Int
+  sampleId          Int
+  predictedCategory String?  @db.VarChar(40)
+  confidence        Float?
+  latencyMs         Int?
+  error             String?  @db.Text
+  rawResponse       Json?
+  createdAt         DateTime @default(now())
+
+  run    ExperimentRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  sample ExperimentSample @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, sampleId])
+  @@map("experiment_results")
+}

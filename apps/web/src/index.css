@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+/* Dark mode follows the `dark` class on <html> (set before first paint in index.html). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* بلّغ design tokens. Components use these names (bg-surface, text-muted, border-line, ...). */
+@theme {
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
+
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+
+  --radius-card: 1rem;
+}
+
+:root {
+  --canvas: #f4f7f8;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --line: #e3e9ec;
+  --ink: #0f1f24;
+  --ink-2: #4b5d64;
+  --muted: #7a8a90;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0b1417;
+  --surface: #121e22;
+  --surface-2: #17262b;
+  --line: #24363c;
+  --ink: #e5eef0;
+  --ink-2: #b4c4c9;
+  --muted: #82969c;
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-brand-500;
+}

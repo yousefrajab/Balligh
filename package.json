@@ -1,0 +1,26 @@
+{
+  "name": "balligh",
+  "private": true,
+  "description": "بلّغ — منصة ذكية لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@balligh/api & npm run dev --workspace=web",
+    "dev:api": "npm run dev --workspace=@balligh/api",
+    "dev:web": "npm run dev --workspace=web",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true,
+    "protobufjs@7.6.6": true
+  }
+}
