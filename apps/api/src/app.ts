@@ -8,6 +8,7 @@ import { attachUser } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
 import { adminRouter } from './routes/admin.ts';
 import { authRouter } from './routes/auth.ts';
+import { conversationsRouter, eventsRouter } from './routes/conversations.ts';
 import { invitationsRouter } from './routes/invitations.ts';
 import { orgRouter } from './routes/org.ts';
 import { publicRouter } from './routes/public.ts';
@@ -52,6 +53,8 @@ export function createApp() {
   api.use('/org/:orgId', orgRouter);
   api.use('/admin', adminRouter);
   api.use('/invitations', invitationsRouter);
+  api.use('/conversations', conversationsRouter);
+  api.use('/events', eventsRouter);
 
   app.use('/api/v1', attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.

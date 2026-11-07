@@ -11,7 +11,8 @@ export type NotificationType =
   | 'report.confirmed'          // data: { reportId, reference, count }
   | 'report.analysisDone'       // data: { reportId, reference, category }
   | 'report.markedDuplicate'    // data: { reportId, reference, original }
-  | 'org.added';                // data: { organizationId, organization, role }
+  | 'org.added'                 // data: { organizationId, organization, role }
+  | 'chat.message';             // data: { reportId, reference, team }
 
 export async function notify(userId: number | null | undefined, type: NotificationType, data: Record<string, unknown>) {
   if (!userId) return;

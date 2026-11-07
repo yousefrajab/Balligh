@@ -72,6 +72,7 @@ export function notificationText(n: Notification): string {
     case 'report.categoryChanged': return t('notifications.categoryChanged', vars);
     case 'report.confirmed': return t('notifications.confirmed', vars);
     case 'report.markedDuplicate': return t('notifications.markedDuplicate', { ...vars, original: String(d.original ?? '') });
+    case 'chat.message': return t('notifications.chatMessage', { reference: String(d.reference ?? ''), team: String(d.team ?? '') });
     case 'org.added': return t('notifications.orgAdded', { organization: String(d.organization ?? ''), role: t(`roles.${d.role}`) });
     case 'report.analysisDone': return t(d.category ? 'notifications.analysisDoneWithCategory' : 'notifications.analysisDone', vars);
     default: return n.type;

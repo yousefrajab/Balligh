@@ -96,6 +96,7 @@ export const ar = {
     alreadyDuplicate: 'هذا البلاغ مُعلَّم كمكرر بالفعل.',
   },
   notifications: {
+    chatMessage: 'رسالة جديدة من {team} بخصوص بلاغك {reference}.',
     orgAdded: 'أُضفت إلى «{organization}» بدور {role}. ستجد أدوات المراجعة في القائمة الجانبية.',
     statusChanged: 'تغيّرت حالة بلاغك {reference} إلى «{to}».',
     categoryChanged: 'صحّح مراجع تصنيف بلاغك {reference} إلى «{category}».',
@@ -122,7 +123,7 @@ export const ar = {
     required: 'هذا الحقل مطلوب.', email: 'أدخل بريداً إلكترونياً صحيحاً.', nameMin: 'الاسم قصير جداً.', nameMax: 'الاسم طويل جداً.',
     passwordMin: 'كلمة المرور 8 أحرف على الأقل.', passwordMax: 'كلمة المرور طويلة جداً.', passwordLetter: 'يجب أن تحتوي كلمة المرور على حرف.',
     passwordDigit: 'يجب أن تحتوي كلمة المرور على رقم.', messageMin: 'الرسالة قصيرة جداً.', descriptionMin: 'اكتب وصفاً أوضح (10 أحرف على الأقل).',
-    descriptionMax: 'الوصف طويل جداً.', url: 'أدخل رابطاً صحيحاً يبدأ بـ https://', code: 'الرمز بأحرف إنجليزية كبيرة وأرقام و _ فقط.',
+    descriptionMax: 'الوصف طويل جداً.', messageMax: 'الرسالة طويلة جداً.', url: 'أدخل رابطاً صحيحاً يبدأ بـ https://', code: 'الرمز بأحرف إنجليزية كبيرة وأرقام و _ فقط.',
     icon: 'اسم أيقونة غير صالح.', color: 'اختر لوناً صحيحاً.', polygonPoints: 'ارسم ثلاث نقاط على الأقل.', polygonClosed: 'يجب إغلاق حدود المنطقة.',
     weightsZero: 'يجب أن يكون أحد الأوزان أكبر من صفر.', dateOrder: 'تاريخ البداية بعد تاريخ النهاية.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
   },

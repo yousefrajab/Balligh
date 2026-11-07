@@ -113,6 +113,7 @@ model User {
   auditLogs     AuditLog[]
   tokens        UserToken[]
   invitationsSent OrganizationInvitation[]
+  messagesSent    ReportMessage[]
 
   @@map("users")
 }
@@ -280,6 +281,8 @@ model Report {
   confirmations ReportConfirmation[]
   candidatesA   DuplicateCandidate[]  @relation("CandidateReport")
   candidatesB   DuplicateCandidate[]  @relation("CandidateMatch")
+  conversation  ReportConversation?
+  messages      ReportMessage[]
 
   @@index([status, priorityScore])
   @@index([latitude, longitude])
@@ -525,4 +528,48 @@ model ExperimentResult {
 
   @@unique([runId, sampleId])
   @@map("experiment_results")
+}
+
+
+// ───────────────────────── Conversations (reporter ↔ responsible organization) ─────────────────────────
+
+enum MessageSide {
+  REPORTER
+  STAFF
+  SYSTEM
+}
+
+/// One conversation per report, between its reporter and the team responsible for its area.
+/// Holds the read markers of each side, so unread counts are one indexed query.
+model ReportConversation {
+  id                 Int       @id @default(autoincrement())
+  reportId           Int       @unique
+  messageCount       Int       @default(0)
+  lastMessageAt      DateTime?
+  lastMessageSide    MessageSide?
+  reporterLastReadAt DateTime?
+  staffLastReadAt    DateTime?
+  createdAt          DateTime  @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([lastMessageAt])
+  @@map("report_conversations")
+}
+
+model ReportMessage {
+  id          Int         @id @default(autoincrement())
+  reportId    Int
+  senderId    Int?
+  side        MessageSide
+  body        String      @db.Text
+  /// The reviewer started from an AI-drafted reply (kept for transparency and for the research chapter).
+  aiAssisted  Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  sender User?  @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, id])
+  @@map("report_messages")
 }

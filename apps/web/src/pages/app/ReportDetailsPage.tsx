@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Circle, Marker } from 'react-leaflet';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
+import { ChatPanel } from '../../components/chat';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { get, patch, post } from '../../lib/api';
@@ -71,6 +72,7 @@ export function ReportDetailsPage() {
 
         <div className="space-y-6">
           <AnalysisCard report={report} analysis={analysis} canEdit={isOwner && report.status === 'NEW'} onChanged={refresh} />
+          {isOwner && <ChatPanel reportId={report.id} />}
           <Card>
             <h2 className="mb-4 text-lg font-semibold">سجل الحالة</h2>
             <Timeline history={history} />

@@ -6,6 +6,7 @@ import type { Prisma } from '../generated/prisma/client.ts';
 import { audit } from '../lib/audit.ts';
 import { requireReviewer, type SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
+import { systemMessage } from '../services/chat.ts';
 import { notify } from '../services/notifications.ts';
 import { findNearbyOpen, ownerView, recomputePriority, reportInclude } from '../services/reports.ts';
 import { canTransition, REASON_REQUIRED, reviewScope, shouldPublish, TRANSITIONS } from '../services/review.ts';
@@ -15,6 +16,7 @@ export const reviewRouter = Router();
 reviewRouter.use(requireReviewer);
 
 const idParam = z.coerce.number().int().positive();
+const STATUS_LABEL: Record<string, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
 
 async function loadInScope(id: number, user: SessionUser) {
   const report = await prisma.report.findFirst({ where: { AND: [{ id }, reviewScope(user)] }, include: reportInclude });
@@ -166,6 +168,10 @@ reviewRouter.post('/reports/:id/status', async (req, res) => {
   }
   await audit(req, 'report.status', 'Report', id, { status: report.status }, { status, reason });
   await notify(report.authorId, 'report.statusChanged', { reportId: id, reference: report.reference, from: report.status, to: status, reason: reason ?? null });
+  // Only once a conversation exists: a status change alone should not open a chat.
+  if (await prisma.reportConversation.count({ where: { reportId: id, messageCount: { gt: 0 } } })) {
+    await systemMessage(id, `تغيّرت حالة البلاغ إلى «${STATUS_LABEL[status]}»${reason ? `: ${reason}` : '.'}`);
+  }
 
   const full = await prisma.report.findUniqueOrThrow({ where: { id }, include: reportInclude });
   res.json({ report: ownerView(full) });

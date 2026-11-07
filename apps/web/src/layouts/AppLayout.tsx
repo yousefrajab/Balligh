@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, LayoutDashboard, ListChecks,
+  BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, MessagesSquare, LayoutDashboard, ListChecks,
   LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -8,8 +8,10 @@ import { useSession } from '../auth/session';
 import { cx, Logo, ThemeToggle } from '../components/ui';
 import { t } from '../i18n';
 import { NotificationBell } from '../pages/app/NotificationsPage';
+import { useChatUnread, unreadLabel } from '../components/chat';
+import { useLiveEvents } from '../lib/chat';
 
-type Item = { to: string; label: string; Icon: LucideIcon; ready?: boolean };
+type Item = { to: string; label: string; Icon: LucideIcon; ready?: boolean; badge?: number };
 type Group = { title: string; items: Item[] };
 
 /** Signed-in area: sidebar with the sections each role can use (items not built yet are shown as "soon"). */
@@ -18,6 +20,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  useLiveEvents(!!session.user);
+  const chatUnread = useChatUnread(!!session.user);
   useEffect(() => setOpen(false), [location.pathname]);
 
   const groups: Group[] = [
@@ -28,6 +32,7 @@ export function AppLayout() {
         { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle, ready: true },
         { to: '/app/reports', label: 'بلاغاتي', Icon: FileText, ready: true },
         { to: '/map', label: 'الخريطة العامة', Icon: Map, ready: true },
+        { to: '/app/messages', label: 'المحادثات', Icon: MessagesSquare, ready: true, badge: chatUnread.data?.total },
         { to: '/app/notifications', label: 'الإشعارات', Icon: Bell, ready: true },
         { to: '/app/profile', label: 'الملف الشخصي', Icon: User, ready: true },
       ],
@@ -99,7 +104,7 @@ export function AppLayout() {
           <div key={g.title}>
             <p className="mb-1.5 px-3 text-xs font-semibold text-muted">{g.title}</p>
             <ul className="space-y-0.5">
-              {g.items.map(({ to, label, Icon, ready }) => (
+              {g.items.map(({ to, label, Icon, ready, badge }) => (
                 <li key={to}>
                   {ready ? (
                     <NavLink to={to} end className={({ isActive }) => cx(
@@ -107,6 +112,7 @@ export function AppLayout() {
                       isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
                     )}>
                       <Icon className="size-[18px]" aria-hidden /> {label}
+                      {!!badge && <span className="ms-auto rounded-full bg-signal-500 px-1.5 text-xs font-semibold text-white">{unreadLabel(badge)}</span>}
                     </NavLink>
                   ) : (
                     <span className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted/80" aria-disabled>
@@ -156,7 +162,7 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <BottomNav />
+      <BottomNav chatUnread={chatUnread.data?.total ?? 0} />
     </div>
   );
 }
@@ -165,7 +171,7 @@ export function AppLayout() {
  * Phones: the five things a reporter does, one thumb away (design direction A, "field tool").
  * The middle button is the main action. Hidden on large screens, where the sidebar is enough.
  */
-function BottomNav() {
+function BottomNav({ chatUnread }: { chatUnread: number }) {
   const item = ({ isActive }: { isActive: boolean }) =>
     cx('flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', isActive ? 'text-brand-700 dark:text-brand-300' : 'text-muted');
   return (
@@ -178,7 +184,11 @@ function BottomNav() {
           <PlusCircle className="size-7" />
         </span>
       </NavLink>
-      <NavLink to="/app/notifications" className={item}><Bell className="size-5" /> الإشعارات</NavLink>
+      <NavLink to="/app/messages" className={item}>
+        <span className="relative"><MessagesSquare className="size-5" />
+          {chatUnread > 0 && <span className="absolute -top-1.5 -end-2 rounded-full bg-signal-500 px-1 text-[10px] font-bold leading-4 text-white">{unreadLabel(chatUnread)}</span>}
+        </span> المحادثات
+      </NavLink>
       <NavLink to="/app" end className={item}><User className="size-5" /> حسابي</NavLink>
     </nav>
   );

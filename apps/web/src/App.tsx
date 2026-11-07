@@ -6,6 +6,7 @@ import { AuthLayout } from './layouts/AuthLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { DashboardPage } from './pages/app/DashboardPage';
 import { MyReportsPage } from './pages/app/MyReportsPage';
+import { MessagesPage, ThreadPage } from './pages/app/MessagesPage';
 import { NotificationsPage } from './pages/app/NotificationsPage';
 import { NewReportPage } from './pages/app/NewReportPage';
 import { ProfilePage } from './pages/app/ProfilePage';
@@ -73,6 +74,8 @@ export default function App() {
           <Route path="reports/new" element={<NewReportPage />} />
           <Route path="reports/:id" element={<ReportDetailsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="messages" element={<MessagesPage />} />
+          <Route path="messages/:reportId" element={<ThreadPage />} />
           <Route path="review" element={<RequireAuth role="reviewer"><ReviewQueuePage /></RequireAuth>} />
           <Route path="review/duplicates" element={<RequireAuth role="reviewer"><DuplicatesPage /></RequireAuth>} />
           <Route path="review/map" element={<RequireAuth role="reviewer"><OperationsMapPage /></RequireAuth>} />

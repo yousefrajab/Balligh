@@ -14,6 +14,7 @@ import { del, get, patch, post } from '../../lib/api';
 import { timeAgo, type Category } from '../../lib/reports';
 import type { ReviewDetails } from '../../lib/review';
 import { dateFormat, dateTimeFormat, errorText, numberFormat, t } from '../../i18n';
+import { ChatPanel } from '../../components/chat';
 import { Gallery } from '../app/ReportDetailsPage';
 
 const ACTION_ICON: Record<ReportStatus, LucideIcon> = {
@@ -84,6 +85,7 @@ export function ReviewReportPage() {
             <p className="mt-3 text-sm text-muted">لوحظت: {dateTimeFormat.format(new Date(report.observedAt))}</p>
           </Card>
           <LocationCard d={d} />
+          <ChatPanel reportId={report.id} />
           <NotesCard d={d} onChanged={refresh} />
         </div>
 
