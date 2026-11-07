@@ -24,8 +24,9 @@ export function AppLayout() {
       title: 'حسابي',
       items: [
         { to: '/app', label: 'لوحتي', Icon: LayoutDashboard, ready: true },
-        { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle },
-        { to: '/app/reports', label: 'بلاغاتي', Icon: FileText },
+        { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle, ready: true },
+        { to: '/app/reports', label: 'بلاغاتي', Icon: FileText, ready: true },
+        { to: '/map', label: 'الخريطة العامة', Icon: Map, ready: true },
         { to: '/app/notifications', label: 'الإشعارات', Icon: Bell },
         { to: '/app/profile', label: 'الملف الشخصي', Icon: User, ready: true },
       ],

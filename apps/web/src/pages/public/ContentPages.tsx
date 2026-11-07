@@ -126,7 +126,7 @@ export function HowItWorksPage() {
             </div>
           </div>
           <div className="mt-10 text-center">
-            <Link to="/register" className={buttonClass('primary', 'lg')}>{t('nav.report')}</Link>
+            <Link to="/app/reports/new" className={buttonClass('primary', 'lg')}>{t('nav.report')}</Link>
           </div>
         </div>
       </section>

@@ -1,0 +1,85 @@
+/** Report types and display helpers shared by the report pages. */
+import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
+
+export type Category = { id: number; code: string; nameAr: string; nameEn: string; color: string; icon: string; descriptionAr?: string | null };
+export type ReportImage = { url: string; thumbUrl: string; width: number; height: number };
+
+export type Report = {
+  id: number;
+  reference: string;
+  status: ReportStatus;
+  description: string;
+  summary: string | null;
+  category: Category | null;
+  severity: Severity | null;
+  priorityScore: number;
+  priorityLevel: PriorityLevel;
+  aiStatus: 'PENDING' | 'DONE' | 'FAILED';
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number | null;
+  area: { id: number; name: string; type: string } | null;
+  confirmationsCount: number;
+  duplicateOfId: number | null;
+  closeReason: string | null;
+  observedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  images: ReportImage[];
+};
+
+export type PublicReport = Pick<Report, 'reference' | 'status' | 'summary' | 'category' | 'severity' | 'latitude' | 'longitude' | 'area' | 'confirmationsCount' | 'observedAt' | 'createdAt' | 'images'>;
+
+export type Analysis = {
+  status: 'PENDING' | 'DONE' | 'FAILED';
+  model: string;
+  categoryCode: string | null;
+  confidence: number | null;
+  severity: Severity | null;
+  summary: string | null;
+  hazards: string[] | null;
+  keywords: string[] | null;
+  imageTextConsistent: boolean | null;
+  latencyMs: number | null;
+  createdAt: string;
+};
+
+export type HistoryEntry = { fromStatus: ReportStatus | null; toStatus: ReportStatus; reason: string | null; createdAt: string; by: string | null };
+
+export type NearbyReport = {
+  id: number; reference: string; status: ReportStatus; summary: string; category: Category | null;
+  distanceMeters: number; createdAt: string; confirmationsCount: number; thumbUrl: string | null; mine: boolean;
+};
+
+export const STATUS_STYLE: Record<ReportStatus, string> = {
+  NEW: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200',
+  UNDER_REVIEW: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
+  VERIFIED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200',
+  CLOSED: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+  REJECTED: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200',
+  DUPLICATE: 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200',
+};
+
+export const SEVERITY_STYLE: Record<Severity, string> = {
+  LOW: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  MEDIUM: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
+  HIGH: 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-200',
+  CRITICAL: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200',
+};
+
+export const PRIORITY_COLOR: Record<PriorityLevel, string> = {
+  LOW: '#64748b', MEDIUM: '#d97706', HIGH: '#ea580c', URGENT: '#dc2626',
+};
+
+/** Default map view: Gaza Strip. */
+export const DEFAULT_CENTER: [number, number] = [31.45, 34.4];
+export const DEFAULT_ZOOM = 11;
+
+/** "منذ 3 ساعات" style relative time in Arabic. */
+const rtf = new Intl.RelativeTimeFormat('ar', { numeric: 'auto' });
+export function timeAgo(date: string | Date) {
+  const seconds = (new Date(date).getTime() - Date.now()) / 1000;
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [unit, s] of units) if (Math.abs(seconds) >= s) return rtf.format(Math.round(seconds / s), unit);
+  return rtf.format(Math.round(seconds), 'second');
+}

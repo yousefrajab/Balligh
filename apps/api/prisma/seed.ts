@@ -5,19 +5,9 @@
 import { DEFAULT_CATEGORIES } from '@balligh/shared';
 import { hashPassword } from '../src/lib/auth.ts';
 import { prisma } from '../src/db.ts';
+import { DEFAULT_SETTINGS } from '../src/services/settings.ts';
 
 export const DEV_PASSWORD = 'Balligh@2026';
-
-export const DEFAULT_SETTINGS = {
-  'duplicates.radiusMeters': 150,
-  'duplicates.windowDays': 14,
-  'duplicates.threshold': 0.65,
-  'duplicates.weights': { distance: 0.35, time: 0.15, category: 0.2, text: 0.2, image: 0.1 },
-  'priority.weights': { severity: 40, category: 20, confirmations: 15, recency: 15, location: 10 },
-  'priority.recencyDays': 30,
-  'privacy.publicRoundingMeters': 100,
-  'reports.maxPerHour': 10,
-} as const;
 
 export async function seed() {
   for (const [i, c] of DEFAULT_CATEGORIES.entries()) {

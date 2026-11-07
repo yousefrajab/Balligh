@@ -67,7 +67,9 @@ export const createReportSchema = z
       .trim()
       .min(LIMITS.descriptionMin, 'validation.descriptionMin')
       .max(LIMITS.descriptionMax, 'validation.descriptionMax'),
-    observedAt: z.coerce.date().max(new Date(Date.now() + 60_000), 'validation.futureDate').optional(),
+    // "Not in the future" is checked when the input is parsed (a fixed max date would freeze at start-up).
+    // Five minutes of slack covers phone clocks that run slightly ahead.
+    observedAt: z.coerce.date().refine((d) => d.getTime() <= Date.now() + 5 * 60_000, 'validation.futureDate').optional(),
     categoryCode: z.string().max(40).optional(),
   })
   .extend(locationSchema.shape);

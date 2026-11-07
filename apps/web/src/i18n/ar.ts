@@ -8,7 +8,7 @@ export const ar = {
     home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
     contact: 'تواصل معنا', privacy: 'الخصوصية', terms: 'شروط الاستخدام', login: 'تسجيل الدخول', register: 'إنشاء حساب',
     report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة',
-    theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى',
+    theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى', map: 'الخريطة', newReport: 'بلاغ جديد', myReports: 'بلاغاتي',
   },
   roles: { USER: 'مُبلّغ', ADMIN: 'مدير النظام', REVIEWER: 'مراجع', ORG_ADMIN: 'مدير منظمة' },
   orgTypes: { MUNICIPALITY: 'بلدية', NGO: 'جمعية / منظمة أهلية', CAMP_COMMITTEE: 'لجنة مخيم', OTHER: 'أخرى' },
@@ -38,6 +38,17 @@ export const ar = {
     suspended: 'هذا الحساب موقوف. تواصل مع إدارة المنصة.',
     invalidToken: 'الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.',
     wrongCurrentPassword: 'كلمة المرور الحالية غير صحيحة.',
+  },
+  status: { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' },
+  severity: { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', CRITICAL: 'حرجة' },
+  priority: { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', URGENT: 'عاجلة' },
+  reports: {
+    // API error codes
+    imageRequired: 'أضف صورة واحدة على الأقل للمشكلة.', invalidImage: 'الملف ليس صورة صالحة (JPG أو PNG أو WEBP أو HEIC).',
+    imageTooLarge: 'حجم الصورة أكبر من 8 ميغابايت.', tooManyImages: 'يمكنك إضافة 4 صور كحد أقصى.',
+    tooManyReports: 'أرسلت بلاغات كثيرة خلال ساعة. حاول لاحقاً.', unknownCategory: 'الفئة غير موجودة.',
+    notFound: 'البلاغ غير موجود أو ليست لديك صلاحية لعرضه.', alreadyReviewed: 'لا يمكن التعديل بعد بدء مراجعة البلاغ.',
+    cannotConfirmOwn: 'لا يمكنك تأكيد بلاغك بنفسك.', analysisRunning: 'التحليل جارٍ بالفعل.',
   },
   profile: {
     title: 'الملف الشخصي', subtitle: 'بياناتك وكلمة المرور.', details: 'البيانات الشخصية', saved: 'تم حفظ التغييرات.',

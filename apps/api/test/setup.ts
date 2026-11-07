@@ -1,4 +1,4 @@
-import { afterAll, beforeEach } from 'vitest';
+import { afterAll, beforeAll } from 'vitest';
 import { prisma } from '../src/db.ts';
 import { seed } from '../prisma/seed.ts';
 
@@ -17,12 +17,9 @@ export async function resetDatabase() {
   await seed();
 }
 
-let seeded = false;
-beforeEach(async () => {
-  if (!seeded) {
-    await resetDatabase();
-    seeded = true;
-  }
+// Runs before each test file's own beforeAll hooks.
+beforeAll(async () => {
+  await resetDatabase();
 });
 
 afterAll(async () => {

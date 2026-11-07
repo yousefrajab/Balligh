@@ -55,7 +55,7 @@ export function HomePage() {
               لتتابعها المنظمات المسؤولة.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/register" className={buttonClass('primary', 'lg')}>{t('nav.report')}</Link>
+              <Link to="/app/reports/new" className={buttonClass('primary', 'lg')}>{t('nav.report')}</Link>
               <Link to="/how-it-works" className={buttonClass('secondary', 'lg')}>
                 {t('nav.how')} <ArrowLeft className="size-5" />
               </Link>

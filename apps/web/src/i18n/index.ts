@@ -18,8 +18,12 @@ export function t(key: string, vars?: Record<string, string | number>): string {
 
 /** Arabic text for any error (ApiError code, validation key, or unknown). */
 export function errorText(err: unknown): string {
-  const code = (err as { code?: string })?.code;
-  return code ? t(code) : t('errors.server');
+  const e = err as { code?: string; fields?: Record<string, string> };
+  // Validation errors outside a form with matching fields: show the actual reasons.
+  if (e?.code === 'errors.validation' && e.fields && Object.keys(e.fields).length) {
+    return Object.values(e.fields).map((k) => t(k)).join(' ');
+  }
+  return e?.code ? t(e.code) : t('errors.server');
 }
 
 export const numberFormat = new Intl.NumberFormat('ar');

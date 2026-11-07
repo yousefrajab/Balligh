@@ -5,7 +5,10 @@ import { AppLayout } from './layouts/AppLayout';
 import { AuthLayout } from './layouts/AuthLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { DashboardPage } from './pages/app/DashboardPage';
+import { MyReportsPage } from './pages/app/MyReportsPage';
+import { NewReportPage } from './pages/app/NewReportPage';
 import { ProfilePage } from './pages/app/ProfilePage';
+import { ReportDetailsPage } from './pages/app/ReportDetailsPage';
 import {
   ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage,
 } from './pages/auth/AuthPages';
@@ -14,6 +17,8 @@ import { ContactPage } from './pages/public/ContactPage';
 import { AboutPage, FaqPage, HowItWorksPage, PrivacyPage, TermsPage } from './pages/public/ContentPages';
 import { HomePage } from './pages/public/HomePage';
 import { OrganizationsPage } from './pages/public/OrganizationsPage';
+import { PublicMapPage } from './pages/public/PublicMapPage';
+import { PublicReportPage } from './pages/public/PublicReportPage';
 
 export default function App() {
   return (
@@ -23,6 +28,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="how-it-works" element={<HowItWorksPage />} />
+          <Route path="map" element={<PublicMapPage />} />
+          <Route path="reports/:reference" element={<PublicReportPage />} />
           <Route path="organizations" element={<OrganizationsPage />} />
           <Route path="faq" element={<FaqPage />} />
           <Route path="contact" element={<ContactPage />} />
@@ -41,6 +48,9 @@ export default function App() {
         <Route path="app" element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route index element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="reports" element={<MyReportsPage />} />
+          <Route path="reports/new" element={<NewReportPage />} />
+          <Route path="reports/:id" element={<ReportDetailsPage />} />
         </Route>
 
         <Route element={<PublicLayout />}>

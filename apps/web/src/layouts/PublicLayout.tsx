@@ -7,6 +7,7 @@ import { t } from '../i18n';
 
 const links = [
   { to: '/', label: 'nav.home', end: true },
+  { to: '/map', label: 'nav.map' },
   { to: '/how-it-works', label: 'nav.how' },
   { to: '/organizations', label: 'nav.organizations' },
   { to: '/about', label: 'nav.about' },
@@ -40,7 +41,7 @@ export function PublicLayout() {
             ) : (
               <>
                 <Link to="/login" className={cx(buttonClass('ghost', 'sm'), 'hidden sm:inline-flex')}>{t('nav.login')}</Link>
-                <Link to="/register" className={buttonClass('primary', 'sm')}>{t('nav.report')}</Link>
+                <Link to="/app/reports/new" className={buttonClass('primary', 'sm')}>{t('nav.report')}</Link>
               </>
             )}
             <button type="button" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden"
