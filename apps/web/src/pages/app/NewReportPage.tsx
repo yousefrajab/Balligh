@@ -1,10 +1,10 @@
 import { createReportSchema, LIMITS } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, MapPin, ScanSearch, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, MapPin, Plus, ScanSearch, ShieldCheck, Trash2, Users, WandSparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { LocationPicker, type PickedLocation } from '../../components/map';
-import { CategoryChip, StatusBadge } from '../../components/report';
+import { CategoryChip, SeverityBadge, StatusBadge } from '../../components/report';
 import { Alert, Button, Card, cx, PageHeader, TextArea } from '../../components/ui';
 import { api, get, post } from '../../lib/api';
 import { compressImage, formatBytes } from '../../lib/images';
@@ -12,6 +12,10 @@ import type { Category, NearbyReport, Report } from '../../lib/reports';
 import { errorText, numberFormat, t } from '../../i18n';
 
 type Photo = { file: File; preview: string };
+type Draft = {
+  ok: true; model: string; latencyMs: number; notAProblem: boolean; categoryCode: string | null; confidence: number;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; description: string; hazards: string[]; containsPeople: boolean; questions: string[];
+} | { ok: false };
 const STEPS = ['الصور', 'الوصف', 'الموقع', 'المراجعة والإرسال'];
 
 /** New report wizard (SPEC page 18): photos → description → location (+ nearby reports) → review → send. */
@@ -32,6 +36,23 @@ export function NewReportPage() {
     return { latitude: lat, longitude: lng, ...(acc > 0 ? { accuracy: acc, source: 'gps' as const } : { source: 'manual' as const }) };
   });
   const [stepError, setStepError] = useState<string | null>(null);
+  // Image-first: what the AI drafted from the photos, and whether the description started from it.
+  const [draftFor, setDraftFor] = useState<string>('');
+  const [usedDraft, setUsedDraft] = useState<string | null>(null);
+  const draft = useMutation({
+    mutationFn: () => {
+      const fd = new FormData();
+      photos.slice(0, 3).forEach((p) => fd.append('images', p.file));
+      return api<Draft>('/reports/draft', { method: 'POST', body: fd });
+    },
+    onSuccess: (d) => {
+      // No problem recognised: show the warning only; the AI's note about the photo is not a report description.
+      if (!d.ok || d.notAProblem) return;
+      // Fill only what the reporter has not written or chosen yet.
+      if (!description.trim()) { setDescription(d.description); setUsedDraft(d.description); }
+      if (!categoryCode && d.categoryCode && d.confidence >= 0.5) setCategoryCode(d.categoryCode);
+    },
+  });
 
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });
 
@@ -46,6 +67,7 @@ export function NewReportPage() {
       if (location!.accuracy) fd.set('accuracy', String(Math.round(location!.accuracy)));
       fd.set('observedAt', new Date(observedAt).toISOString());
       if (categoryCode) fd.set('categoryCode', categoryCode);
+      fd.set('descriptionOrigin', !usedDraft ? 'USER' : description.trim() === usedDraft.trim() ? 'AI_DRAFT' : 'AI_EDITED');
       photos.forEach((p) => fd.append('images', p.file));
       return api<{ report: Report }>('/reports', { method: 'POST', body: fd });
     },
@@ -55,6 +77,10 @@ export function NewReportPage() {
   function next() {
     setStepError(null);
     if (step === 0 && photos.length === 0) return setStepError('أضف صورة واحدة على الأقل.');
+    if (step === 0) {
+      const key = photos.map((p) => p.preview).join('|');
+      if (key !== draftFor) { setDraftFor(key); draft.mutate(); }
+    }
     if (step === 1) {
       const check = createReportSchema.shape.description.safeParse(description);
       if (!check.success) return setStepError(t(check.error.issues[0].message));
@@ -73,14 +99,22 @@ export function NewReportPage() {
         {stepError && <div className="mb-4"><Alert tone="error">{stepError}</Alert></div>}
         {step === 0 && <PhotosStep photos={photos} setPhotos={setPhotos} setError={setStepError} />}
         {step === 1 && (
-          <DescriptionStep
-            description={description} setDescription={setDescription} observedAt={observedAt} setObservedAt={setObservedAt}
-            categoryCode={categoryCode} setCategoryCode={setCategoryCode} categories={categories.data?.categories ?? []}
-          />
+          <>
+            <DraftCard pending={draft.isPending} draft={draft.data} failed={draft.isError} categories={categories.data?.categories ?? []}
+              description={description} usedDraft={usedDraft}
+              useDraft={(text) => { setDescription(text); setUsedDraft(text); }}
+              addAnswer={(answer) => setDescription((d) => `${d.trim()}${d.trim() ? '\n' : ''}${answer.trim()}`)} />
+            <DescriptionStep
+              description={description} setDescription={(v) => { setDescription(v); if (!v.trim()) setUsedDraft(null); }}
+              observedAt={observedAt} setObservedAt={setObservedAt}
+              categoryCode={categoryCode} setCategoryCode={setCategoryCode} categories={categories.data?.categories ?? []}
+            />
+          </>
         )}
         {step === 2 && <LocationStep location={location} setLocation={setLocation} />}
         {step === 3 && (
           <ReviewStep photos={photos} description={description} observedAt={observedAt} location={location!}
+            aiOrigin={!usedDraft ? null : description.trim() === usedDraft.trim() ? 'كما اقترحه الذكاء الاصطناعي' : 'مقترح آلياً وعدّلته'}
             category={categories.data?.categories.find((c) => c.code === categoryCode) ?? null} onEdit={setStep} />
         )}
 
@@ -180,6 +214,92 @@ function PhotosStep({ photos, setPhotos, setError }: { photos: Photo[]; setPhoto
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       <p className="flex items-center gap-2 text-sm text-muted"><ShieldCheck className="size-4 text-brand-600" /> نزيل بيانات الموقع والكاميرا من الصور قبل حفظها.</p>
     </div>
+  );
+}
+
+// ───────── Step 2: AI draft from the photos ─────────
+const SEVERITY_HINT = { LOW: 'إزعاج', MEDIUM: 'تحتاج متابعة قريبة', HIGH: 'خطر على الصحة أو السلامة', CRITICAL: 'خطر فوري' } as const;
+
+function DraftCard({ pending, draft, failed, categories, description, usedDraft, useDraft, addAnswer }: {
+  pending: boolean; draft?: Draft; failed: boolean; categories: Category[]; description: string; usedDraft: string | null;
+  useDraft: (text: string) => void; addAnswer: (text: string) => void;
+}) {
+  if (pending) {
+    return (
+      <div className="mb-6 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-900/20" role="status">
+        <p className="flex items-center gap-2 font-semibold text-brand-800 dark:text-brand-200"><Loader2 className="size-5 animate-spin" /> نحلّل صورتك ونجهّز لك مسودة البلاغ…</p>
+        <div className="mt-3 space-y-2" aria-hidden>
+          <span className="block h-3 w-4/5 animate-pulse rounded bg-brand-100 dark:bg-brand-800/50" />
+          <span className="block h-3 w-3/5 animate-pulse rounded bg-brand-100 dark:bg-brand-800/50" />
+        </div>
+        <p className="mt-3 text-xs text-ink-2">يمكنك البدء بالكتابة الآن، ولن نستبدل ما تكتبه.</p>
+      </div>
+    );
+  }
+  if (failed || !draft || !draft.ok) {
+    return failed || (draft && !draft.ok)
+      ? <div className="mb-6"><Alert tone="info">تعذّر تحليل الصورة الآن. اكتب الوصف بنفسك، وسيُحلَّل البلاغ بعد إرساله.</Alert></div>
+      : null;
+  }
+  const category = categories.find((c) => c.code === draft.categoryCode) ?? null;
+  return (
+    <div className="mb-6 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-900/20">
+      <p className="flex items-center gap-2 font-semibold text-brand-800 dark:text-brand-200">
+        <WandSparkles className="size-5" /> {draft.notAProblem ? 'لم نتعرّف على مشكلة واضحة في الصورة' : 'هذا ما رأيناه في صورتك'}
+      </p>
+      {draft.notAProblem ? (
+        <p className="mt-2 text-sm text-ink-2">تأكد أن الصورة تُظهر المشكلة نفسها بوضوح، أو صِفها بكلماتك في الأسفل.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            {category && <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 font-semibold ring-1 ring-line"><CategoryChip category={category} /></span>}
+            <span className="text-xs text-muted">ثقة {numberFormat.format(Math.round(draft.confidence * 100))}%</span>
+            <SeverityBadge severity={draft.severity} />
+            <span className="text-xs text-muted">{SEVERITY_HINT[draft.severity]}</span>
+          </div>
+          {draft.hazards.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {draft.hazards.map((h) => <span key={h} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300"><AlertTriangle className="size-3" /> {h}</span>)}
+            </div>
+          )}
+          {usedDraft === null && description.trim() && (
+            <div className="mt-3 rounded-xl bg-surface p-3 text-sm ring-1 ring-line">
+              <p className="text-ink-2">{draft.description}</p>
+              <button type="button" onClick={() => useDraft(draft.description)} className="mt-2 text-sm font-semibold text-brand-700 dark:text-brand-300">استبدل وصفي بهذا الوصف</button>
+            </div>
+          )}
+        </>
+      )}
+      {draft.containsPeople && (
+        <p className="mt-3 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200"><ShieldCheck className="mt-0.5 size-4 shrink-0" />
+          تظهر أشخاص في الصورة. لن تُعرض صورك للعامة، لكن يفضَّل تصوير المشكلة وحدها إن أمكن.</p>
+      )}
+      {draft.questions.length > 0 && !draft.notAProblem && (
+        <div className="mt-4 border-t border-brand-200/70 pt-3 dark:border-brand-800">
+          <p className="mb-2 text-sm font-medium">أضف ما لا تُظهره الصورة (اختياري):</p>
+          <ul className="space-y-2">{draft.questions.map((q) => <Question key={q} question={q} onAnswer={addAnswer} />)}</ul>
+        </div>
+      )}
+      <p className="mt-3 text-[11px] text-muted">اقتراح آلي من الصورة وحدها؛ راجعه وعدّله. يراجع البلاغَ مختصٌّ قبل اعتماده.</p>
+    </div>
+  );
+}
+
+function Question({ question, onAnswer }: { question: string; onAnswer: (text: string) => void }) {
+  const [value, setValue] = useState('');
+  const [done, setDone] = useState(false);
+  const add = () => { if (!value.trim()) return; onAnswer(value); setDone(true); };
+  return (
+    <li className="text-sm">
+      <label className="mb-1 block text-ink-2">{question}</label>
+      {done ? <p className="flex items-center gap-1.5 text-brand-700 dark:text-brand-300"><Check className="size-4" /> أُضيفت إجابتك إلى الوصف</p> : (
+        <div className="flex gap-2">
+          <input value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" placeholder="إجابتك…" />
+          <button type="button" onClick={add} className="inline-flex h-9 items-center gap-1 rounded-lg border border-line bg-surface px-3 font-semibold hover:bg-surface-2"><Plus className="size-4" /> أضف</button>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -287,8 +407,8 @@ function LocationStep({ location, setLocation }: { location: PickedLocation | nu
 }
 
 // ───────── Step 4: review ─────────
-function ReviewStep({ photos, description, observedAt, location, category, onEdit }: {
-  photos: Photo[]; description: string; observedAt: string; location: PickedLocation; category: Category | null; onEdit: (step: number) => void;
+function ReviewStep({ photos, description, observedAt, location, category, onEdit, aiOrigin }: {
+  photos: Photo[]; description: string; observedAt: string; location: PickedLocation; category: Category | null; onEdit: (step: number) => void; aiOrigin: string | null;
 }) {
   const Row = ({ label, step, children }: { label: string; step: number; children: React.ReactNode }) => (
     <div className="flex flex-col gap-2 border-b border-line py-4 last:border-0 sm:flex-row sm:items-start">
@@ -304,7 +424,10 @@ function ReviewStep({ photos, description, observedAt, location, category, onEdi
         <Row label="الصور" step={0}>
           <div className="flex gap-2">{photos.map((p) => <img key={p.preview} src={p.preview} alt="" className="size-16 rounded-lg object-cover" />)}</div>
         </Row>
-        <Row label="الوصف" step={1}><p className="whitespace-pre-line text-ink-2">{description}</p></Row>
+        <Row label="الوصف" step={1}>
+          <p className="whitespace-pre-line text-ink-2">{description}</p>
+          {aiOrigin && <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><WandSparkles className="size-3.5" /> {aiOrigin}</p>}
+        </Row>
         <Row label="نوع المشكلة" step={1}>
           {category ? <CategoryChip category={category} /> : <span className="inline-flex items-center gap-1.5 text-ink-2"><ScanSearch className="size-4 text-brand-600" /> يُصنَّف تلقائياً</span>}
         </Row>

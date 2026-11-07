@@ -9,6 +9,7 @@ export type Report = {
   reference: string;
   status: ReportStatus;
   description: string;
+  descriptionOrigin?: 'USER' | 'AI_DRAFT' | 'AI_EDITED';
   summary: string | null;
   category: Category | null;
   severity: Severity | null;

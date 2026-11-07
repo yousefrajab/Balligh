@@ -263,6 +263,9 @@ model Report {
   aiStatus           AiStatus      @default(PENDING)
   isPubliclyVisible  Boolean       @default(false)
   closeReason        String?       @db.VarChar(255)
+  /// Who wrote the description: the reporter, or the AI draft (accepted as-is or edited). The research
+  /// experiment needs this: an AI-written description is not independent evidence next to the image.
+  descriptionOrigin  DescriptionOrigin @default(USER)
   observedAt         DateTime      @default(now())
   reviewedAt         DateTime?
   closedAt           DateTime?
@@ -572,4 +575,10 @@ model ReportMessage {
 
   @@index([reportId, id])
   @@map("report_messages")
+}
+
+enum DescriptionOrigin {
+  USER
+  AI_DRAFT
+  AI_EDITED
 }

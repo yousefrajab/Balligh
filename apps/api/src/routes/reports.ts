@@ -4,7 +4,11 @@ import multer from 'multer';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { requireAuth, type SessionUser } from '../lib/auth.ts';
+import { audit } from '../lib/audit.ts';
 import { HttpError } from '../lib/errors.ts';
+import { rateLimit } from '../lib/rateLimit.ts';
+import { draftFromPhotos, NOT_A_PROBLEM } from '../services/ai.ts';
+import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
 import {
   createReport, findNearbyOpen, ownerView, recomputePriority, reportInclude, runAnalysis,
@@ -27,6 +31,40 @@ const uploadImages = (req: Parameters<ReturnType<typeof upload.array>>[0], res: 
     }
     next(err);
   });
+
+const draftLimiter = rateLimit({ windowMs: 60_000, max: 8, key: (req) => `draft:${req.user?.id}` });
+
+/**
+ * Image-first reporting: before submitting, the AI looks at the photos and drafts the description,
+ * category and severity, and asks what the photo cannot show. Nothing is stored here; the reporter
+ * reviews the draft and sends the report as usual. Failures return { ok: false } so the form still works.
+ */
+reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  if (!files.length) throw HttpError.badRequest('reports.imageRequired');
+  const images = await Promise.all(files.slice(0, 3).map(async (f) => ({ data: await imageForAnalysis(f.buffer), mimeType: 'image/jpeg' })));
+  const categories = await prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+  const result = await draftFromPhotos({ images, categories });
+  await audit(req, 'report.aiDraft', 'User', req.user!.id, null, { ok: result.ok, model: result.model, ms: result.latencyMs, images: images.length });
+  if (!result.ok) {
+    res.json({ ok: false });
+    return;
+  }
+  const d = result.draft;
+  res.json({
+    ok: true,
+    model: result.model,
+    latencyMs: result.latencyMs,
+    notAProblem: d.category === NOT_A_PROBLEM,
+    categoryCode: d.category === NOT_A_PROBLEM ? null : d.category,
+    confidence: d.confidence,
+    severity: d.severity,
+    description: d.description_ar.trim(),
+    hazards: d.hazards,
+    containsPeople: d.contains_people_or_faces,
+    questions: d.follow_up_questions,
+  });
+});
 
 /** A reviewer can see reports of their organization's areas; admins see all. Phase 2 narrows this by area. */
 async function loadVisible(id: number, user: SessionUser) {

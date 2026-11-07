@@ -80,7 +80,13 @@ export function ReviewReportPage() {
         <div className="space-y-6">
           <Gallery report={report} />
           <Card>
-            <h2 className="mb-2 text-lg font-semibold">وصف المُبلّغ</h2>
+            <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">وصف المُبلّغ
+              {report.descriptionOrigin && report.descriptionOrigin !== 'USER' && (
+                <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2" title="بدأ المُبلّغ من مسودة كتبها الذكاء الاصطناعي من الصورة">
+                  {report.descriptionOrigin === 'AI_DRAFT' ? 'مسودة آلية قبلها كما هي' : 'مسودة آلية عدّلها المُبلّغ'}
+                </span>
+              )}
+            </h2>
             <p className="whitespace-pre-line leading-7 text-ink-2">{report.description}</p>
             <p className="mt-3 text-sm text-muted">لوحظت: {dateTimeFormat.format(new Date(report.observedAt))}</p>
           </Card>

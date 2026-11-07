@@ -82,3 +82,18 @@ export function hashSimilarity(a: string, b: string): number {
   }
   return 1 - count / 64;
 }
+
+/**
+ * A photo prepared for the AI without storing it (used by the pre-submit draft): checked from its bytes,
+ * rotated upright, resized, re-encoded as JPEG — which also drops EXIF/GPS metadata.
+ */
+export async function imageForAnalysis(buffer: Buffer): Promise<Buffer> {
+  let meta: Metadata;
+  try {
+    meta = await sharp(buffer).metadata();
+  } catch {
+    throw HttpError.badRequest('reports.invalidImage');
+  }
+  if (!meta.format || !ACCEPTED.has(meta.format)) throw HttpError.badRequest('reports.invalidImage');
+  return sharp(buffer, { failOn: 'truncated' }).rotate().resize(1280, 1280, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+}
