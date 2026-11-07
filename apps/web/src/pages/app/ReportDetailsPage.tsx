@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Loader2, MapPin, RefreshCw, Sparkles, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Loader2, MapPin, RefreshCw, ScanSearch, Users, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Marker } from 'react-leaflet';
+import { Circle, Marker } from 'react-leaflet';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
@@ -115,7 +115,8 @@ function LocationMap({ report }: { report: Report }) {
   const icon = useMemo(() => pinIcon(report.category?.color ?? '#0d9488', 30), [report.category?.color]);
   const pos: [number, number] = [report.latitude, report.longitude];
   return (
-    <BaseMap center={pos} zoom={17} className="h-64">
+    <BaseMap satellite center={pos} zoom={18} className="h-72">
+      {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#0d9488', weight: 1, fillOpacity: 0.12 }} /> : null}
       <Marker position={pos} icon={icon} />
     </BaseMap>
   );
@@ -130,7 +131,7 @@ function AnalysisCard({ report, analysis, canEdit, onChanged }: { report: Report
 
   return (
     <Card className="border-brand-200 dark:border-brand-800">
-      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Sparkles className="size-5 text-brand-600" /> التحليل الذكي</h2>
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><ScanSearch className="size-5 text-brand-600" /> التصنيف التلقائي</h2>
 
       {report.aiStatus === 'PENDING' && (
         <div className="flex items-center gap-3 rounded-xl bg-surface-2 p-4 text-ink-2">

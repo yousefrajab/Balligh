@@ -1,11 +1,11 @@
-import { Camera, Map, ShieldCheck, Sparkles } from 'lucide-react';
+import { Camera, Map, ScanSearch, ShieldCheck } from 'lucide-react';
 import { Outlet } from 'react-router';
 import { Logo, ThemeToggle } from '../components/ui';
 import { t } from '../i18n';
 
 const points = [
   { Icon: Camera, text: 'صوّر المشكلة وصِفها بكلماتك' },
-  { Icon: Sparkles, text: 'يحلل الذكاء الاصطناعي البلاغ ويقترح تصنيفه' },
+  { Icon: ScanSearch, text: 'يُصنَّف البلاغ ويراجعه مختص من المنظمة المسؤولة' },
   { Icon: Map, text: 'يظهر البلاغ على الخريطة لتتابعه المنظمات' },
   { Icon: ShieldCheck, text: 'هويتك وموقعك الدقيق لا يظهران للعامة' },
 ];

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft, BellRing, Camera, CopyCheck, Gauge, Layers, MapPinned, ShieldCheck, Sparkles, WifiOff, type LucideIcon,
+  ArrowLeft, BellRing, Camera, CopyCheck, Gauge, Layers, MapPinned, ScanSearch, ShieldCheck, WifiOff, type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { buttonClass } from '../../components/ui';
@@ -13,12 +13,12 @@ type Category = { id: number; code: string; nameAr: string; color: string };
 const steps = [
   { Icon: Camera, title: 'صوّر وصِف', text: 'التقط صورة للمشكلة واكتب وصفاً قصيراً بكلماتك.' },
   { Icon: MapPinned, title: 'حدّد الموقع', text: 'من GPS هاتفك أو بالنقر على الخريطة.' },
-  { Icon: Sparkles, title: 'تحليل ذكي', text: 'يقترح Gemini التصنيف ودرجة الخطورة ويلخّص البلاغ.' },
+  { Icon: ScanSearch, title: 'تصنيف ومراجعة', text: 'يُقترح تصنيف المشكلة وخطورتها، ثم يراجعه مختص من المنظمة المسؤولة.' },
   { Icon: BellRing, title: 'تابِع الحالة', text: 'يُراجَع البلاغ ويُوثّق، وتصلك إشعارات بكل تغيير.' },
 ];
 
 const features: { Icon: LucideIcon; title: string; text: string }[] = [
-  { Icon: Sparkles, title: 'تصنيف بالذكاء الاصطناعي', text: 'تحليل الصورة والوصف معاً لاقتراح نوع المشكلة وخطورتها، مع مراجعة بشرية قبل الاعتماد.' },
+  { Icon: ScanSearch, title: 'تصنيف تلقائي', text: 'تحليل الصورة والوصف معاً لاقتراح نوع المشكلة وخطورتها، ولا يُعتمد إلا بعد مراجعة مختص.' },
   { Icon: Layers, title: 'خريطة تفاعلية', text: 'كل البلاغات على خريطة واحدة مع التصفية حسب الفئة والحالة والتاريخ والمنطقة.' },
   { Icon: CopyCheck, title: 'كشف التكرار', text: 'مقارنة البلاغ الجديد بما سبقه حسب المسافة والزمن والنص والصورة، لتجميع البلاغات عن المشكلة نفسها.' },
   { Icon: Gauge, title: 'ترتيب الأولويات', text: 'درجة أولوية واضحة المعايير تساعد المنظمات على البدء بالأخطر والأحدث والأكثر تأكيداً.' },
@@ -44,9 +44,6 @@ export function HomePage() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--color-brand-100),_transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(20,184,166,.18),_transparent_60%)]" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 dark:border-brand-800 dark:bg-brand-900/40 dark:text-brand-200">
-              <Sparkles className="size-4" /> مدعوم بالذكاء الاصطناعي
-            </span>
             <h1 className="text-4xl leading-tight font-bold sm:text-5xl">
               شاهدت مشكلة في حيّك أو مخيمك؟ <span className="text-brand-600 dark:text-brand-400">بلّغ عنها</span> في دقيقة.
             </h1>
@@ -113,7 +110,7 @@ export function HomePage() {
 
       {/* Features */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <SectionTitle title="أكثر من مجرد نموذج شكوى" subtitle="منصة تجمع التوثيق الجغرافي والتحليل الذكي والمتابعة في مكان واحد." />
+        <SectionTitle title="أكثر من مجرد نموذج شكوى" subtitle="التوثيق بالصورة والموقع، والمراجعة، والمتابعة في مكان واحد." />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {features.map(({ Icon, title, text }) => (
             <article key={title} className="rounded-card border border-line bg-surface p-6 transition hover:border-brand-300 hover:shadow-md">
@@ -178,7 +175,7 @@ function HeroIllustration() {
         </div>
         <p className="text-sm font-medium">نفايات متراكمة قرب مدخل المخيم الشمالي</p>
         <div className="mt-3 flex items-center gap-2 text-xs text-ink-2">
-          <Sparkles className="size-4 text-brand-600" /> ثقة التصنيف 92% · خطورة عالية
+          <MapPinned className="size-4 text-brand-600" /> مخيم البريج · خطورة عالية · 3 تأكيدات
         </div>
       </div>
     </div>

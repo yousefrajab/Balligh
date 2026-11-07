@@ -2,10 +2,10 @@ import { SEVERITIES, type ReportStatus, type Severity } from '@balligh/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowRight, Ban, CheckCircle2, Clock, Copy, Eye, EyeOff, Gauge, Lock, Mail, MapPin, MessageSquareText,
-  Phone, PlayCircle, RotateCcw, Sparkles, Trash2, User, Users, X, type LucideIcon,
+  Phone, PlayCircle, RotateCcw, ScanSearch, Trash2, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Marker, Tooltip } from 'react-leaflet';
+import { Circle, Marker, Tooltip } from 'react-leaflet';
 import { Link, useParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
@@ -180,7 +180,8 @@ function LocationCard({ d }: { d: ReviewDetails }) {
   return (
     <Card>
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><MapPin className="size-5 text-brand-600" /> الموقع الدقيق</h2>
-      <BaseMap center={pos} zoom={17} className="h-64">
+      <BaseMap satellite center={pos} zoom={18} className="h-72">
+        {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#0d9488', weight: 1, fillOpacity: 0.12 }} /> : null}
         {nearby.map((n) => (
           <Marker key={n.id} position={[n.latitude, n.longitude]} icon={other}>
             <Tooltip>{n.reference} · {numberFormat.format(n.distanceMeters)} م</Tooltip>
@@ -321,7 +322,7 @@ function AiCard({ d }: { d: ReviewDetails }) {
   const suggested = categories.data?.categories.find((c) => c.code === a?.categoryCode);
   return (
     <Card className="border-brand-200 dark:border-brand-800">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><Sparkles className="size-5 text-brand-600" /> اقتراح الذكاء الاصطناعي</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><ScanSearch className="size-5 text-brand-600" /> التصنيف المقترح (Gemini)</h2>
       {!a && <p className="text-sm text-muted">{d.report.aiStatus === 'PENDING' ? 'التحليل جارٍ…' : 'لا يوجد تحليل.'}</p>}
       {a?.status === 'FAILED' && <Alert tone="error">فشل التحليل الآلي: {a.error ?? 'خطأ غير معروف'}. صنّف البلاغ يدوياً.</Alert>}
       {a?.status === 'DONE' && (

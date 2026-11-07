@@ -1,15 +1,22 @@
+import basicSsl from '@vitejs/plugin-basic-ssl';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+/**
+ * `npm run dev:phone` (mode "phone") serves the site over HTTPS on the local network, so a phone on the
+ * same Wi-Fi can open it. Browsers only give GPS to secure (HTTPS) pages; the certificate is self-signed,
+ * so the phone shows a warning once ("Advanced → continue").
+ */
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), ...(mode === 'phone' ? [basicSsl({ name: 'balligh-dev' })] : [])],
   server: {
     port: 5173,
+    host: mode === 'phone' ? true : undefined,
     // The API runs on :4000; going through the dev server keeps cookies same-origin.
     proxy: {
       '/api': 'http://localhost:4000',
       '/uploads': 'http://localhost:4000',
     },
   },
-});
+}));

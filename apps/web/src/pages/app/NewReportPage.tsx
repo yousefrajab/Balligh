@@ -1,6 +1,6 @@
 import { createReportSchema, LIMITS } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, MapPin, ShieldCheck, Sparkles, Trash2, Users } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, MapPin, ScanSearch, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LocationPicker, type PickedLocation } from '../../components/map';
@@ -203,7 +203,7 @@ function DescriptionStep(props: {
         <legend className="mb-2 text-sm font-medium text-ink-2">نوع المشكلة <span className="text-muted">({t('common.optional')})</span></legend>
         <div className="flex flex-wrap gap-2">
           <ChoiceChip active={props.categoryCode === ''} onClick={() => props.setCategoryCode('')}>
-            <Sparkles className="size-4" /> اترك الذكاء الاصطناعي يحدده
+            <ScanSearch className="size-4" /> لست متأكداً، صنّفه تلقائياً
           </ChoiceChip>
           {props.categories.map((c) => (
             <ChoiceChip key={c.code} active={props.categoryCode === c.code} onClick={() => props.setCategoryCode(c.code)}>
@@ -298,10 +298,10 @@ function ReviewStep({ photos, description, observedAt, location, category, onEdi
         </Row>
         <Row label="الوصف" step={1}><p className="whitespace-pre-line text-ink-2">{description}</p></Row>
         <Row label="نوع المشكلة" step={1}>
-          {category ? <CategoryChip category={category} /> : <span className="inline-flex items-center gap-1.5 text-ink-2"><Sparkles className="size-4 text-brand-600" /> يحدده الذكاء الاصطناعي</span>}
+          {category ? <CategoryChip category={category} /> : <span className="inline-flex items-center gap-1.5 text-ink-2"><ScanSearch className="size-4 text-brand-600" /> يُصنَّف تلقائياً</span>}
         </Row>
         <Row label="الوقت" step={1}><span className="text-ink-2">{new Date(observedAt).toLocaleString('ar')}</span></Row>
-        <Row label="الموقع" step={2}><span className="text-ink-2" dir="ltr">{location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}</span></Row>
+        <Row label="الموقع" step={2}><span className="text-ink-2" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span></Row>
       </div>
       <Alert tone="info">
         بعد الإرسال يحلل Gemini الصور والوصف ويقترح التصنيف ودرجة الخطورة. يمكنك مراجعة الاقتراح وتصحيحه في صفحة البلاغ.{' '}

@@ -12,7 +12,8 @@
     "dev:web": "npm run dev --workspace=web",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:phone": "npm run dev:phone --workspace=web"
   },
   "engines": {
     "node": ">=22"

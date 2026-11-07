@@ -2,7 +2,7 @@
 export const ar = {
   app: {
     name: 'بلّغ',
-    tagline: 'منصة ذكية لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها',
+    tagline: 'منصة لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها',
   },
   nav: {
     home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
@@ -100,9 +100,9 @@ export const ar = {
     statusChanged: 'تغيّرت حالة بلاغك {reference} إلى «{to}».',
     categoryChanged: 'صحّح مراجع تصنيف بلاغك {reference} إلى «{category}».',
     confirmed: 'أكّد شخص آخر بلاغك {reference}. عدد التأكيدات الآن {count}.',
-    analysisDone: 'اكتمل التحليل الذكي لبلاغك {reference}.',
+    analysisDone: 'اكتمل التصنيف التلقائي لبلاغك {reference}.',
     markedDuplicate: 'تبيّن أن بلاغك {reference} يخص المشكلة نفسها في البلاغ {original}، فأُضيف إليه كتأكيد. شكراً لك.',
-    analysisDoneWithCategory: 'اكتمل التحليل الذكي لبلاغك {reference}: يبدو أنه «{category}».',
+    analysisDoneWithCategory: 'اكتمل التصنيف التلقائي لبلاغك {reference}: يبدو أنه «{category}».',
   },
   profile: {
     title: 'الملف الشخصي', subtitle: 'بياناتك وكلمة المرور.', details: 'البيانات الشخصية', saved: 'تم حفظ التغييرات.',
