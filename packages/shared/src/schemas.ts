@@ -23,6 +23,36 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const passwordSchema = registerSchema.shape.password;
+
+export const forgotPasswordSchema = z.object({ email: z.email('validation.email').toLowerCase() });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20),
+  password: passwordSchema,
+});
+
+export const tokenSchema = z.object({ token: z.string().min(20) });
+
+export const updateProfileSchema = z.object({
+  name: registerSchema.shape.name,
+  phone: registerSchema.shape.phone,
+  locale: z.enum(['ar', 'en']).optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'validation.required'),
+  newPassword: passwordSchema,
+});
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(2, 'validation.nameMin').max(80),
+  email: z.email('validation.email'),
+  subject: z.string().trim().min(3, 'validation.required').max(150),
+  body: z.string().trim().min(10, 'validation.messageMin').max(4000),
+});
+export type ContactInput = z.infer<typeof contactSchema>;
+
 export const locationSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),

@@ -1,0 +1,154 @@
+import {
+  BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, LayoutDashboard, ListChecks,
+  LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { useSession } from '../auth/session';
+import { cx, Logo, ThemeToggle } from '../components/ui';
+import { t } from '../i18n';
+
+type Item = { to: string; label: string; Icon: LucideIcon; ready?: boolean };
+type Group = { title: string; items: Item[] };
+
+/** Signed-in area: sidebar with the sections each role can use (items not built yet are shown as "soon"). */
+export function AppLayout() {
+  const session = useSession();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [location.pathname]);
+
+  const groups: Group[] = [
+    {
+      title: 'حسابي',
+      items: [
+        { to: '/app', label: 'لوحتي', Icon: LayoutDashboard, ready: true },
+        { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle },
+        { to: '/app/reports', label: 'بلاغاتي', Icon: FileText },
+        { to: '/app/notifications', label: 'الإشعارات', Icon: Bell },
+        { to: '/app/profile', label: 'الملف الشخصي', Icon: User, ready: true },
+      ],
+    },
+  ];
+  if (session.isReviewer) {
+    groups.push({
+      title: 'المراجعة',
+      items: [
+        { to: '/app/review', label: 'قائمة البلاغات', Icon: ClipboardCheck },
+        { to: '/app/review/duplicates', label: 'البلاغات المكررة', Icon: Copy },
+        { to: '/app/review/map', label: 'خريطة العمليات', Icon: Map },
+      ],
+    });
+  }
+  if (session.isOrgAdmin) {
+    groups.push({
+      title: 'المنظمة',
+      items: [
+        { to: '/app/org/members', label: 'الأعضاء', Icon: Users },
+        { to: '/app/org/areas', label: 'المناطق', Icon: Map },
+        { to: '/app/org/reports', label: 'تقارير المنظمة', Icon: BarChart3 },
+      ],
+    });
+  }
+  if (session.isAdmin) {
+    groups.push({
+      title: 'إدارة النظام',
+      items: [
+        { to: '/app/admin/users', label: 'المستخدمون', Icon: Users },
+        { to: '/app/admin/organizations', label: 'المنظمات', Icon: Building2 },
+        { to: '/app/admin/categories', label: 'فئات المشكلات', Icon: Tags },
+        { to: '/app/admin/reports', label: 'كل البلاغات', Icon: ListChecks },
+        { to: '/app/admin/audit', label: 'سجل العمليات', Icon: ScrollText },
+        { to: '/app/admin/analytics', label: 'التقارير والإحصاءات', Icon: BarChart3 },
+        { to: '/app/admin/experiments', label: 'التجارب البحثية', Icon: FlaskConical },
+        { to: '/app/admin/settings', label: 'الإعدادات', Icon: Settings },
+      ],
+    });
+  }
+
+  const user = session.user!;
+  const roleLabel = session.isAdmin
+    ? t('roles.ADMIN')
+    : user.memberships.length
+      ? `${t(`roles.${user.memberships[0].role}`)} · ${user.memberships[0].organizationName}`
+      : t('roles.USER');
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 items-center justify-between border-b border-line px-5">
+        <Logo to="/" />
+        <button className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(false)} aria-label={t('nav.menu')}>
+          <X className="size-5" />
+        </button>
+      </div>
+      <Link to="/app/profile" className="m-4 flex items-center gap-3 rounded-xl bg-surface-2 p-3 hover:bg-brand-50 dark:hover:bg-brand-900/30">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">{user.name.trim().charAt(0)}</span>
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">{user.name}</span>
+          <span className="block truncate text-xs text-brand-700 dark:text-brand-300">{roleLabel}</span>
+        </span>
+      </Link>
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6" aria-label={t('nav.menu')}>
+        {groups.map((g) => (
+          <div key={g.title}>
+            <p className="mb-1.5 px-3 text-xs font-semibold text-muted">{g.title}</p>
+            <ul className="space-y-0.5">
+              {g.items.map(({ to, label, Icon, ready }) => (
+                <li key={to}>
+                  {ready ? (
+                    <NavLink to={to} end className={({ isActive }) => cx(
+                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
+                      isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+                    )}>
+                      <Icon className="size-[18px]" aria-hidden /> {label}
+                    </NavLink>
+                  ) : (
+                    <span className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted/80" aria-disabled>
+                      <Icon className="size-[18px]" aria-hidden /> {label}
+                      <span className="ms-auto rounded-full bg-surface-2 px-2 py-0.5 text-[11px]">{t('common.soon')}</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen lg:ps-72">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-72 border-e border-line bg-surface lg:block">{sidebar}</aside>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} aria-hidden />
+          <aside className="absolute inset-y-0 start-0 w-72 bg-surface shadow-xl">{sidebar}</aside>
+        </div>
+      )}
+
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-surface/85 px-4 backdrop-blur sm:px-6">
+        <button className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={t('nav.menu')}>
+          <Menu className="size-5" />
+        </button>
+        <Link to="/" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2" title={t('nav.home')} aria-label={t('nav.home')}>
+          <Home className="size-5" />
+        </Link>
+        <div className="ms-auto flex items-center gap-1">
+          <ThemeToggle />
+          <button
+            onClick={async () => { await session.logout(); navigate('/'); }}
+            className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            <LogOut className="size-5" /> <span className="hidden sm:inline">{t('nav.logout')}</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main" className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

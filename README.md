@@ -24,6 +24,7 @@ npm install
 cp apps/api/.env.example apps/api/.env      # ثم عدّل JWT_SECRET و DATABASE_URL
 npm run db:migrate -w @balligh/api          # إنشاء الجداول
 npm run db:generate -w @balligh/api         # توليد Prisma Client
+npm run db:seed -w @balligh/api             # الفئات والإعدادات وحسابات التجربة
 npm run dev:api                             # الخادم على http://localhost:4000/api/v1
 npm run dev:web                             # الواجهة على http://localhost:5173
 ```
@@ -38,3 +39,16 @@ npm run dev:web                             # الواجهة على http://local
 | `npm run build` | بناء الواجهة للإنتاج |
 | `npm test` | تشغيل كل الاختبارات |
 | `npm run typecheck` | فحص الأنواع في كل الأجزاء |
+
+## حسابات التجربة (بعد `db:seed`)
+
+كلمة المرور لكل الحسابات: `Balligh@2026` (للتطوير فقط).
+
+| الدور | البريد |
+|---|---|
+| مدير النظام | admin@balligh.test |
+| مدير منظمة (بلدية تجريبية) | org@balligh.test |
+| مراجع (بلدية تجريبية) | reviewer@balligh.test |
+| مُبلّغ | citizen@balligh.test |
+
+لا توجد خدمة بريد بعد: روابط تأكيد البريد وإعادة تعيين كلمة المرور تُطبع في سجل الخادم أثناء التطوير.

@@ -26,10 +26,10 @@ export const notFoundHandler: RequestHandler = (_req, _res, next) => next(HttpEr
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof ZodError) {
-    res.status(422).json({
-      error: 'errors.validation',
-      fields: Object.fromEntries(err.issues.map((i) => [i.path.join('.') || '_', i.message])),
-    });
+    // First problem per field (e.g. "too short" before "needs a digit").
+    const fields: Record<string, string> = {};
+    for (const issue of err.issues) fields[issue.path.join('.') || '_'] ??= issue.message;
+    res.status(422).json({ error: 'errors.validation', fields });
     return;
   }
   if (err instanceof HttpError) {

@@ -1,0 +1,69 @@
+/** Arabic UI text. Keys are also used by the API for errors (e.g. "auth.invalidCredentials"). */
+export const ar = {
+  app: {
+    name: 'بلّغ',
+    tagline: 'منصة ذكية لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها',
+  },
+  nav: {
+    home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
+    contact: 'تواصل معنا', privacy: 'الخصوصية', terms: 'شروط الاستخدام', login: 'تسجيل الدخول', register: 'إنشاء حساب',
+    report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة',
+    theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى',
+  },
+  roles: { USER: 'مُبلّغ', ADMIN: 'مدير النظام', REVIEWER: 'مراجع', ORG_ADMIN: 'مدير منظمة' },
+  orgTypes: { MUNICIPALITY: 'بلدية', NGO: 'جمعية / منظمة أهلية', CAMP_COMMITTEE: 'لجنة مخيم', OTHER: 'أخرى' },
+  areaTypes: { NEIGHBORHOOD: 'حي', CAMP: 'مخيم', DISPLACEMENT_SITE: 'موقع نزوح' },
+  common: {
+    loading: 'جارٍ التحميل…', save: 'حفظ', saving: 'جارٍ الحفظ…', send: 'إرسال', sending: 'جارٍ الإرسال…', cancel: 'إلغاء',
+    back: 'رجوع', retry: 'إعادة المحاولة', soon: 'قريباً', optional: 'اختياري', learnMore: 'اعرف المزيد', yes: 'نعم', no: 'لا',
+    showPassword: 'إظهار كلمة المرور', hidePassword: 'إخفاء كلمة المرور', or: 'أو', home: 'العودة للرئيسية',
+  },
+  auth: {
+    loginTitle: 'مرحباً بعودتك', loginSubtitle: 'سجّل الدخول لمتابعة بلاغاتك.', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+    remember: 'تذكّرني', forgot: 'نسيت كلمة المرور؟', submitLogin: 'تسجيل الدخول', noAccount: 'ليس لديك حساب؟',
+    registerTitle: 'أنشئ حسابك', registerSubtitle: 'حساب واحد لإرسال البلاغات ومتابعتها.', name: 'الاسم الكامل', phone: 'رقم الهاتف',
+    passwordHint: '8 أحرف على الأقل، فيها حرف ورقم.', submitRegister: 'إنشاء الحساب', haveAccount: 'لديك حساب؟',
+    agree: 'بإنشائك الحساب فإنك توافق على', and: 'و',
+    forgotTitle: 'نسيت كلمة المرور؟', forgotSubtitle: 'أدخل بريدك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.', sendLink: 'أرسل الرابط',
+    forgotSent: 'إن كان البريد مسجّلاً لدينا فستصلك رسالة خلال دقائق. تحقق من صندوق الوارد والبريد غير المرغوب.',
+    resetTitle: 'كلمة مرور جديدة', resetSubtitle: 'اختر كلمة مرور جديدة لحسابك.', newPassword: 'كلمة المرور الجديدة',
+    submitReset: 'حفظ كلمة المرور', resetDone: 'تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.',
+    verifyTitle: 'تأكيد البريد الإلكتروني', verifying: 'جارٍ تأكيد بريدك…', verified: 'تم تأكيد بريدك الإلكتروني. شكراً لك!',
+    verifyBanner: 'لم تؤكد بريدك الإلكتروني بعد.', resend: 'أعد إرسال رابط التأكيد', resent: 'أرسلنا رابطاً جديداً إلى بريدك.',
+    backToLogin: 'العودة لتسجيل الدخول', missingToken: 'الرابط غير مكتمل. افتح الرابط من رسالة البريد مباشرة.',
+    devAccounts: 'حسابات التجربة',
+    // Error codes returned by the API
+    invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    emailTaken: 'هذا البريد مسجّل مسبقاً. جرّب تسجيل الدخول.',
+    suspended: 'هذا الحساب موقوف. تواصل مع إدارة المنصة.',
+    invalidToken: 'الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.',
+    wrongCurrentPassword: 'كلمة المرور الحالية غير صحيحة.',
+  },
+  profile: {
+    title: 'الملف الشخصي', subtitle: 'بياناتك وكلمة المرور.', details: 'البيانات الشخصية', saved: 'تم حفظ التغييرات.',
+    passwordTitle: 'تغيير كلمة المرور', currentPassword: 'كلمة المرور الحالية', changePassword: 'تغيير كلمة المرور',
+    passwordChanged: 'تم تغيير كلمة المرور.', memberships: 'عضوياتي في المنظمات', noMemberships: 'لست عضواً في أي منظمة.',
+  },
+  dashboard: {
+    hello: 'مرحباً، {name}', citizenSubtitle: 'من هنا ترسل البلاغات وتتابع حالتها.',
+    reviewerSubtitle: 'البلاغات التي تنتظر مراجعتك في مناطق منظمتك.', adminSubtitle: 'نظرة عامة على المنصة.',
+    nextStep: 'المرحلة القادمة', nextStepText: 'إرسال البلاغات بالصور والموقع وتحليلها بالذكاء الاصطناعي قيد البناء الآن.',
+  },
+  contact: {
+    title: 'تواصل معنا', subtitle: 'سؤال، اقتراح، أو رغبة منظمتك بالانضمام؟ اكتب لنا.', name: 'الاسم', email: 'البريد الإلكتروني',
+    subject: 'الموضوع', body: 'الرسالة', sent: 'وصلت رسالتك، شكراً لك. سنرد عليك في أقرب وقت.',
+  },
+  validation: {
+    required: 'هذا الحقل مطلوب.', email: 'أدخل بريداً إلكترونياً صحيحاً.', nameMin: 'الاسم قصير جداً.', nameMax: 'الاسم طويل جداً.',
+    passwordMin: 'كلمة المرور 8 أحرف على الأقل.', passwordMax: 'كلمة المرور طويلة جداً.', passwordLetter: 'يجب أن تحتوي كلمة المرور على حرف.',
+    passwordDigit: 'يجب أن تحتوي كلمة المرور على رقم.', messageMin: 'الرسالة قصيرة جداً.', descriptionMin: 'اكتب وصفاً أوضح (10 أحرف على الأقل).',
+    descriptionMax: 'الوصف طويل جداً.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
+  },
+  errors: {
+    network: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.', server: 'حدث خطأ غير متوقع. حاول مرة أخرى.',
+    validation: 'راجع الحقول المحددة.', unauthorized: 'سجّل الدخول للمتابعة.', forbidden: 'ليست لديك صلاحية لهذا الإجراء.',
+    notFound: 'لم نجد ما تبحث عنه.', routeNotFound: 'لم نجد ما تبحث عنه.', conflict: 'تعارض في البيانات.', badRequest: 'طلب غير صالح.',
+    tooManyRequests: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',
+    pageNotFound: 'الصفحة غير موجودة', pageNotFoundText: 'ربما تغيّر الرابط أو حُذفت الصفحة.',
+  },
+} as const;

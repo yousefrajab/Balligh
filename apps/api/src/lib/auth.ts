@@ -1,0 +1,103 @@
+import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import { config, isProduction } from '../config.ts';
+import { prisma } from '../db.ts';
+import type { OrgRole, UserRole } from '../generated/prisma/client.ts';
+import { HttpError } from './errors.ts';
+
+export const SESSION_COOKIE = 'balligh_session';
+const SESSION_DAYS = 1;
+const REMEMBER_DAYS = 30;
+
+export type SessionUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  emailVerified: boolean;
+  memberships: { organizationId: number; organizationName: string; role: OrgRole }[];
+};
+
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: SessionUser;
+  }
+}
+
+export const hashPassword = (password: string) => bcrypt.hash(password, 12);
+export const verifyPassword = (password: string, hash: string) => bcrypt.compare(password, hash);
+
+/** Random token for links (email verification, password reset); only its SHA-256 is stored. */
+export function createOneTimeToken() {
+  const token = randomBytes(32).toString('base64url');
+  return { token, tokenHash: sha256(token) };
+}
+export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+export function setSessionCookie(res: Response, userId: number, remember = false) {
+  const days = remember ? REMEMBER_DAYS : SESSION_DAYS;
+  const token = jwt.sign({ sub: String(userId) }, config.JWT_SECRET, { expiresIn: `${days}d` });
+  res.cookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: remember ? days * 24 * 3600 * 1000 : undefined, // session cookie unless "remember me"
+  });
+}
+
+export function clearSessionCookie(res: Response) {
+  res.clearCookie(SESSION_COOKIE, { path: '/' });
+}
+
+export async function loadSessionUser(userId: number): Promise<SessionUser | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { memberships: { include: { organization: { select: { name: true, status: true } } } } },
+  });
+  if (!user || user.status !== 'ACTIVE') return null;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    emailVerified: !!user.emailVerifiedAt,
+    memberships: user.memberships
+      .filter((m) => m.organization.status === 'ACTIVE')
+      .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role })),
+  };
+}
+
+/** Reads the session cookie (if any) and sets req.user. Never fails: bad cookies just mean "guest". */
+export async function attachUser(req: Request, _res: Response, next: NextFunction) {
+  const token = req.cookies?.[SESSION_COOKIE];
+  if (token) {
+    try {
+      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string };
+      req.user = (await loadSessionUser(Number(payload.sub))) ?? undefined;
+    } catch {
+      /* expired or tampered: treat as guest */
+    }
+  }
+  next();
+}
+
+export function requireAuth(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user) return next(HttpError.unauthorized());
+  next();
+}
+
+export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user) return next(HttpError.unauthorized());
+  if (req.user.role !== 'ADMIN') return next(HttpError.forbidden());
+  next();
+}
+
+/** Reviewers and organization admins (and system admins, who can see everything). */
+export function requireReviewer(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user) return next(HttpError.unauthorized());
+  if (req.user.role !== 'ADMIN' && req.user.memberships.length === 0) return next(HttpError.forbidden());
+  next();
+}

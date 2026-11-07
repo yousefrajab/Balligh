@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import { Navigate, useLocation } from 'react-router';
+import { Spinner } from '../components/ui';
+import { useSession } from './session';
+
+/** Signed-in users only; guests go to /login and come back afterwards. */
+export function RequireAuth({ children, role }: { children: ReactNode; role?: 'reviewer' | 'orgAdmin' | 'admin' }) {
+  const session = useSession();
+  const location = useLocation();
+
+  if (session.loading) return <div className="grid min-h-[50vh] place-items-center"><Spinner /></div>;
+  if (!session.user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+
+  const allowed =
+    !role ||
+    (role === 'admin' && session.isAdmin) ||
+    (role === 'orgAdmin' && session.isOrgAdmin) ||
+    (role === 'reviewer' && session.isReviewer);
+  if (!allowed) return <Navigate to="/app" replace />;
+
+  return <>{children}</>;
+}
+
+/** Login/register pages: signed-in users skip straight to their dashboard. */
+export function GuestOnly({ children }: { children: ReactNode }) {
+  const session = useSession();
+  if (session.loading) return <div className="grid min-h-[50vh] place-items-center"><Spinner /></div>;
+  if (session.user) return <Navigate to="/app" replace />;
+  return <>{children}</>;
+}

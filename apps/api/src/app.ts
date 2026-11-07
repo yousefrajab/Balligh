@@ -4,7 +4,10 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.ts';
 import { prisma } from './db.ts';
+import { attachUser } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
+import { authRouter } from './routes/auth.ts';
+import { publicRouter } from './routes/public.ts';
 
 /** Builds the Express app (no listening), so tests can call it directly. */
 export function createApp() {
@@ -34,7 +37,10 @@ export function createApp() {
     });
   });
 
-  app.use('/api/v1', api);
+  api.use('/auth', authRouter);
+  api.use('/public', publicRouter);
+
+  app.use('/api/v1', attachUser, api);
   app.use(notFoundHandler);
   app.use(errorHandler);
 
