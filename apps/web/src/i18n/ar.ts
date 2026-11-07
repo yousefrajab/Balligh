@@ -16,6 +16,7 @@ export const ar = {
   common: {
     loading: 'جارٍ التحميل…', save: 'حفظ', saving: 'جارٍ الحفظ…', send: 'إرسال', sending: 'جارٍ الإرسال…', cancel: 'إلغاء',
     back: 'رجوع', retry: 'إعادة المحاولة', soon: 'قريباً', optional: 'اختياري', learnMore: 'اعرف المزيد', yes: 'نعم', no: 'لا',
+    close: 'إغلاق', edit: 'تعديل', delete: 'حذف', add: 'إضافة', create: 'إنشاء', active: 'نشط', suspended: 'موقوف',
     showPassword: 'إظهار كلمة المرور', hidePassword: 'إخفاء كلمة المرور', or: 'أو', home: 'العودة للرئيسية',
   },
   auth: {
@@ -66,11 +67,36 @@ export const ar = {
       NEW: 'يعود البلاغ إلى قائمة الانتظار.',
     },
   },
+  org: {
+    alreadyMember: 'هذا الشخص عضو في المنظمة بالفعل.', userSuspended: 'هذا الحساب موقوف من إدارة النظام.',
+    notYourself: 'لا يمكنك تغيير صلاحياتك أنت. اطلب ذلك من مدير آخر.', lastAdmin: 'يجب أن يبقى للمنظمة مدير نشط واحد على الأقل.',
+  },
+  invitations: {
+    invalid: 'رابط الدعوة غير صالح أو أُلغي.', used: 'استُخدمت هذه الدعوة من قبل.', expired: 'انتهت صلاحية الدعوة. اطلب دعوة جديدة.',
+    wrongAccount: 'هذه الدعوة لبريد آخر. سجّل الدخول بالحساب الذي وصلته الدعوة.',
+  },
+  areas: {
+    selfIntersecting: 'حدود المنطقة تتقاطع مع نفسها. ارسمها بترتيب النقاط حول المحيط.',
+    badSize: 'مساحة المنطقة غير منطقية (صغيرة جداً أو كبيرة جداً).',
+  },
+  admin: {
+    notYourself: 'لا يمكنك تغيير حسابك أنت من هنا.', lastAdmin: 'لا بد من مدير نظام نشط واحد على الأقل.',
+    codeTaken: 'هذا الرمز مستخدم لفئة أخرى.', otherRequired: 'فئة «أخرى» مطلوبة دائماً ولا يمكن إيقافها.',
+  },
+  audit: {
+    'report.status': 'تغيير حالة بلاغ', 'report.edit': 'تعديل تصنيف/أولوية بلاغ', 'duplicate.merge': 'دمج بلاغ مكرر', 'duplicate.reject': 'حسم «ليسا مكررين»',
+    'member.add': 'إضافة عضو', 'member.invite': 'دعوة عضو', 'member.inviteRevoke': 'إلغاء دعوة', 'member.join': 'قبول دعوة', 'member.update': 'تعديل عضو', 'member.remove': 'إزالة عضو',
+    'area.create': 'إنشاء منطقة', 'area.update': 'تعديل منطقة', 'area.delete': 'حذف منطقة',
+    'organization.create': 'إنشاء منظمة', 'organization.update': 'تعديل منظمة', 'organization.suspend': 'إيقاف منظمة', 'organization.activate': 'تفعيل منظمة',
+    'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
+    'auth.login': 'تسجيل دخول', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
+  },
   duplicates: {
     alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.',
     alreadyDuplicate: 'هذا البلاغ مُعلَّم كمكرر بالفعل.',
   },
   notifications: {
+    orgAdded: 'أُضفت إلى «{organization}» بدور {role}. ستجد أدوات المراجعة في القائمة الجانبية.',
     statusChanged: 'تغيّرت حالة بلاغك {reference} إلى «{to}».',
     categoryChanged: 'صحّح مراجع تصنيف بلاغك {reference} إلى «{category}».',
     confirmed: 'أكّد شخص آخر بلاغك {reference}. عدد التأكيدات الآن {count}.',
@@ -96,7 +122,9 @@ export const ar = {
     required: 'هذا الحقل مطلوب.', email: 'أدخل بريداً إلكترونياً صحيحاً.', nameMin: 'الاسم قصير جداً.', nameMax: 'الاسم طويل جداً.',
     passwordMin: 'كلمة المرور 8 أحرف على الأقل.', passwordMax: 'كلمة المرور طويلة جداً.', passwordLetter: 'يجب أن تحتوي كلمة المرور على حرف.',
     passwordDigit: 'يجب أن تحتوي كلمة المرور على رقم.', messageMin: 'الرسالة قصيرة جداً.', descriptionMin: 'اكتب وصفاً أوضح (10 أحرف على الأقل).',
-    descriptionMax: 'الوصف طويل جداً.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
+    descriptionMax: 'الوصف طويل جداً.', url: 'أدخل رابطاً صحيحاً يبدأ بـ https://', code: 'الرمز بأحرف إنجليزية كبيرة وأرقام و _ فقط.',
+    icon: 'اسم أيقونة غير صالح.', color: 'اختر لوناً صحيحاً.', polygonPoints: 'ارسم ثلاث نقاط على الأقل.', polygonClosed: 'يجب إغلاق حدود المنطقة.',
+    weightsZero: 'يجب أن يكون أحد الأوزان أكبر من صفر.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
   },
   errors: {
     network: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.', server: 'حدث خطأ غير متوقع. حاول مرة أخرى.',

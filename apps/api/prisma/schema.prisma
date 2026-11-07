@@ -112,6 +112,7 @@ model User {
   notes         ReportNote[]
   auditLogs     AuditLog[]
   tokens        UserToken[]
+  invitationsSent OrganizationInvitation[]
 
   @@map("users")
 }
@@ -147,8 +148,9 @@ model Organization {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  members OrganizationMember[]
-  areas   Area[]
+  members     OrganizationMember[]
+  areas       Area[]
+  invitations OrganizationInvitation[]
 
   @@map("organizations")
 }
@@ -157,8 +159,10 @@ model OrganizationMember {
   id             Int      @id @default(autoincrement())
   organizationId Int
   userId         Int
-  role           OrgRole  @default(REVIEWER)
-  createdAt      DateTime @default(now())
+  role           OrgRole    @default(REVIEWER)
+  /// A suspended member keeps their history but loses access to the organization's reports.
+  status         UserStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -171,6 +175,26 @@ model OrganizationMember {
 
 /// A neighbourhood, camp or displacement site. Polygon is GeoJSON; the bounding box makes
 /// "which area contains this point" fast before the exact point-in-polygon check.
+/// An emailed invitation to join an organization. The link (token) proves the invitee owns the address.
+model OrganizationInvitation {
+  id             Int       @id @default(autoincrement())
+  organizationId Int
+  email          String    @db.VarChar(191)
+  role           OrgRole   @default(REVIEWER)
+  tokenHash      String    @unique @db.VarChar(100)
+  invitedById    Int?
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, email])
+  @@map("organization_invitations")
+}
+
 model Area {
   id             Int      @id @default(autoincrement())
   name           String   @db.VarChar(120)

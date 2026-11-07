@@ -63,7 +63,7 @@ export function LoginPage() {
         <Button type="submit" block size="lg" loading={login.isPending}>{t('auth.submitLogin')}</Button>
       </form>
       <p className="mt-6 text-center text-ink-2">
-        {t('auth.noAccount')} <Link to="/register" className="font-semibold text-brand-700 dark:text-brand-300">{t('nav.register')}</Link>
+        {t('auth.noAccount')} <Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`} className="font-semibold text-brand-700 dark:text-brand-300">{t('nav.register')}</Link>
       </p>
       {import.meta.env.DEV && <DevAccounts onPick={(email) => setForm({ email, password: 'Balligh@2026', remember: false })} />}
     </>
@@ -94,12 +94,13 @@ function DevAccounts({ onPick }: { onPick: (email: string) => void }) {
 export function RegisterPage() {
   const navigate = useNavigate();
   const { setUser } = useSession();
-  const [form, setForm] = useState<RegisterInput>({ name: '', email: '', phone: '', password: '' });
+  const [params] = useSearchParams();
+  const [form, setForm] = useState<RegisterInput>({ name: '', email: params.get('email') ?? '', phone: '', password: '' });
   const errors = useFormErrors();
 
   const register = useMutation({
     mutationFn: (input: RegisterInput) => post<{ user: SessionUser }>('/auth/register', input),
-    onSuccess: ({ user }) => { setUser(user); navigate('/app', { replace: true }); },
+    onSuccess: ({ user }) => { setUser(user); navigate(safeNext(params.get('next')), { replace: true }); },
     onError: errors.fromApi,
   });
 

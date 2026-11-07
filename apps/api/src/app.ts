@@ -6,7 +6,10 @@ import { config } from './config.ts';
 import { prisma } from './db.ts';
 import { attachUser } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
+import { adminRouter } from './routes/admin.ts';
 import { authRouter } from './routes/auth.ts';
+import { invitationsRouter } from './routes/invitations.ts';
+import { orgRouter } from './routes/org.ts';
 import { publicRouter } from './routes/public.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { reportsRouter } from './routes/reports.ts';
@@ -46,6 +49,9 @@ export function createApp() {
   api.use('/reports', reportsRouter);
   api.use('/review', reviewRouter);
   api.use('/notifications', notificationsRouter);
+  api.use('/org/:orgId', orgRouter);
+  api.use('/admin', adminRouter);
+  api.use('/invitations', invitationsRouter);
 
   app.use('/api/v1', attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.

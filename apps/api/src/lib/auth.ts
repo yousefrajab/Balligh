@@ -65,7 +65,7 @@ export async function loadSessionUser(userId: number): Promise<SessionUser | nul
     role: user.role,
     emailVerified: !!user.emailVerifiedAt,
     memberships: user.memberships
-      .filter((m) => m.organization.status === 'ACTIVE')
+      .filter((m) => m.status === 'ACTIVE' && m.organization.status === 'ACTIVE')
       .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role })),
   };
 }

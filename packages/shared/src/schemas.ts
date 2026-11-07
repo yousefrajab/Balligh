@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS } from './constants';
+import { AREA_TYPES, LIMITS, ORG_ROLES, ORG_TYPES } from './constants';
 
 /** Input validation shared by the web forms and the API. Messages are translation keys. */
 
@@ -74,3 +74,58 @@ export const createReportSchema = z
   })
   .extend(locationSchema.shape);
 export type CreateReportInput = z.infer<typeof createReportSchema>;
+
+// ───────────────────────── Organizations & areas (phase 4) ─────────────────────────
+
+const optionalText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
+
+export const organizationSchema = z.object({
+  name: z.string().trim().min(3, 'validation.nameMin').max(120, 'validation.nameMax'),
+  type: z.enum(ORG_TYPES),
+  description: optionalText(2000),
+  email: z.email('validation.email').max(191).optional().nullable().or(z.literal('')).transform((v) => v || null),
+  phone: optionalText(20),
+  website: z.url('validation.url').max(191).optional().nullable().or(z.literal('')).transform((v) => v || null),
+  isPublic: z.boolean().default(true),
+});
+export type OrganizationInput = z.infer<typeof organizationSchema>;
+
+export const inviteSchema = z.object({
+  email: z.email('validation.email').max(191).toLowerCase(),
+  role: z.enum(ORG_ROLES).default('REVIEWER'),
+});
+export type InviteInput = z.infer<typeof inviteSchema>;
+
+/** A GeoJSON polygon drawn on the map: one closed ring of [lng, lat] points. */
+export const polygonSchema = z.object({
+  type: z.literal('Polygon'),
+  coordinates: z
+    .array(z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(4, 'validation.polygonPoints').max(500))
+    .length(1, 'validation.polygonPoints'),
+}).refine((p) => {
+  const ring = p.coordinates[0];
+  const [a, b] = [ring[0], ring[ring.length - 1]];
+  return a[0] === b[0] && a[1] === b[1];
+}, 'validation.polygonClosed');
+
+export const areaSchema = z.object({
+  name: z.string().trim().min(2, 'validation.nameMin').max(120, 'validation.nameMax'),
+  type: z.enum(AREA_TYPES),
+  polygon: polygonSchema,
+  /** Only system admins may choose (or clear) the organization. */
+  organizationId: z.number().int().positive().nullable().optional(),
+});
+export type AreaInput = z.infer<typeof areaSchema>;
+
+export const categorySchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z][A-Z0-9_]{1,39}$/, 'validation.code'),
+  nameAr: z.string().trim().min(2, 'validation.nameMin').max(80, 'validation.nameMax'),
+  nameEn: z.string().trim().min(2, 'validation.nameMin').max(80, 'validation.nameMax'),
+  descriptionAr: optionalText(1000),
+  icon: z.string().trim().regex(/^[a-z0-9-]{2,40}$/, 'validation.icon').default('circle-help'),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'validation.color'),
+  severityWeight: z.number().min(0).max(1),
+  sortOrder: z.number().int().min(0).max(999).default(0),
+  isActive: z.boolean().default(true),
+});
+export type CategoryInput = z.infer<typeof categorySchema>;

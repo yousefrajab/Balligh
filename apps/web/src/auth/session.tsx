@@ -19,6 +19,8 @@ type Session = {
   isAdmin: boolean;
   isReviewer: boolean;
   isOrgAdmin: boolean;
+  /** Organizations this user administers (ORG_ADMIN memberships). */
+  adminOrgs: { organizationId: number; organizationName: string }[];
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -47,7 +49,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     logout,
     isAdmin: user?.role === 'ADMIN',
     isReviewer: !!user && (user.role === 'ADMIN' || user.memberships.length > 0),
-    isOrgAdmin: !!user && (user.role === 'ADMIN' || user.memberships.some((m) => m.role === 'ORG_ADMIN')),
+    isOrgAdmin: !!user && user.memberships.some((m) => m.role === 'ORG_ADMIN'),
+    adminOrgs: user?.memberships.filter((m) => m.role === 'ORG_ADMIN') ?? [],
   };
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

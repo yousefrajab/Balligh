@@ -1,0 +1,132 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MailCheck, Search, ShieldCheck, ShieldOff, UserCheck, UserX } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Alert, Button, Card, cx, PageHeader, Spinner } from '../../components/ui';
+import { get, patch } from '../../lib/api';
+import { timeAgo } from '../../lib/reports';
+import { dateFormat, errorText, numberFormat, t } from '../../i18n';
+
+type User = {
+  id: number; name: string; email: string; phone: string | null; role: 'USER' | 'ADMIN'; status: 'ACTIVE' | 'SUSPENDED';
+  emailVerifiedAt: string | null; lastLoginAt: string | null; createdAt: string; reportsCount: number; isMe: boolean;
+  memberships: { role: string; status: string; organization: { id: number; name: string } }[];
+};
+
+/** SPEC page 34: every account — search, filter by role, suspend, grant or remove system admin. */
+export function AdminUsersPage() {
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  const role = params.get('role') ?? '';
+  const status = params.get('status') ?? '';
+  const page = Number(params.get('page') ?? 1);
+  const qc = useQueryClient();
+
+  function update(changes: Record<string, string | null>) {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(changes)) (v ? next.set(k, v) : next.delete(k));
+    setParams(next, { replace: true });
+  }
+  useEffect(() => {
+    const id = setTimeout(() => update({ q: search || null, page: null }), 350);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  const qs = new URLSearchParams({ page: String(page), ...(params.get('q') ? { search: params.get('q')! } : {}), ...(role ? { role } : {}), ...(status ? { status } : {}) });
+  const q = useQuery({ queryKey: ['admin', 'users', qs.toString()], queryFn: () => get<{ users: User[]; total: number; pageSize: number }>(`/admin/users?${qs}`), placeholderData: keepPreviousData });
+  const change = useMutation({
+    mutationFn: ({ id, ...body }: { id: number; role?: string; status?: string }) => patch(`/admin/users/${id}`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
+  });
+  const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1;
+
+  return (
+    <>
+      <PageHeader title="المستخدمون" subtitle="الأدوار في المنظمات تُدار من صفحة كل منظمة؛ هنا الحساب نفسه وصلاحية مدير النظام." />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        <label className="relative block flex-1">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <span className="sr-only">بحث</span>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="الاسم أو البريد أو الهاتف"
+            className="h-10 w-full rounded-xl border border-line bg-surface ps-9 pe-3 text-sm focus:border-brand-500 focus:outline-none" />
+        </label>
+        <select aria-label="الدور" value={role} onChange={(e) => update({ role: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+          <option value="">كل الأدوار</option>
+          {['USER', 'REVIEWER', 'ORG_ADMIN', 'ADMIN'].map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
+        </select>
+        <select aria-label="الحالة" value={status} onChange={(e) => update({ status: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+          <option value="">كل الحالات</option>
+          <option value="ACTIVE">{t('common.active')}</option>
+          <option value="SUSPENDED">{t('common.suspended')}</option>
+        </select>
+      </div>
+
+      {change.isError && <div className="mb-4"><Alert tone="error">{errorText(change.error)}</Alert></div>}
+      {q.isLoading && <Spinner />}
+      {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
+      {q.data && (
+        <Card className={cx('overflow-hidden p-0', q.isFetching && 'opacity-70')}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-sm">
+              <thead className="bg-surface-2 text-xs text-muted">
+                <tr>
+                  <th className="px-4 py-3 text-start font-medium">المستخدم</th>
+                  <th className="px-4 py-3 text-start font-medium">الأدوار</th>
+                  <th className="px-4 py-3 text-start font-medium">البلاغات</th>
+                  <th className="px-4 py-3 text-start font-medium">آخر دخول</th>
+                  <th className="px-4 py-3"><span className="sr-only">إجراءات</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {q.data.users.map((u) => (
+                  <tr key={u.id} className={cx(u.status === 'SUSPENDED' && 'bg-red-50/40 dark:bg-red-950/10')}>
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{u.name} {u.isMe && <span className="text-xs text-brand-700">(أنت)</span>}</p>
+                      <p className="flex items-center gap-1 text-xs text-muted" dir="ltr">
+                        {u.email} {u.emailVerifiedAt && <MailCheck className="size-3.5 text-emerald-600" aria-label="بريد مؤكد" />}
+                      </p>
+                      <p className="text-xs text-muted">منذ {dateFormat.format(new Date(u.createdAt))}{u.status === 'SUSPENDED' && <b className="text-red-600"> · موقوف</b>}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {u.role === 'ADMIN' && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">{t('roles.ADMIN')}</span>}
+                        {u.memberships.map((m) => (
+                          <span key={m.organization.id} className={cx('rounded-full bg-surface-2 px-2 py-0.5 text-xs', m.status !== 'ACTIVE' && 'line-through opacity-60')}>
+                            {t(`roles.${m.role}`)} · {m.organization.name}
+                          </span>
+                        ))}
+                        {u.role !== 'ADMIN' && !u.memberships.length && <span className="text-xs text-muted">{t('roles.USER')}</span>}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 tabular-nums">{numberFormat.format(u.reportsCount)}</td>
+                    <td className="px-4 py-3 text-xs text-muted">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : '—'}</td>
+                    <td className="px-4 py-3">
+                      {!u.isMe && (
+                        <div className="flex justify-end gap-1">
+                          {u.role === 'ADMIN'
+                            ? <Button size="sm" variant="ghost" title="إلغاء صلاحية مدير النظام" onClick={() => confirm(`إلغاء صلاحية مدير النظام عن ${u.name}؟`) && change.mutate({ id: u.id, role: 'USER' })}><ShieldOff className="size-4" /></Button>
+                            : <Button size="sm" variant="ghost" title="جعله مدير نظام" onClick={() => confirm(`منح ${u.name} صلاحية مدير النظام الكاملة؟`) && change.mutate({ id: u.id, role: 'ADMIN' })}><ShieldCheck className="size-4" /></Button>}
+                          {u.status === 'ACTIVE'
+                            ? <Button size="sm" variant="ghost" title="إيقاف الحساب" className="hover:text-red-600" onClick={() => confirm(`إيقاف حساب ${u.name}؟ سيُسجَّل خروجه فوراً.`) && change.mutate({ id: u.id, status: 'SUSPENDED' })}><UserX className="size-4" /></Button>
+                            : <Button size="sm" variant="ghost" title="إعادة تفعيل" onClick={() => change.mutate({ id: u.id, status: 'ACTIVE' })}><UserCheck className="size-4" /></Button>}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {pages > 1 && (
+        <nav className="mt-6 flex items-center justify-center gap-3" aria-label="الصفحات">
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>السابق</Button>
+          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)} · {numberFormat.format(q.data!.total)} مستخدم</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>التالي</Button>
+        </nav>
+      )}
+    </>
+  );
+}

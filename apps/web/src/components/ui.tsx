@@ -1,11 +1,11 @@
 /** Shared building blocks. Styling uses the design tokens from index.css (surface, line, ink, muted, brand). */
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, MapPin, Moon, Sun } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, MapPin, Moon, Sun, X, type LucideIcon } from 'lucide-react';
 import {
   forwardRef, useEffect, useId, useState,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
+  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { Link } from 'react-router';
-import { t } from '../i18n';
+import { numberFormat, t } from '../i18n';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -176,4 +176,66 @@ export function ThemeToggle() {
       {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </button>
   );
+}
+
+export function SelectField({ label, error, hint, optional, id, className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & FieldProps) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  return (
+    <FieldShell id={fieldId} label={label} error={error} hint={hint} optional={optional}>
+      <select id={fieldId} aria-invalid={!!error} className={cx(inputClass, 'pe-8', className)} {...rest}>{children}</select>
+    </FieldShell>
+  );
+}
+
+// ───────── Dialog ─────────
+/** Centered dialog (bottom sheet on phones). Escape and the backdrop close it. */
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-labelledby={titleId} onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()}
+        className={cx('max-h-[92vh] w-full overflow-y-auto rounded-t-card border border-line bg-surface p-6 shadow-xl sm:rounded-card', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+          <button type="button" onClick={onClose} className="text-muted hover:text-ink" aria-label={t('common.close')}><X className="size-5" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ───────── Numbers ─────────
+const statTones = {
+  brand: 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  red: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+};
+
+/** A number with an icon; a link when `to` is given. */
+export function StatTile({ Icon, label, value, to, tone = 'brand', hint }: {
+  Icon: LucideIcon; label: string; value?: number | string | null; to?: string; tone?: keyof typeof statTones; hint?: string;
+}) {
+  const body = (
+    <>
+      <span className={cx('flex size-12 shrink-0 items-center justify-center rounded-xl', statTones[tone])}><Icon className="size-6" /></span>
+      <span className="min-w-0">
+        <span className="block text-sm text-muted">{label}</span>
+        <span className="block text-2xl font-bold tabular-nums">{value === undefined || value === null ? '—' : typeof value === 'number' ? numberFormat.format(value) : value}</span>
+        {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
+      </span>
+    </>
+  );
+  const cls = 'flex items-center gap-4 rounded-card border border-line bg-surface p-5';
+  return to ? <Link to={to} className={cx(cls, 'transition hover:border-brand-300 hover:shadow-sm')}>{body}</Link> : <div className={cls}>{body}</div>;
 }

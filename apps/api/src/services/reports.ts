@@ -80,12 +80,17 @@ export async function createReport(user: SessionUser, input: CreateReportInput, 
   return report;
 }
 
-/** The area (neighbourhood / camp / displacement site) that contains the point, if any. */
+/**
+ * The area (neighbourhood / camp / displacement site) that contains the point, if any.
+ * Areas may nest (a camp inside a city): the smallest containing area wins, so the more specific one
+ * decides who reviews the report and how sensitive the location is.
+ */
 export async function findArea(lat: number, lng: number) {
   const candidates = await prisma.area.findMany({
     where: { minLat: { lte: lat }, maxLat: { gte: lat }, minLng: { lte: lng }, maxLng: { gte: lng } },
   });
-  return candidates.find((a) => pointInGeoJson(lat, lng, a.polygon)) ?? null;
+  const size = (a: (typeof candidates)[number]) => (Number(a.maxLat) - Number(a.minLat)) * (Number(a.maxLng) - Number(a.minLng));
+  return candidates.filter((a) => pointInGeoJson(lat, lng, a.polygon)).sort((a, b) => size(a) - size(b))[0] ?? null;
 }
 
 // ───────────────────────── AI analysis ─────────────────────────

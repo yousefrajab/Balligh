@@ -10,7 +10,8 @@ export type NotificationType =
   | 'report.categoryChanged'    // data: { reportId, reference, category }
   | 'report.confirmed'          // data: { reportId, reference, count }
   | 'report.analysisDone'       // data: { reportId, reference, category }
-  | 'report.markedDuplicate';   // data: { reportId, reference, original }
+  | 'report.markedDuplicate'    // data: { reportId, reference, original }
+  | 'org.added';                // data: { organizationId, organization, role }
 
 export async function notify(userId: number | null | undefined, type: NotificationType, data: Record<string, unknown>) {
   if (!userId) return;

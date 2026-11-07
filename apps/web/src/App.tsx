@@ -17,6 +17,17 @@ import { DuplicatesPage } from './pages/review/DuplicatesPage';
 import { OperationsMapPage } from './pages/review/OperationsMapPage';
 import { ReviewQueuePage } from './pages/review/ReviewQueuePage';
 import { ReviewReportPage } from './pages/review/ReviewReportPage';
+import { AdminAuditPage } from './pages/admin/AdminAuditPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminMessagesPage } from './pages/admin/AdminMessagesPage';
+import { AdminOrganizationsPage } from './pages/admin/AdminOrganizationsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { InvitePage } from './pages/auth/InvitePage';
+import { OrgAreasPage } from './pages/org/OrgAreasPage';
+import { OrgDashboardPage } from './pages/org/OrgDashboardPage';
+import { OrgMembersPage } from './pages/org/OrgMembersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ContactPage } from './pages/public/ContactPage';
 import { AboutPage, FaqPage, HowItWorksPage, PrivacyPage, TermsPage } from './pages/public/ContentPages';
@@ -48,6 +59,7 @@ export default function App() {
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="verify-email" element={<VerifyEmailPage />} />
+          <Route path="invite" element={<InvitePage />} />
         </Route>
 
         <Route path="app" element={<RequireAuth><AppLayout /></RequireAuth>}>
@@ -60,6 +72,17 @@ export default function App() {
           <Route path="review" element={<RequireAuth role="reviewer"><ReviewQueuePage /></RequireAuth>} />
           <Route path="review/duplicates" element={<RequireAuth role="reviewer"><DuplicatesPage /></RequireAuth>} />
           <Route path="review/map" element={<RequireAuth role="reviewer"><OperationsMapPage /></RequireAuth>} />
+          <Route path="org/:orgId" element={<RequireAuth role="orgAdmin"><OrgDashboardPage /></RequireAuth>} />
+          <Route path="org/:orgId/members" element={<RequireAuth role="orgAdmin"><OrgMembersPage /></RequireAuth>} />
+          <Route path="org/:orgId/areas" element={<RequireAuth role="orgAdmin"><OrgAreasPage /></RequireAuth>} />
+          <Route path="admin" element={<RequireAuth role="admin"><AdminDashboardPage /></RequireAuth>} />
+          <Route path="admin/users" element={<RequireAuth role="admin"><AdminUsersPage /></RequireAuth>} />
+          <Route path="admin/organizations" element={<RequireAuth role="admin"><AdminOrganizationsPage /></RequireAuth>} />
+          <Route path="admin/categories" element={<RequireAuth role="admin"><AdminCategoriesPage /></RequireAuth>} />
+          <Route path="admin/reports" element={<RequireAuth role="admin"><ReviewQueuePage /></RequireAuth>} />
+          <Route path="admin/audit" element={<RequireAuth role="admin"><AdminAuditPage /></RequireAuth>} />
+          <Route path="admin/settings" element={<RequireAuth role="admin"><AdminSettingsPage /></RequireAuth>} />
+          <Route path="admin/messages" element={<RequireAuth role="admin"><AdminMessagesPage /></RequireAuth>} />
           <Route path="review/:id" element={<RequireAuth role="reviewer"><ReviewReportPage /></RequireAuth>} />
         </Route>
 

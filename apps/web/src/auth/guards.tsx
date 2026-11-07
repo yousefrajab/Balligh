@@ -14,7 +14,7 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: 'r
   const allowed =
     !role ||
     (role === 'admin' && session.isAdmin) ||
-    (role === 'orgAdmin' && session.isOrgAdmin) ||
+    (role === 'orgAdmin' && (session.isOrgAdmin || session.isAdmin)) ||
     (role === 'reviewer' && session.isReviewer);
   if (!allowed) return <Navigate to="/app" replace />;
 
@@ -25,6 +25,10 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: 'r
 export function GuestOnly({ children }: { children: ReactNode }) {
   const session = useSession();
   if (session.loading) return <div className="grid min-h-[50vh] place-items-center"><Spinner /></div>;
-  if (session.user) return <Navigate to="/app" replace />;
+  if (session.user) {
+    // Keep a pending "next" (e.g. an invitation link) after signing in.
+    const next = new URLSearchParams(window.location.search).get('next');
+    return <Navigate to={next && next.startsWith('/') && !next.startsWith('//') ? next : '/app'} replace />;
+  }
   return <>{children}</>;
 }
