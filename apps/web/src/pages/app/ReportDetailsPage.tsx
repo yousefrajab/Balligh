@@ -112,11 +112,11 @@ export function Gallery({ report }: { report: Report }) {
 }
 
 function LocationMap({ report }: { report: Report }) {
-  const icon = useMemo(() => pinIcon(report.category?.color ?? '#0d9488', 30), [report.category?.color]);
+  const icon = useMemo(() => pinIcon(report.category?.color ?? '#225f44', 30), [report.category?.color]);
   const pos: [number, number] = [report.latitude, report.longitude];
   return (
     <BaseMap satellite center={pos} zoom={18} className="h-72">
-      {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#0d9488', weight: 1, fillOpacity: 0.12 }} /> : null}
+      {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#225f44', weight: 1, fillOpacity: 0.12 }} /> : null}
       <Marker position={pos} icon={icon} />
     </BaseMap>
   );

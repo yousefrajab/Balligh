@@ -103,7 +103,7 @@ export function OperationsMapPage() {
       <div className="relative">
         <BaseMap className={cx('h-[65vh] min-h-[420px]', q.isFetching && 'opacity-80')}>
           {areas.data?.areas.map((a) => a.polygon && (
-            <GeoJSON key={a.id} data={a.polygon} style={{ color: a.type === 'NEIGHBORHOOD' ? '#0d9488' : '#7c3aed', weight: 2, fillOpacity: 0.04, dashArray: '6 4' }}>
+            <GeoJSON key={a.id} data={a.polygon} style={{ color: a.type === 'NEIGHBORHOOD' ? '#225f44' : '#7c3aed', weight: 2, fillOpacity: 0.04, dashArray: '6 4' }}>
               <Popup>{a.name} · {t(`areaTypes.${a.type}`)}{a.organization ? ` · ${a.organization.name}` : ''}</Popup>
             </GeoJSON>
           ))}

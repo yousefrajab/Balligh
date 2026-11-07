@@ -86,7 +86,7 @@ const zoomFor = (accuracy?: number) => (accuracy === undefined || accuracy <= 15
  * Watches GPS fixes (never a cached position) and keeps the most accurate one. Phones usually report a
  * coarse network fix first and the satellite fix a few seconds later, so a single reading is not enough.
  */
-function usePreciseLocation(onFix: (v: PickedLocation) => void) {
+export function usePreciseLocation(onFix: (v: PickedLocation) => void) {
   const [state, setState] = useState<'idle' | 'locating' | 'done' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [readings, setReadings] = useState(0);
@@ -152,7 +152,7 @@ function usePreciseLocation(onFix: (v: PickedLocation) => void) {
 export function LocationPicker({ value, onChange, className }: { value: PickedLocation | null; onChange: (v: PickedLocation) => void; className?: string }) {
   const [flyTarget, setFlyTarget] = useState<{ pos: [number, number]; zoom: number } | null>(null);
   const gps = usePreciseLocation((v) => { onChange(v); setFlyTarget({ pos: [v.latitude, v.longitude], zoom: zoomFor(v.accuracy) }); });
-  const icon = useMemo(() => pinIcon('#0d9488', 30), []);
+  const icon = useMemo(() => pinIcon('#225f44', 30), []);
   const manual = (latitude: number, longitude: number) => {
     if (gps.state === 'locating') gps.stop();
     onChange({ latitude, longitude, source: 'manual' });
@@ -199,7 +199,7 @@ export function LocationPicker({ value, onChange, className }: { value: PickedLo
         <FlyTo position={flyTarget?.pos ?? null} zoom={flyTarget?.zoom} />
         {value?.accuracy !== undefined && (
           <Circle center={[value.latitude, value.longitude]} radius={value.accuracy}
-            pathOptions={{ color: '#0d9488', weight: 1, fillColor: '#14b8a6', fillOpacity: 0.12 }} />
+            pathOptions={{ color: '#225f44', weight: 1, fillColor: '#337857', fillOpacity: 0.12 }} />
         )}
         {value && (
           <Marker position={[value.latitude, value.longitude]} icon={icon} draggable autoPan

@@ -1,183 +1,231 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowLeft, BellRing, Camera, CopyCheck, Gauge, Layers, MapPinned, ScanSearch, ShieldCheck, WifiOff, type LucideIcon,
-} from 'lucide-react';
-import { Link } from 'react-router';
-import { buttonClass } from '../../components/ui';
+import L from 'leaflet';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+import { ArrowLeft, Crosshair, Loader2, LocateFixed, MapPin, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Circle, Marker, Popup, useMap } from 'react-leaflet';
+import MarkerClusterGroup from 'react-leaflet-cluster';
+import { Link, useNavigate } from 'react-router';
+import { accuracyQuality, BaseMap, usePreciseLocation, type PickedLocation } from '../../components/map';
+import { cx } from '../../components/ui';
 import { get } from '../../lib/api';
-import { numberFormat, t } from '../../i18n';
+import { DEFAULT_CENTER, distanceMeters, formatDistance, timeAgo, type PublicReport } from '../../lib/reports';
+import { numberFormat } from '../../i18n';
 
 type Summary = { reports: number; verified: number; closed: number; organizations: number; areas: number };
-type Category = { id: number; code: string; nameAr: string; color: string };
 
-const steps = [
-  { Icon: Camera, title: 'صوّر وصِف', text: 'التقط صورة للمشكلة واكتب وصفاً قصيراً بكلماتك.' },
-  { Icon: MapPinned, title: 'حدّد الموقع', text: 'من GPS هاتفك أو بالنقر على الخريطة.' },
-  { Icon: ScanSearch, title: 'تصنيف ومراجعة', text: 'يُقترح تصنيف المشكلة وخطورتها، ثم يراجعه مختص من المنظمة المسؤولة.' },
-  { Icon: BellRing, title: 'تابِع الحالة', text: 'يُراجَع البلاغ ويُوثّق، وتصلك إشعارات بكل تغيير.' },
-];
+// Problems are terracotta, solved ones green: the map reads at a glance.
+const OPEN = '#d4541c';
+const SOLVED = '#337857';
+const ME = '#2a78d6';
+const dot = (color: string, size: number) => L.divIcon({
+  className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+  html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)"></span>`,
+});
+const meIcon = L.divIcon({
+  className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+  html: `<span style="display:block;width:22px;height:22px;border-radius:50%;background:${ME};border:4px solid #fff;box-shadow:0 0 0 2px rgba(42,120,214,.35),0 1px 4px rgba(0,0,0,.4)"></span>`,
+});
+const openIcon = dot(OPEN, 18);
+/** Clusters in the same terracotta as the pins, sized by how many problems they hold. */
+const clusterIcon = (cluster: { getChildCount: () => number }) => {
+  const n = cluster.getChildCount();
+  const size = n < 10 ? 34 : n < 50 ? 40 : 48;
+  return L.divIcon({
+    className: '', iconSize: [size, size],
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${OPEN};color:#fff;font:600 13px 'IBM Plex Sans Arabic',sans-serif;border:3px solid rgba(255,255,255,.9);box-shadow:0 1px 5px rgba(0,0,0,.35)">${new Intl.NumberFormat('ar').format(n)}</span>`,
+  });
+};
+const solvedIcon = dot(SOLVED, 16);
 
-const features: { Icon: LucideIcon; title: string; text: string }[] = [
-  { Icon: ScanSearch, title: 'تصنيف تلقائي', text: 'تحليل الصورة والوصف معاً لاقتراح نوع المشكلة وخطورتها، ولا يُعتمد إلا بعد مراجعة مختص.' },
-  { Icon: Layers, title: 'خريطة تفاعلية', text: 'كل البلاغات على خريطة واحدة مع التصفية حسب الفئة والحالة والتاريخ والمنطقة.' },
-  { Icon: CopyCheck, title: 'كشف التكرار', text: 'مقارنة البلاغ الجديد بما سبقه حسب المسافة والزمن والنص والصورة، لتجميع البلاغات عن المشكلة نفسها.' },
-  { Icon: Gauge, title: 'ترتيب الأولويات', text: 'درجة أولوية واضحة المعايير تساعد المنظمات على البدء بالأخطر والأحدث والأكثر تأكيداً.' },
-  { Icon: ShieldCheck, title: 'خصوصية أولاً', text: 'لا تُعرض هوية المُبلّغ ولا موقعه الدقيق للعامة، وتُزال بيانات الموقع من الصور.' },
-  { Icon: WifiOff, title: 'يعمل مع اتصال ضعيف', text: 'احفظ البلاغ على جهازك عند انقطاع الإنترنت، ويُرسل تلقائياً عند عودة الاتصال.' },
-];
-
+/**
+ * Home = the map around you (design direction A, "field tool"): your position with its accuracy, the
+ * published problems nearby, and one action: report a problem here. Everything else is below the fold.
+ */
 export function HomePage() {
+  const navigate = useNavigate();
+  const [me, setMe] = useState<PickedLocation | null>(null);
+  const gps = usePreciseLocation(setMe);
+  const reports = useQuery({ queryKey: ['public', 'reports', 'home'], queryFn: () => get<{ reports: PublicReport[] }>('/public/reports') });
   const summary = useQuery({ queryKey: ['public', 'summary'], queryFn: () => get<Summary>('/public/stats/summary') });
-  const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });
 
-  const stats = [
-    { label: 'بلاغ منشور', value: summary.data?.reports },
-    { label: 'بلاغ موثّق', value: summary.data?.verified },
-    { label: 'مشكلة أُغلقت', value: summary.data?.closed },
-    { label: 'منظمة مشاركة', value: summary.data?.organizations },
-  ];
+  // Start locating straight away when the browser already allows it (no permission prompt appears).
+  useEffect(() => {
+    navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((p) => { if (p.state === 'granted') gps.start(); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const list = useMemo(() => reports.data?.reports ?? [], [reports.data]);
+  const around = useMemo(() => {
+    if (!me) return null;
+    const open = list
+      .filter((r) => r.status === 'VERIFIED')
+      .map((r) => ({ r, d: distanceMeters(me.latitude, me.longitude, r.latitude, r.longitude) }))
+      .sort((a, b) => a.d - b.d);
+    return { nearest: open.slice(0, 3), within500: open.filter((x) => x.d <= 500).length };
+  }, [list, me]);
+
+  const reportHere = () => {
+    const qs = me ? `?lat=${me.latitude.toFixed(7)}&lng=${me.longitude.toFixed(7)}${me.accuracy ? `&acc=${Math.round(me.accuracy)}` : ''}` : '';
+    navigate(`/app/reports/new${qs}`);
+  };
+  const quality = me?.accuracy !== undefined ? accuracyQuality(me.accuracy) : null;
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--color-brand-100),_transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(20,184,166,.18),_transparent_60%)]" />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <div className="space-y-6">
-            <h1 className="text-4xl leading-tight font-bold sm:text-5xl">
-              شاهدت مشكلة في حيّك أو مخيمك؟ <span className="text-brand-600 dark:text-brand-400">بلّغ عنها</span> في دقيقة.
-            </h1>
-            <p className="max-w-xl text-lg text-ink-2">
-              تراكم النفايات، تجمّع المياه، انسداد المصارف، تضرّر الممرات… صوّرها وحدّد موقعها، ونحن ننظّمها ونحلّلها ونعرضها
-              لتتابعها المنظمات المسؤولة.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/app/reports/new" className={buttonClass('primary', 'lg')}>{t('nav.report')}</Link>
-              <Link to="/how-it-works" className={buttonClass('secondary', 'lg')}>
-                {t('nav.how')} <ArrowLeft className="size-5" />
-              </Link>
-            </div>
-          </div>
-          <HeroIllustration />
+      <section className="relative h-[calc(100dvh-4rem)] min-h-[540px] lg:flex">
+        {/* The map */}
+        <div className="absolute inset-0 lg:relative lg:flex-1">
+          <BaseMap satellite className="isolate size-full rounded-none border-0" center={DEFAULT_CENTER} zoom={12}>
+            <MarkerClusterGroup chunkedLoading showCoverageOnHover={false} maxClusterRadius={40} iconCreateFunction={clusterIcon}>
+              {list.map((r) => (
+                <Marker key={r.reference} position={[r.latitude, r.longitude]} icon={r.status === 'CLOSED' ? solvedIcon : openIcon}>
+                  <Popup>
+                    <div dir="rtl" className="w-52 font-sans">
+                      <p className="!m-0 font-semibold">{r.category?.nameAr ?? 'مشكلة'}</p>
+                      <p className="!my-1 text-sm">{r.summary}</p>
+                      <p className="!m-0 text-xs text-muted">{r.status === 'CLOSED' ? 'تم حلّها' : 'قائمة'} · {timeAgo(r.createdAt)}</p>
+                      <Link to={`/reports/${r.reference}`} className="mt-1 inline-block text-sm font-semibold !text-brand-700">التفاصيل</Link>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+            </MarkerClusterGroup>
+            {me && (
+              <>
+                {me.accuracy !== undefined && <Circle center={[me.latitude, me.longitude]} radius={me.accuracy} pathOptions={{ color: ME, weight: 1, fillOpacity: 0.1 }} />}
+                <Marker position={[me.latitude, me.longitude]} icon={meIcon} zIndexOffset={1000} />
+              </>
+            )}
+            <FollowMe me={me} />
+          </BaseMap>
+
+          {/* Locate me, under Leaflet's zoom buttons */}
+          <button type="button" onClick={gps.state === 'locating' ? () => gps.stop() : gps.start} aria-label="حدّد موقعي" title="حدّد موقعي"
+            className="absolute top-24 left-2.5 z-[500] flex size-11 items-center justify-center rounded-xl bg-surface text-brand-700 shadow-md ring-1 ring-line dark:text-brand-300">
+            {gps.state === 'locating' ? <Loader2 className="size-5 animate-spin" /> : <LocateFixed className="size-5" />}
+          </button>
         </div>
+
+        {/* The sheet: one action, and what is around you */}
+        <aside id="home-sheet" className="absolute inset-x-0 bottom-0 z-[600] max-h-[70%] overflow-y-auto rounded-t-3xl bg-surface p-4 shadow-[0_-8px_24px_rgba(0,0,0,.14)] sm:p-5 lg:static lg:max-h-none lg:w-[400px] lg:shrink-0 lg:rounded-none lg:border-s lg:border-line lg:shadow-none">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line lg:hidden" aria-hidden />
+          <h1 className="text-lg font-bold lg:text-2xl">شاهدت مشكلة في حيّك أو مخيمك؟</h1>
+          <p className="mt-1 hidden text-ink-2 lg:block">صوّرها وحدّد مكانها بدقة، وتصل إلى المنظمة المسؤولة عن المنطقة لتراجعها وتتابعها.</p>
+
+          <button type="button" onClick={reportHere}
+            className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-lg font-bold text-white hover:bg-brand-800 active:scale-[.99] dark:bg-brand-500 dark:hover:bg-brand-400">
+            <Plus className="size-6" /> {me ? 'بلّغ عن مشكلة هنا' : 'بلّغ عن مشكلة'}
+          </button>
+
+          <div className="mt-3 min-h-6 text-sm" aria-live="polite">
+            {gps.state === 'locating' && (
+              <p className="flex items-center gap-2 text-ink-2"><Loader2 className="size-4 animate-spin" />
+                جارٍ تحديد موقعك{gps.best !== null ? <> · <bdi dir="ltr">±{numberFormat.format(Math.round(gps.best))}</bdi> م</> : '…'}</p>
+            )}
+            {gps.state !== 'locating' && me && quality && (
+              <p className={cx('flex flex-wrap items-center gap-x-2', quality.tone)}><MapPin className="size-4" />
+                موقعك بدقة {quality.label} · <bdi dir="ltr">±{numberFormat.format(Math.round(me.accuracy!))}</bdi> م
+                {around && <span className="text-ink-2">· {around.within500 ? `${numberFormat.format(around.within500)} مشكلة قائمة ضمن 500 م` : 'لا مشكلات منشورة قربك'}</span>}
+              </p>
+            )}
+            {!me && gps.state !== 'locating' && (
+              <button type="button" onClick={gps.start} className="flex items-center gap-2 font-semibold text-brand-700 dark:text-brand-300">
+                <Crosshair className="size-4" /> أظهر المشكلات القريبة مني
+              </button>
+            )}
+            {gps.error && <p className="mt-1 text-red-600 dark:text-red-400">{gps.error}</p>}
+          </div>
+
+          {!!around?.nearest.length && (
+            <ul className="mt-3 space-y-2">
+              {around.nearest.map(({ r, d }) => (
+                <li key={r.reference}>
+                  <Link to={`/reports/${r.reference}`} className="flex items-center gap-3 rounded-xl bg-surface-2 p-2.5 hover:bg-brand-50 dark:hover:bg-brand-900/30">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: OPEN }} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{r.category?.nameAr ?? 'مشكلة'}</span>
+                      <span className="block truncate text-xs text-muted">{r.summary}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-ink-2">{formatDistance(d)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: OPEN }} /> مشكلة قائمة</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: SOLVED }} /> تم حلّها</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: ME }} /> أنت</span>
+          </div>
+
+          {summary.data && (
+            <dl className="mt-5 hidden grid-cols-3 gap-2 border-t border-line pt-4 text-center lg:grid">
+              <Fact label="مشكلة موثّقة" value={summary.data.verified} />
+              <Fact label="تم حلّها" value={summary.data.closed} />
+              <Fact label="منظمة تتابع" value={summary.data.organizations} />
+            </dl>
+          )}
+        </aside>
       </section>
 
-      {/* Live numbers */}
-      <section className="border-y border-line bg-surface">
-        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
-              <dd className="text-3xl font-bold text-brand-700 tabular-nums dark:text-brand-300">
-                {s.value === undefined ? '—' : numberFormat.format(s.value)}
-              </dd>
-              <dt className="mt-1 text-sm text-ink-2">{s.label}</dt>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* Steps */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <SectionTitle title="كيف يعمل بلّغ؟" subtitle="أربع خطوات من رؤية المشكلة إلى متابعتها." />
-        <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map(({ Icon, title, text }, i) => (
-            <li key={title} className="relative rounded-card border border-line bg-surface p-6">
-              <span className="absolute top-5 end-5 text-4xl font-bold text-surface-2 dark:text-line" aria-hidden>{numberFormat.format(i + 1)}</span>
-              <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
-                <Icon className="size-6" />
-              </span>
-              <h3 className="text-lg font-semibold">{title}</h3>
-              <p className="mt-2 text-ink-2">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Categories */}
-      <section className="bg-surface py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <SectionTitle title="ماذا يمكنك أن تبلّغ عنه؟" subtitle="فئات المشكلات التي يتعرّف عليها النظام، ويمكن للإدارة إضافة غيرها." />
-          <ul className="flex flex-wrap justify-center gap-3">
-            {(categories.data?.categories ?? []).map((c) => (
-              <li key={c.id} className="flex items-center gap-2 rounded-full border border-line bg-canvas px-4 py-2">
-                <span className="size-3 rounded-full" style={{ background: c.color }} aria-hidden />
-                {c.nameAr}
+      {/* Below the fold: short, plain explanation */}
+      <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-[1fr_1.4fr]">
+          <div>
+            <h2 className="text-2xl font-bold">كيف يصل بلاغك؟</h2>
+            <p className="mt-2 text-ink-2">لا يُنشر شيء دون مراجعة، ولا يظهر اسمك ولا موقعك الدقيق لأحد غير المراجعين.</p>
+            <Link to="/how-it-works" className="mt-4 inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300">التفاصيل <ArrowLeft className="size-4" /></Link>
+          </div>
+          <ol className="space-y-5">
+            {[
+              ['صوّر وحدّد المكان', 'صورة واحدة ووصف قصير، والموقع من GPS جوالك بدقة أمتار.'],
+              ['يُصنَّف ويُرتَّب', 'يُقترح نوع المشكلة وخطورتها، ويُجمع ما يتكرر عن المكان نفسه.'],
+              ['تراجعه المنظمة المسؤولة', 'بلدية أو جمعية أو لجنة المخيم، فتوثّقه وتتابعه حتى الإغلاق.'],
+              ['تصلك كل خطوة', 'إشعار عند المراجعة والتوثيق والحل.'],
+            ].map(([title, text], i) => (
+              <li key={title} className="flex gap-4">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 font-bold text-white dark:bg-brand-500">{numberFormat.format(i + 1)}</span>
+                <span><span className="block font-semibold">{title}</span><span className="block text-ink-2">{text}</span></span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
-      </section>
 
-      {/* Features */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <SectionTitle title="أكثر من مجرد نموذج شكوى" subtitle="التوثيق بالصورة والموقع، والمراجعة، والمتابعة في مكان واحد." />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {features.map(({ Icon, title, text }) => (
-            <article key={title} className="rounded-card border border-line bg-surface p-6 transition hover:border-brand-300 hover:shadow-md">
-              <Icon className="mb-4 size-8 text-brand-600 dark:text-brand-400" />
-              <h3 className="text-lg font-semibold">{title}</h3>
-              <p className="mt-2 text-ink-2">{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Organizations CTA */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-        <div className="flex flex-col items-start gap-6 rounded-3xl bg-gradient-to-br from-brand-800 to-brand-600 p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-3xl font-bold">هل تمثّل بلدية أو جمعية أو لجنة مخيم؟</h2>
-            <p className="text-lg text-white/85">
-              انضم إلى بلّغ لتستقبل بلاغات مناطقك مرتبة حسب الأولوية، وتراجعها وتوثّقها، وتحصل على تقارير واضحة عن احتياجات الناس.
-            </p>
-          </div>
-          <Link to="/contact" className="inline-flex h-12 items-center rounded-xl bg-white px-6 font-semibold text-brand-800 hover:bg-brand-50">
-            تواصل معنا
-          </Link>
+        <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-ink-2"><b className="text-ink">بلدية أو جمعية أو لجنة مخيم؟</b> استقبل بلاغات مناطقك مرتبة حسب الأولوية.</p>
+          <Link to="/contact" className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold hover:bg-surface-2">انضم كمنظمة</Link>
         </div>
       </section>
     </>
   );
 }
 
-export function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+function Fact({ label, value }: { label: string; value: number }) {
   return (
-    <div className="mx-auto mb-12 max-w-2xl text-center">
-      <h2 className="text-3xl font-bold">{title}</h2>
-      {subtitle && <p className="mt-3 text-lg text-ink-2">{subtitle}</p>}
+    <div>
+      <dd className="text-xl font-bold tabular-nums">{numberFormat.format(value)}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
     </div>
   );
 }
 
-/** Decorative mock of a report card on a map (pure CSS, no image files). */
-function HeroIllustration() {
-  const pins = [
-    { top: '22%', start: '18%', color: '#b45309' }, { top: '48%', start: '62%', color: '#0284c7' },
-    { top: '70%', start: '30%', color: '#dc2626' }, { top: '30%', start: '75%', color: '#ca8a04' },
-  ];
-  return (
-    <div className="relative mx-auto aspect-[4/3] w-full max-w-lg" aria-hidden>
-      <div className="absolute inset-0 overflow-hidden rounded-3xl border border-line bg-surface shadow-xl">
-        <div className="absolute inset-0 opacity-60 [background-image:linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] [background-size:32px_32px]" />
-        <div className="absolute inset-x-0 top-1/2 h-6 -rotate-6 bg-surface-2" />
-        <div className="absolute inset-y-0 start-1/3 w-5 rotate-3 bg-surface-2" />
-        {pins.map((p, i) => (
-          <span key={i} className="absolute flex size-8 -translate-x-1/2 -translate-y-full items-center justify-center rounded-full border-4 border-white text-white shadow-lg"
-            style={{ top: p.top, insetInlineStart: p.start, background: p.color }}>
-            <span className="size-2 rounded-full bg-white" />
-          </span>
-        ))}
-      </div>
-      <div className="absolute -bottom-6 end-4 w-64 max-w-[85%] rounded-2xl border border-line bg-surface p-4 shadow-xl">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">تراكم النفايات</span>
-          <span className="text-xs text-muted">منذ ساعتين</span>
-        </div>
-        <p className="text-sm font-medium">نفايات متراكمة قرب مدخل المخيم الشمالي</p>
-        <div className="mt-3 flex items-center gap-2 text-xs text-ink-2">
-          <MapPinned className="size-4 text-brand-600" /> مخيم البريج · خطورة عالية · 3 تأكيدات
-        </div>
-      </div>
-    </div>
-  );
+/**
+ * Centre on you once we know where you are, zooming in as the accuracy improves. On phones the sheet
+ * covers the bottom of the map, so you are centred in the part that is still visible above it.
+ */
+function FollowMe({ me }: { me: PickedLocation | null }) {
+  const map = useMap();
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!me || settled) return;
+    const acc = me.accuracy ?? 50;
+    const sheet = window.innerWidth < 1024 ? document.getElementById('home-sheet')?.offsetHeight ?? 0 : 0;
+    const area = L.latLng(me.latitude, me.longitude).toBounds(Math.max(acc * 3, 120));
+    map.flyToBounds(area, { paddingTopLeft: [16, 16], paddingBottomRight: [16, sheet + 16], maxZoom: acc <= 30 ? 18 : 16, duration: 0.8 });
+    if (acc <= 30) setSettled(true);
+  }, [map, me, settled]);
+  return null;
 }

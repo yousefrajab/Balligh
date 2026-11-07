@@ -152,9 +152,34 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+      <main id="main" className="mx-auto max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
         <Outlet />
       </main>
+
+      <BottomNav />
     </div>
+  );
+}
+
+/**
+ * Phones: the five things a reporter does, one thumb away (design direction A, "field tool").
+ * The middle button is the main action. Hidden on large screens, where the sidebar is enough.
+ */
+function BottomNav() {
+  const item = ({ isActive }: { isActive: boolean }) =>
+    cx('flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', isActive ? 'text-brand-700 dark:text-brand-300' : 'text-muted');
+  return (
+    <nav aria-label="التنقل السريع"
+      className="no-print fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <NavLink to="/" end className={item}><Map className="size-5" /> الخريطة</NavLink>
+      <NavLink to="/app/reports" end className={item}><FileText className="size-5" /> بلاغاتي</NavLink>
+      <NavLink to="/app/reports/new" aria-label="بلاغ جديد" className="-mt-5 flex flex-1 items-start justify-center">
+        <span className="flex size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg ring-4 ring-canvas dark:bg-brand-500">
+          <PlusCircle className="size-7" />
+        </span>
+      </NavLink>
+      <NavLink to="/app/notifications" className={item}><Bell className="size-5" /> الإشعارات</NavLink>
+      <NavLink to="/app" end className={item}><User className="size-5" /> حسابي</NavLink>
+    </nav>
   );
 }

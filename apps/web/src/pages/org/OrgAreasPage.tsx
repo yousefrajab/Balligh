@@ -16,7 +16,7 @@ type Area = { id: number; name: string; type: AreaType; polygon: { type: 'Polygo
 type Other = { id: number; name: string; polygon: GeoJSON.Geometry; organization: { name: string } | null };
 type LatLng = [number, number];
 
-const TYPE_COLOR: Record<AreaType, string> = { NEIGHBORHOOD: '#0d9488', CAMP: '#7c3aed', DISPLACEMENT_SITE: '#ea580c' };
+const TYPE_COLOR: Record<AreaType, string> = { NEIGHBORHOOD: '#225f44', CAMP: '#7c3aed', DISPLACEMENT_SITE: '#ea580c' };
 
 /**
  * SPEC page 31: the organization's areas, drawn on the map. Reports inside an area go to this
@@ -114,7 +114,7 @@ function FitTo({ rings }: { rings: Ring[] }) {
 
 // ───────── Drawing / editing one area ─────────
 
-const vertexIcon = L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0d9488;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:grab"></span>' });
+const vertexIcon = L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #225f44;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:grab"></span>' });
 
 function ClickToAdd({ onAdd }: { onAdd: (p: LatLng) => void }) {
   useMapEvents({ click: (e) => onAdd([e.latlng.lat, e.latlng.lng]) });

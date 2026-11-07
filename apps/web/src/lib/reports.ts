@@ -83,3 +83,15 @@ export function timeAgo(date: string | Date) {
   for (const [unit, s] of units) if (Math.abs(seconds) >= s) return rtf.format(Math.round(seconds / s), unit);
   return rtf.format(Math.round(seconds), 'second');
 }
+
+/** Great-circle distance in metres (for "how far is this from me"). */
+export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
+}
+
+/** "40 م" / "1.2 كم" */
+export function formatDistance(m: number) {
+  return m < 1000 ? `${new Intl.NumberFormat('ar').format(Math.round(m / 10) * 10)} م` : `${new Intl.NumberFormat('ar', { maximumFractionDigits: 1 }).format(m / 1000)} كم`;
+}

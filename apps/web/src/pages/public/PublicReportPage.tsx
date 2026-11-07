@@ -14,7 +14,7 @@ import { dateFormat, errorText, numberFormat } from '../../i18n';
 export function PublicReportPage() {
   const { reference } = useParams();
   const q = useQuery({ queryKey: ['public', 'report', reference], queryFn: () => get<{ report: PublicReport }>(`/public/reports/${reference}`) });
-  const icon = useMemo(() => pinIcon(q.data?.report.category?.color ?? '#0d9488', 28), [q.data?.report.category?.color]);
+  const icon = useMemo(() => pinIcon(q.data?.report.category?.color ?? '#225f44', 28), [q.data?.report.category?.color]);
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -49,7 +49,7 @@ export function PublicReportPage() {
             </div>
             <div className="space-y-4">
               <BaseMap center={pos} zoom={16} className="h-72">
-                <Circle center={pos} radius={100} pathOptions={{ color: '#0d9488', fillOpacity: 0.12 }} />
+                <Circle center={pos} radius={100} pathOptions={{ color: '#225f44', fillOpacity: 0.12 }} />
                 <Marker position={pos} icon={icon} />
               </BaseMap>
               <p className="flex gap-2 text-sm text-muted"><Info className="size-4 shrink-0" /> الموقع تقريبي (نحو 100 متر) لحماية خصوصية السكان. هوية المُبلّغ لا تُنشر.</p>

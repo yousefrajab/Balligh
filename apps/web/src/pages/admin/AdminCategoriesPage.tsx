@@ -77,7 +77,7 @@ function CategoryModal({ category, onClose, onSaved }: { category: AdminCategory
   const errors = useFormErrors();
   const [form, setForm] = useState({
     code: category?.code ?? '', nameAr: category?.nameAr ?? '', nameEn: category?.nameEn ?? '', descriptionAr: category?.descriptionAr ?? '',
-    icon: category?.icon ?? 'circle-help', color: category?.color ?? '#0d9488', severityWeight: category?.severityWeight ?? 0.5,
+    icon: category?.icon ?? 'circle-help', color: category?.color ?? '#225f44', severityWeight: category?.severityWeight ?? 0.5,
     sortOrder: category?.sortOrder ?? 50, isActive: category?.isActive ?? true,
   });
   const save = useMutation({

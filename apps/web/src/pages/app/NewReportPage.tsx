@@ -2,7 +2,7 @@ import { createReportSchema, LIMITS } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, MapPin, ScanSearch, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { LocationPicker, type PickedLocation } from '../../components/map';
 import { CategoryChip, StatusBadge } from '../../components/report';
 import { Alert, Button, Card, cx, PageHeader, TextArea } from '../../components/ui';
@@ -22,7 +22,15 @@ export function NewReportPage() {
   const [description, setDescription] = useState('');
   const [observedAt, setObservedAt] = useState(() => toLocalInput(new Date()));
   const [categoryCode, setCategoryCode] = useState('');
-  const [location, setLocation] = useState<PickedLocation | null>(null);
+  // Coming from "report a problem here" on the home map: start from that GPS fix (still adjustable in step 3).
+  const [params] = useSearchParams();
+  const [location, setLocation] = useState<PickedLocation | null>(() => {
+    const lat = Number(params.get('lat'));
+    const lng = Number(params.get('lng'));
+    if (!params.get('lat') || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    const acc = Number(params.get('acc'));
+    return { latitude: lat, longitude: lng, ...(acc > 0 ? { accuracy: acc, source: 'gps' as const } : { source: 'manual' as const }) };
+  });
   const [stepError, setStepError] = useState<string | null>(null);
 
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });

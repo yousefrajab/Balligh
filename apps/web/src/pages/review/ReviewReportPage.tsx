@@ -175,13 +175,13 @@ function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number;
 function LocationCard({ d }: { d: ReviewDetails }) {
   const { report, nearby } = d;
   const pos: [number, number] = [report.latitude, report.longitude];
-  const main = useMemo(() => pinIcon(report.category?.color ?? '#0d9488', 34), [report.category?.color]);
+  const main = useMemo(() => pinIcon(report.category?.color ?? '#225f44', 34), [report.category?.color]);
   const other = useMemo(() => pinIcon('#94a3b8', 22), []);
   return (
     <Card>
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><MapPin className="size-5 text-brand-600" /> الموقع الدقيق</h2>
       <BaseMap satellite center={pos} zoom={18} className="h-72">
-        {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#0d9488', weight: 1, fillOpacity: 0.12 }} /> : null}
+        {report.accuracyMeters ? <Circle center={pos} radius={report.accuracyMeters} pathOptions={{ color: '#225f44', weight: 1, fillOpacity: 0.12 }} /> : null}
         {nearby.map((n) => (
           <Marker key={n.id} position={[n.latitude, n.longitude]} icon={other}>
             <Tooltip>{n.reference} · {numberFormat.format(n.distanceMeters)} م</Tooltip>

@@ -11,16 +11,24 @@
 @theme {
   --font-sans: 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
 
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  /* Field green: actions and the brand. */
+  --color-brand-50: #eef5f0;
+  --color-brand-100: #d6e8dc;
+  --color-brand-200: #b0d2bd;
+  --color-brand-300: #82b598;
+  --color-brand-400: #559673;
+  --color-brand-500: #337857;
+  --color-brand-600: #225f44;
+  --color-brand-700: #1c4f39;
+  --color-brand-800: #17402f;
+  --color-brand-900: #123326;
+
+  /* Terracotta: problems on the map (pins, "open" counts). */
+  --color-signal-50: #fdf1ea;
+  --color-signal-100: #f9dcc9;
+  --color-signal-500: #d4541c;
+  --color-signal-600: #b8430f;
+  --color-signal-700: #943610;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -34,31 +42,32 @@
 }
 
 :root {
-  --canvas: #f4f7f8;
-  --surface: #ffffff;
-  --surface-2: #f8fafb;
-  --line: #e3e9ec;
-  --ink: #0f1f24;
-  --ink-2: #4b5d64;
-  --muted: #7a8a90;
+  /* Sand neutrals: warmer than grey, close to the ground the app is about. */
+  --canvas: #f3f1ea;
+  --surface: #fffefb;
+  --surface-2: #f6f4ee;
+  --line: #e2ddd1;
+  --ink: #1d211b;
+  --ink-2: #4b5146;
+  --muted: #7a7e72;
   /* Chart series (validated with the dataviz palette checks against --surface, light and dark). */
-  --chart-1: #0d9488;
-  --chart-2: #eb6834;
-  --chart-grid: #e8eef0;
+  --chart-1: #16804c;
+  --chart-2: #2a78d6;
+  --chart-grid: #ebe7dd;
   color-scheme: light;
 }
 
 .dark {
-  --canvas: #0b1417;
-  --surface: #121e22;
-  --surface-2: #17262b;
-  --line: #24363c;
-  --ink: #e5eef0;
-  --ink-2: #b4c4c9;
-  --muted: #82969c;
-  --chart-1: #0f9f92;
-  --chart-2: #d95926;
-  --chart-grid: #1f3036;
+  --canvas: #0e1310;
+  --surface: #161d19;
+  --surface-2: #1c2520;
+  --line: #2a3530;
+  --ink: #e8ece5;
+  --ink-2: #b5bfb4;
+  --muted: #84908a;
+  --chart-1: #219a5c;
+  --chart-2: #3987e5;
+  --chart-grid: #24302a;
   color-scheme: dark;
 }
 

@@ -167,7 +167,7 @@ function Side({ report, label, tone }: { report: QueueReport; label: string; ton
 }
 
 function PairMap({ a, b }: { a: QueueReport; b: QueueReport }) {
-  const iconA = useMemo(() => pinIcon('#0d9488', 26), []);
+  const iconA = useMemo(() => pinIcon('#225f44', 26), []);
   const iconB = useMemo(() => pinIcon('#7c3aed', 22), []);
   const center: [number, number] = [(a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2];
   return (
