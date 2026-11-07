@@ -8,6 +8,7 @@ import { audit } from '../lib/audit.ts';
 import { createOneTimeToken, requireAuth } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { sendMail } from '../lib/mailer.ts';
+import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analytics.ts';
 import { boxOf, checkPolygon, reassignReports } from '../services/areas.ts';
 import { notify } from '../services/notifications.ts';
 import { recomputePriority } from '../services/reports.ts';
@@ -253,3 +254,25 @@ orgRouter.delete('/areas/:areaId', async (req, res) => {
   await audit(req, 'area.delete', 'Area', area.id, { name: area.name, type: area.type }, null);
   res.json({ reportsReassigned: moved });
 });
+
+// ───────── Reports & export (page 32) ─────────
+orgRouter.get('/analytics', async (req, res) => {
+  const q = rangeQuery.parse(req.query);
+  res.json(await analytics(orgReports(orgId(req)), parseRange(q.from, q.to), { ai: true, reviewers: true }));
+});
+
+orgRouter.get('/export.csv', async (req, res) => {
+  const id = orgId(req);
+  const q = rangeQuery.parse(req.query);
+  const range = parseRange(q.from, q.to);
+  const { csv, count } = await reportsCsv(orgReports(id), range);
+  await audit(req, 'export.csv', 'Organization', id, null, { from: range.from, to: range.to, rows: count });
+  sendCsv(res, `balligh-org-${id}-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.csv`, csv);
+});
+
+export function sendCsv(res: Response, filename: string, csv: string) {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(csv);
+}

@@ -8,7 +8,7 @@ export const ar = {
     home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
     contact: 'تواصل معنا', privacy: 'الخصوصية', terms: 'شروط الاستخدام', login: 'تسجيل الدخول', register: 'إنشاء حساب',
     report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة',
-    theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى', map: 'الخريطة', newReport: 'بلاغ جديد', myReports: 'بلاغاتي',
+    theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى', map: 'الخريطة', stats: 'الإحصائيات', newReport: 'بلاغ جديد', myReports: 'بلاغاتي',
   },
   roles: { USER: 'مُبلّغ', ADMIN: 'مدير النظام', REVIEWER: 'مراجع', ORG_ADMIN: 'مدير منظمة' },
   orgTypes: { MUNICIPALITY: 'بلدية', NGO: 'جمعية / منظمة أهلية', CAMP_COMMITTEE: 'لجنة مخيم', OTHER: 'أخرى' },
@@ -88,7 +88,7 @@ export const ar = {
     'member.add': 'إضافة عضو', 'member.invite': 'دعوة عضو', 'member.inviteRevoke': 'إلغاء دعوة', 'member.join': 'قبول دعوة', 'member.update': 'تعديل عضو', 'member.remove': 'إزالة عضو',
     'area.create': 'إنشاء منطقة', 'area.update': 'تعديل منطقة', 'area.delete': 'حذف منطقة',
     'organization.create': 'إنشاء منظمة', 'organization.update': 'تعديل منظمة', 'organization.suspend': 'إيقاف منظمة', 'organization.activate': 'تفعيل منظمة',
-    'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
+    'export.csv': 'تصدير CSV', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
     'auth.login': 'تسجيل دخول', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
   },
   duplicates: {
@@ -124,7 +124,7 @@ export const ar = {
     passwordDigit: 'يجب أن تحتوي كلمة المرور على رقم.', messageMin: 'الرسالة قصيرة جداً.', descriptionMin: 'اكتب وصفاً أوضح (10 أحرف على الأقل).',
     descriptionMax: 'الوصف طويل جداً.', url: 'أدخل رابطاً صحيحاً يبدأ بـ https://', code: 'الرمز بأحرف إنجليزية كبيرة وأرقام و _ فقط.',
     icon: 'اسم أيقونة غير صالح.', color: 'اختر لوناً صحيحاً.', polygonPoints: 'ارسم ثلاث نقاط على الأقل.', polygonClosed: 'يجب إغلاق حدود المنطقة.',
-    weightsZero: 'يجب أن يكون أحد الأوزان أكبر من صفر.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
+    weightsZero: 'يجب أن يكون أحد الأوزان أكبر من صفر.', dateOrder: 'تاريخ البداية بعد تاريخ النهاية.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
   },
   errors: {
     network: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.', server: 'حدث خطأ غير متوقع. حاول مرة أخرى.',

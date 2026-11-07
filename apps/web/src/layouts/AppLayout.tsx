@@ -50,7 +50,7 @@ export function AppLayout() {
         { to: `/app/org/${org.organizationId}`, label: 'لوحة المنظمة', Icon: Building2, ready: true },
         { to: `/app/org/${org.organizationId}/members`, label: 'الأعضاء', Icon: Users, ready: true },
         { to: `/app/org/${org.organizationId}/areas`, label: 'المناطق', Icon: Map, ready: true },
-        { to: `/app/org/${org.organizationId}/reports`, label: 'تقارير المنظمة', Icon: BarChart3 },
+        { to: `/app/org/${org.organizationId}/reports`, label: 'تقارير المنظمة', Icon: BarChart3, ready: true },
       ],
     });
   }
@@ -64,7 +64,7 @@ export function AppLayout() {
         { to: '/app/admin/categories', label: 'فئات المشكلات', Icon: Tags, ready: true },
         { to: '/app/admin/reports', label: 'كل البلاغات', Icon: ListChecks, ready: true },
         { to: '/app/admin/audit', label: 'سجل العمليات', Icon: ScrollText, ready: true },
-        { to: '/app/admin/analytics', label: 'التقارير والإحصاءات', Icon: BarChart3 },
+        { to: '/app/admin/analytics', label: 'التقارير والإحصاءات', Icon: BarChart3, ready: true },
         { to: '/app/admin/experiments', label: 'التجارب البحثية', Icon: FlaskConical },
         { to: '/app/admin/messages', label: 'رسائل التواصل', Icon: Inbox, ready: true },
         { to: '/app/admin/settings', label: 'الإعدادات', Icon: Settings, ready: true },

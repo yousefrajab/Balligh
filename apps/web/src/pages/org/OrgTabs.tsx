@@ -21,6 +21,7 @@ export function OrgTabs({ subtitle }: { subtitle?: string }) {
     { to: `/app/org/${orgId}`, label: 'لوحة المنظمة', Icon: LayoutDashboard },
     { to: `/app/org/${orgId}/members`, label: 'الأعضاء', Icon: Users },
     { to: `/app/org/${orgId}/areas`, label: 'المناطق', Icon: Map },
+    { to: `/app/org/${orgId}/reports`, label: 'التقارير', Icon: BarChart3 },
   ];
   return (
     <div className="mb-6">
@@ -43,9 +44,6 @@ export function OrgTabs({ subtitle }: { subtitle?: string }) {
             <Icon className="size-4" /> {label}
           </NavLink>
         ))}
-        <span className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 px-4 py-2.5 text-sm text-muted" title="المرحلة 5">
-          <BarChart3 className="size-4" /> التقارير <span className="rounded-full bg-surface-2 px-2 text-[11px]">{t('common.soon')}</span>
-        </span>
       </nav>
     </div>
   );

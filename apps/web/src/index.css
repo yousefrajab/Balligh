@@ -41,6 +41,10 @@
   --ink: #0f1f24;
   --ink-2: #4b5d64;
   --muted: #7a8a90;
+  /* Chart series (validated with the dataviz palette checks against --surface, light and dark). */
+  --chart-1: #0d9488;
+  --chart-2: #eb6834;
+  --chart-grid: #e8eef0;
   color-scheme: light;
 }
 
@@ -52,6 +56,9 @@
   --ink: #e5eef0;
   --ink-2: #b4c4c9;
   --muted: #82969c;
+  --chart-1: #0f9f92;
+  --chart-2: #d95926;
+  --chart-grid: #1f3036;
   color-scheme: dark;
 }
 
@@ -62,3 +69,15 @@ body {
 :focus-visible {
   @apply outline-2 outline-offset-2 outline-brand-500;
 }
+
+/* Printing a report page (Save as PDF): only the report, on white. */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .no-print, aside, header { display: none !important; }
+  body { background: #fff !important; }
+  .lg\:ps-72 { padding-inline-start: 0 !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  section, .print-avoid-break { break-inside: avoid; box-shadow: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }

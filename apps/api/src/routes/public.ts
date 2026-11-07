@@ -1,5 +1,6 @@
 import { contactSchema } from '@balligh/shared';
 import { Router } from 'express';
+import { analytics, parseRange, rangeQuery } from '../services/analytics.ts';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { HttpError } from '../lib/errors.ts';
@@ -29,6 +30,21 @@ publicRouter.get('/stats/summary', async (_req, res) => {
     prisma.area.count(),
   ]);
   res.json({ reports, verified, closed, organizations, areas });
+});
+
+/**
+ * Public statistics (SPEC page 6). Breakdowns use published reports only (verified or closed), so
+ * unchecked or rejected reports never shape what the public sees; "received" counts everything.
+ */
+publicRouter.get('/stats', async (req, res) => {
+  const q = rangeQuery.parse(req.query);
+  const range = parseRange(q.from, q.to);
+  const [stats, received] = await Promise.all([
+    analytics({ isPubliclyVisible: true }, range),
+    prisma.report.count({ where: { createdAt: { gte: range.from, lte: range.to } } }),
+  ]);
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ ...stats, byArea: stats.byArea.filter((a) => a.id !== null), received, ai: undefined, reviewers: undefined });
 });
 
 publicRouter.get('/organizations', async (_req, res) => {

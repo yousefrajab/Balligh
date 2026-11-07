@@ -8,7 +8,9 @@ import { audit } from '../lib/audit.ts';
 import { createOneTimeToken, requireAdmin } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { sendMail } from '../lib/mailer.ts';
+import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analytics.ts';
 import { notify } from '../services/notifications.ts';
+import { sendCsv } from './org.ts';
 import { OPEN_STATUSES, recomputePriority } from '../services/reports.ts';
 import { clearSettingsCache, DEFAULT_SETTINGS, getSettings, setSetting, type SettingKey } from '../services/settings.ts';
 
@@ -276,4 +278,23 @@ adminRouter.get('/messages', async (req, res) => {
 adminRouter.post('/messages/:id/read', async (req, res) => {
   await prisma.contactMessage.updateMany({ where: { id: idParam.parse(req.params.id), readAt: null }, data: { readAt: new Date() } });
   res.status(204).end();
+});
+
+// ───────── Analytics & export (page 40) ─────────
+const scopeQuery = z.object({ orgId: z.coerce.number().int().positive().optional() });
+const orgScope = (orgId?: number): Prisma.ReportWhereInput => (orgId ? { area: { organizationId: orgId } } : {});
+
+adminRouter.get('/analytics', async (req, res) => {
+  const q = rangeQuery.parse(req.query);
+  const { orgId } = scopeQuery.parse(req.query);
+  res.json(await analytics(orgScope(orgId), parseRange(q.from, q.to), { ai: true, reviewers: true }));
+});
+
+adminRouter.get('/export.csv', async (req, res) => {
+  const q = rangeQuery.parse(req.query);
+  const { orgId } = scopeQuery.parse(req.query);
+  const range = parseRange(q.from, q.to);
+  const { csv, count } = await reportsCsv(orgScope(orgId), range);
+  await audit(req, 'export.csv', 'Report', null, null, { orgId: orgId ?? null, from: range.from, to: range.to, rows: count });
+  sendCsv(res, `balligh-reports-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.csv`, csv);
 });

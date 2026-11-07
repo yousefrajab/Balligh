@@ -8,6 +8,7 @@ import { t } from '../i18n';
 const links = [
   { to: '/', label: 'nav.home', end: true },
   { to: '/map', label: 'nav.map' },
+  { to: '/stats', label: 'nav.stats' },
   { to: '/how-it-works', label: 'nav.how' },
   { to: '/organizations', label: 'nav.organizations' },
   { to: '/about', label: 'nav.about' },
