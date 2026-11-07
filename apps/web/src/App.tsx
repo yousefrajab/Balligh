@@ -13,6 +13,8 @@ import { ReportDetailsPage } from './pages/app/ReportDetailsPage';
 import {
   ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage,
 } from './pages/auth/AuthPages';
+import { DuplicatesPage } from './pages/review/DuplicatesPage';
+import { OperationsMapPage } from './pages/review/OperationsMapPage';
 import { ReviewQueuePage } from './pages/review/ReviewQueuePage';
 import { ReviewReportPage } from './pages/review/ReviewReportPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="reports/:id" element={<ReportDetailsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="review" element={<RequireAuth role="reviewer"><ReviewQueuePage /></RequireAuth>} />
+          <Route path="review/duplicates" element={<RequireAuth role="reviewer"><DuplicatesPage /></RequireAuth>} />
+          <Route path="review/map" element={<RequireAuth role="reviewer"><OperationsMapPage /></RequireAuth>} />
           <Route path="review/:id" element={<RequireAuth role="reviewer"><ReviewReportPage /></RequireAuth>} />
         </Route>
 

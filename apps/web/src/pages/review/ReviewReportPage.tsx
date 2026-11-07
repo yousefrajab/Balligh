@@ -1,7 +1,7 @@
 import { SEVERITIES, type ReportStatus, type Severity } from '@balligh/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle, ArrowRight, Ban, CheckCircle2, Clock, Eye, EyeOff, Gauge, Lock, Mail, MapPin, MessageSquareText,
+  AlertTriangle, ArrowRight, Ban, CheckCircle2, Clock, Copy, Eye, EyeOff, Gauge, Lock, Mail, MapPin, MessageSquareText,
   Phone, PlayCircle, RotateCcw, Sparkles, Trash2, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -72,6 +72,7 @@ export function ReviewReportPage() {
         })}
         {report.closeReason && <span className="text-sm text-muted">السبب المسجّل: {report.closeReason}</span>}
       </Card>
+      <DuplicateBanner d={d} />
       {action && <StatusDialog reportId={report.id} status={action} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -98,6 +99,39 @@ export function ReviewReportPage() {
         </div>
       </div>
     </>
+  );
+}
+
+// ───────── Duplicate links ─────────
+
+function DuplicateBanner({ d }: { d: ReviewDetails }) {
+  if (!d.duplicateOf && !d.duplicates.length && !d.candidates.length) return null;
+  const ref = (id: number, reference: string) => <Link key={id} to={`/app/review/${id}`} className="font-semibold underline" dir="ltr">{reference}</Link>;
+  return (
+    <div className="mb-6 space-y-2">
+      {d.duplicateOf && (
+        <Alert tone="info">
+          <span className="inline-flex flex-wrap items-center gap-1.5"><Copy className="size-4" /> هذا البلاغ مُدمج كمكرر للبلاغ {ref(d.duplicateOf.id, d.duplicateOf.reference)}. لفك الدمج اختر «بدء المراجعة».</span>
+        </Alert>
+      )}
+      {d.duplicates.length > 0 && (
+        <Alert tone="success">
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <Copy className="size-4" /> دُمج فيه {numberFormat.format(d.duplicates.length)} بلاغ مكرر (تُحسب تأكيدات):
+            {d.duplicates.map((x, i) => <span key={x.id}>{i > 0 && '، '}{ref(x.id, x.reference)}</span>)}
+          </span>
+        </Alert>
+      )}
+      {d.candidates.length > 0 && (
+        <Alert tone="info">
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <Copy className="size-4" /> يُحتمل أن يكون مكرراً مع:
+            {d.candidates.map((c, i) => <span key={c.id}>{i > 0 && '، '}{ref(c.otherId, c.otherReference)} ({numberFormat.format(Math.round(c.totalScore * 100))}%)</span>)}
+            <Link to="/app/review/duplicates" className="ms-2 font-medium text-brand-700 dark:text-brand-300">احسم من صفحة التكرار</Link>
+          </span>
+        </Alert>
+      )}
+    </div>
   );
 }
 

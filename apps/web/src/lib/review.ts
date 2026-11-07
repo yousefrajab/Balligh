@@ -1,5 +1,5 @@
 /** Types for the reviewer workspace and notifications. */
-import type { ReportStatus } from '@balligh/shared';
+import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
 import { t } from '../i18n';
 import type { Analysis, Category, HistoryEntry, Report } from './reports';
 
@@ -18,6 +18,7 @@ export type ReviewStats = {
   urgentOpen: number;
   newToday: number;
   myActionsToday: number;
+  pendingDuplicates: number;
   avgHoursToReview: number | null;
 };
 
@@ -31,9 +32,34 @@ export type ReviewDetails = {
   notes: ReviewNote[];
   nearby: { id: number; reference: string; status: ReportStatus; category: Category | null; summary: string; latitude: number; longitude: number; distanceMeters: number; createdAt: string; thumbUrl: string | null }[];
   allowedTransitions: ReportStatus[];
+  duplicateOf: { id: number; reference: string; status: ReportStatus } | null;
+  duplicates: { id: number; reference: string; createdAt: string }[];
+  candidates: { id: number; otherId: number; otherReference: string; totalScore: number }[];
 };
 
-export type ReviewArea = { id: number; name: string; type: string };
+export type DuplicatePair = {
+  id: number;
+  reportId: number;
+  matchId: number;
+  distanceMeters: number;
+  hoursApart: number;
+  categoryScore: number;
+  textScore: number | null;
+  imageScore: number | null;
+  totalScore: number;
+  decision: 'PENDING' | 'CONFIRMED' | 'REJECTED';
+  decidedAt: string | null;
+  report: QueueReport;
+  match: QueueReport;
+};
+
+export type MapPoint = {
+  id: number; reference: string; status: ReportStatus; latitude: number; longitude: number;
+  priorityScore: number; priorityLevel: PriorityLevel; severity: Severity | null; summary: string; createdAt: string;
+  confirmationsCount: number; category: { code: string; nameAr: string; color: string } | null;
+};
+
+export type ReviewArea = { id: number; name: string; type: string; polygon?: GeoJSON.Geometry; organization?: { name: string } };
 
 export type Notification = { id: number; type: string; data: Record<string, unknown>; readAt: string | null; createdAt: string };
 
@@ -45,6 +71,7 @@ export function notificationText(n: Notification): string {
     case 'report.statusChanged': return t('notifications.statusChanged', vars);
     case 'report.categoryChanged': return t('notifications.categoryChanged', vars);
     case 'report.confirmed': return t('notifications.confirmed', vars);
+    case 'report.markedDuplicate': return t('notifications.markedDuplicate', { ...vars, original: String(d.original ?? '') });
     case 'report.analysisDone': return t(d.category ? 'notifications.analysisDoneWithCategory' : 'notifications.analysisDone', vars);
     default: return n.type;
   }

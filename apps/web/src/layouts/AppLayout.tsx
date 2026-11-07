@@ -38,8 +38,8 @@ export function AppLayout() {
       title: 'المراجعة',
       items: [
         { to: '/app/review', label: 'قائمة المراجعة', Icon: ClipboardCheck, ready: true },
-        { to: '/app/review/duplicates', label: 'البلاغات المكررة', Icon: Copy },
-        { to: '/app/review/map', label: 'خريطة العمليات', Icon: Map },
+        { to: '/app/review/duplicates', label: 'البلاغات المكررة', Icon: Copy, ready: true },
+        { to: '/app/review/map', label: 'خريطة العمليات', Icon: Map, ready: true },
       ],
     });
   }

@@ -72,12 +72,13 @@ reviewRouter.get('/reports', async (req, res) => {
 reviewRouter.get('/stats', async (req, res) => {
   const scope = reviewScope(req.user!);
   const dayStart = new Date(new Date().setHours(0, 0, 0, 0));
-  const [byStatus, urgent, today, reviewed, mine] = await Promise.all([
+  const [byStatus, urgent, today, reviewed, mine, duplicates] = await Promise.all([
     prisma.report.groupBy({ by: ['status'], where: scope, _count: true }),
     prisma.report.count({ where: { AND: [scope, { status: { in: ['NEW', 'UNDER_REVIEW'] } }, { priorityLevel: { in: ['HIGH', 'URGENT'] } }] } }),
     prisma.report.count({ where: { AND: [scope, { createdAt: { gte: dayStart } }] } }),
     prisma.report.findMany({ where: { AND: [scope, { reviewedAt: { not: null } }] }, select: { createdAt: true, reviewedAt: true }, orderBy: { reviewedAt: 'desc' }, take: 200 }),
     prisma.reportStatusHistory.count({ where: { userId: req.user!.id, createdAt: { gte: dayStart }, fromStatus: { not: null } } }),
+    prisma.duplicateCandidate.count({ where: { AND: [pairScope(req.user!), { decision: 'PENDING' }] } }),
   ]);
   const hours = reviewed.map((r) => (r.reviewedAt!.getTime() - r.createdAt.getTime()) / 3_600_000);
   res.json({
@@ -85,6 +86,7 @@ reviewRouter.get('/stats', async (req, res) => {
     urgentOpen: urgent,
     newToday: today,
     myActionsToday: mine,
+    pendingDuplicates: duplicates,
     avgHoursToReview: hours.length ? Math.round((hours.reduce((a, b) => a + b, 0) / hours.length) * 10) / 10 : null,
   });
 });
@@ -92,12 +94,19 @@ reviewRouter.get('/stats', async (req, res) => {
 // ───────── One report, everything a reviewer needs ─────────
 reviewRouter.get('/reports/:id', async (req, res) => {
   const report = await loadInScope(idParam.parse(req.params.id), req.user!);
-  const [author, analyses, history, notes, nearby] = await Promise.all([
+  const [author, analyses, history, notes, nearby, duplicateOf, duplicates, candidates] = await Promise.all([
     report.authorId ? prisma.user.findUnique({ where: { id: report.authorId }, select: { id: true, name: true, email: true, phone: true, createdAt: true, _count: { select: { reports: true } } } }) : null,
     prisma.aiAnalysis.findMany({ where: { reportId: report.id }, orderBy: { createdAt: 'desc' } }),
     prisma.reportStatusHistory.findMany({ where: { reportId: report.id }, orderBy: { createdAt: 'asc' }, include: { user: { select: { name: true } } } }),
     prisma.reportNote.findMany({ where: { reportId: report.id }, orderBy: { createdAt: 'asc' }, include: { user: { select: { name: true } } } }),
     findNearbyOpen(Number(report.latitude), Number(report.longitude), { excludeId: report.id }),
+    report.duplicateOfId ? prisma.report.findUnique({ where: { id: report.duplicateOfId }, select: { id: true, reference: true, status: true } }) : null,
+    prisma.report.findMany({ where: { duplicateOfId: report.id }, select: { id: true, reference: true, createdAt: true }, orderBy: { createdAt: 'asc' } }),
+    prisma.duplicateCandidate.findMany({
+      where: { decision: 'PENDING', OR: [{ reportId: report.id }, { matchId: report.id }] },
+      include: { report: { select: { id: true, reference: true } }, match: { select: { id: true, reference: true } } },
+      orderBy: { totalScore: 'desc' },
+    }),
   ]);
   res.json({
     report: { ...ownerView(report), reviewedAt: report.reviewedAt, closedAt: report.closedAt, priorityOverride: report.priorityOverride, isPubliclyVisible: report.isPubliclyVisible },
@@ -111,6 +120,12 @@ reviewRouter.get('/reports/:id', async (req, res) => {
       distanceMeters: Math.round(distance), createdAt: r.createdAt, thumbUrl: r.images[0] ? `/uploads/${r.images[0].thumbPath}` : null,
     })),
     allowedTransitions: TRANSITIONS[report.status],
+    duplicateOf,
+    duplicates,
+    candidates: candidates.map((c) => {
+      const other = c.reportId === report.id ? c.match : c.report;
+      return { id: c.id, otherId: other.id, otherReference: other.reference, totalScore: c.totalScore };
+    }),
   });
 });
 
@@ -136,10 +151,19 @@ reviewRouter.post('/reports/:id/status', async (req, res) => {
         reviewedAt: report.reviewedAt ?? (status !== 'NEW' ? now : null),
         closedAt: status === 'CLOSED' ? now : status === 'VERIFIED' ? null : report.closedAt,
         closeReason: status === 'CLOSED' || status === 'REJECTED' ? reason ?? null : null,
+        ...(report.status === 'DUPLICATE' ? { duplicateOfId: null } : {}),
       },
     }),
     prisma.reportStatusHistory.create({ data: { reportId: id, fromStatus: report.status, toStatus: status, userId: req.user!.id, reason: reason ?? null } }),
   ]);
+  if (report.status === 'DUPLICATE' && report.duplicateOfId) {
+    // Un-merged: the original loses this confirmation; the pair is open for a new decision.
+    await recomputePriority(report.duplicateOfId);
+    await prisma.duplicateCandidate.updateMany({
+      where: { decision: 'CONFIRMED', OR: [{ reportId: id, matchId: report.duplicateOfId }, { reportId: report.duplicateOfId, matchId: id }] },
+      data: { decision: 'REJECTED', decidedById: req.user!.id, decidedAt: now },
+    });
+  }
   await audit(req, 'report.status', 'Report', id, { status: report.status }, { status, reason });
   await notify(report.authorId, 'report.statusChanged', { reportId: id, reference: report.reference, from: report.status, to: status, reason: reason ?? null });
 
@@ -197,12 +221,128 @@ reviewRouter.delete('/notes/:noteId', async (req, res) => {
   res.status(204).end();
 });
 
+// ───────── Duplicate candidates (SPEC page 27) ─────────
+
+/** Both reports of a pair must be inside the reviewer's scope. */
+const pairScope = (user: SessionUser): Prisma.DuplicateCandidateWhereInput => ({ report: reviewScope(user), match: reviewScope(user) });
+
+const pairReport = (r: Prisma.ReportGetPayload<{ include: typeof reportInclude & { author: { select: { name: true } } } }>) =>
+  ({ ...ownerView(r), authorName: r.author?.name ?? null });
+
+reviewRouter.get('/duplicates', async (req, res) => {
+  const q = z.object({
+    decision: z.enum(['PENDING', 'CONFIRMED', 'REJECTED']).default('PENDING'),
+    page: z.coerce.number().int().min(1).default(1),
+  }).parse(req.query);
+  const where: Prisma.DuplicateCandidateWhereInput = { AND: [pairScope(req.user!), { decision: q.decision }] };
+  const include = { ...reportInclude, author: { select: { name: true } } };
+  const [total, rows, pending] = await Promise.all([
+    prisma.duplicateCandidate.count({ where }),
+    prisma.duplicateCandidate.findMany({
+      where, include: { report: { include }, match: { include } },
+      orderBy: q.decision === 'PENDING' ? [{ totalScore: 'desc' }, { id: 'desc' }] : [{ decidedAt: 'desc' }],
+      skip: (q.page - 1) * 10, take: 10,
+    }),
+    prisma.duplicateCandidate.count({ where: { AND: [pairScope(req.user!), { decision: 'PENDING' }] } }),
+  ]);
+  res.json({
+    candidates: rows.map(({ report, match, ...c }) => ({ ...c, report: pairReport(report), match: pairReport(match) })),
+    total, pending, page: q.page, pageSize: 10,
+  });
+});
+
+reviewRouter.post('/duplicates/:id/decide', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const input = z.object({
+    decision: z.enum(['CONFIRMED', 'REJECTED']),
+    /** Which of the two reports is kept as the original (default: the older one). */
+    originalId: z.number().int().optional(),
+  }).parse(req.body);
+  const user = req.user!;
+  const candidate = await prisma.duplicateCandidate.findFirst({ where: { AND: [{ id }, pairScope(user)] } });
+  if (!candidate) throw HttpError.notFound();
+  if (candidate.decision !== 'PENDING') throw HttpError.conflict('duplicates.alreadyDecided');
+  const now = new Date();
+
+  if (input.decision === 'REJECTED') {
+    await prisma.duplicateCandidate.update({ where: { id }, data: { decision: 'REJECTED', decidedById: user.id, decidedAt: now } });
+    await audit(req, 'duplicate.reject', 'DuplicateCandidate', id, null, { reportId: candidate.reportId, matchId: candidate.matchId });
+    res.json({ ok: true });
+    return;
+  }
+
+  const originalId = input.originalId ?? candidate.matchId;
+  if (originalId !== candidate.matchId && originalId !== candidate.reportId) throw HttpError.badRequest();
+  const duplicateId = originalId === candidate.matchId ? candidate.reportId : candidate.matchId;
+  const [original, duplicate] = await Promise.all([
+    prisma.report.findUniqueOrThrow({ where: { id: originalId } }),
+    prisma.report.findUniqueOrThrow({ where: { id: duplicateId } }),
+  ]);
+  if (!['NEW', 'UNDER_REVIEW', 'VERIFIED'].includes(original.status)) throw HttpError.conflict('duplicates.originalClosed');
+  if (duplicate.status === 'DUPLICATE') throw HttpError.conflict('duplicates.alreadyDuplicate');
+
+  await prisma.$transaction([
+    prisma.report.update({
+      where: { id: duplicateId },
+      data: { status: 'DUPLICATE', duplicateOfId: originalId, isPubliclyVisible: false, reviewedAt: duplicate.reviewedAt ?? now },
+    }),
+    // Reports that pointed at the duplicate now point at the original (no chains).
+    prisma.report.updateMany({ where: { duplicateOfId: duplicateId }, data: { duplicateOfId: originalId } }),
+    prisma.reportStatusHistory.create({
+      data: { reportId: duplicateId, fromStatus: duplicate.status, toStatus: 'DUPLICATE', userId: user.id, reason: `مكرر للبلاغ ${original.reference}` },
+    }),
+    prisma.duplicateCandidate.update({ where: { id }, data: { decision: 'CONFIRMED', decidedById: user.id, decidedAt: now } }),
+    // Other open questions about the duplicate are moot now.
+    prisma.duplicateCandidate.deleteMany({ where: { id: { not: id }, decision: 'PENDING', OR: [{ reportId: duplicateId }, { matchId: duplicateId }] } }),
+  ]);
+  await recomputePriority(originalId);
+  await audit(req, 'duplicate.merge', 'Report', duplicateId, { status: duplicate.status }, { status: 'DUPLICATE', duplicateOf: originalId });
+  await notify(duplicate.authorId, 'report.markedDuplicate', { reportId: duplicateId, reference: duplicate.reference, original: original.reference });
+  res.json({ ok: true, originalId, duplicateId });
+});
+
+// ───────── Operations map (SPEC page 28): exact positions inside the reviewer's scope ─────────
+reviewRouter.get('/map', async (req, res) => {
+  const q = z.object({
+    statuses: z.string().optional().transform((s) => (s ? s.split(',').filter((x) => (REPORT_STATUSES as readonly string[]).includes(x)) : undefined)),
+    category: z.string().max(40).optional(),
+    areaId: z.coerce.number().int().optional(),
+    priority: z.enum(PRIORITY_LEVELS).optional(),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+  }).parse(req.query);
+  const filters: Prisma.ReportWhereInput[] = [reviewScope(req.user!)];
+  if (q.statuses?.length) filters.push({ status: { in: q.statuses as (typeof REPORT_STATUSES)[number][] } });
+  if (q.category) filters.push({ category: { code: q.category } });
+  if (q.areaId) filters.push({ areaId: q.areaId });
+  if (q.priority) filters.push({ priorityLevel: q.priority });
+  if (q.from || q.to) filters.push({ createdAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } });
+
+  const LIMIT = 3000;
+  const rows = await prisma.report.findMany({
+    where: { AND: filters },
+    select: {
+      id: true, reference: true, status: true, latitude: true, longitude: true, priorityScore: true, priorityLevel: true,
+      severity: true, summary: true, description: true, createdAt: true, confirmationsCount: true,
+      category: { select: { code: true, nameAr: true, color: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: LIMIT + 1,
+  });
+  res.json({
+    truncated: rows.length > LIMIT,
+    points: rows.slice(0, LIMIT).map(({ latitude, longitude, description, summary, ...r }) => ({
+      ...r, latitude: Number(latitude), longitude: Number(longitude), summary: summary ?? description.slice(0, 120),
+    })),
+  });
+});
+
 // ───────── Areas a reviewer can filter by ─────────
 reviewRouter.get('/areas', async (req, res) => {
   const user = req.user!;
   const areas = await prisma.area.findMany({
     where: user.role === 'ADMIN' ? {} : { organizationId: { in: user.memberships.map((m) => m.organizationId) } },
-    select: { id: true, name: true, type: true },
+    select: { id: true, name: true, type: true, polygon: true, organization: { select: { name: true } } },
     orderBy: { name: 'asc' },
   });
   res.json({ areas });

@@ -66,11 +66,16 @@ export const ar = {
       NEW: 'يعود البلاغ إلى قائمة الانتظار.',
     },
   },
+  duplicates: {
+    alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.',
+    alreadyDuplicate: 'هذا البلاغ مُعلَّم كمكرر بالفعل.',
+  },
   notifications: {
     statusChanged: 'تغيّرت حالة بلاغك {reference} إلى «{to}».',
     categoryChanged: 'صحّح مراجع تصنيف بلاغك {reference} إلى «{category}».',
     confirmed: 'أكّد شخص آخر بلاغك {reference}. عدد التأكيدات الآن {count}.',
     analysisDone: 'اكتمل التحليل الذكي لبلاغك {reference}.',
+    markedDuplicate: 'تبيّن أن بلاغك {reference} يخص المشكلة نفسها في البلاغ {original}، فأُضيف إليه كتأكيد. شكراً لك.',
     analysisDoneWithCategory: 'اكتمل التحليل الذكي لبلاغك {reference}: يبدو أنه «{category}».',
   },
   profile: {

@@ -99,7 +99,12 @@ function ReviewerPanel() {
           </ul>
         </Card>
       )}
-      {s && <p className="mt-3 text-sm text-muted">وصل اليوم {numberFormat.format(s.newToday)} بلاغ جديد إلى مناطقك.</p>}
+      {s && (
+        <p className="mt-3 text-sm text-muted">
+          وصل اليوم {numberFormat.format(s.newToday)} بلاغ جديد إلى مناطقك.
+          {s.pendingDuplicates > 0 && <> · <Link to="/app/review/duplicates" className="font-medium text-brand-700 dark:text-brand-300">{numberFormat.format(s.pendingDuplicates)} زوج محتمل التكرار بانتظار قرارك</Link></>}
+        </p>
+      )}
     </section>
   );
 }

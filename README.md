@@ -25,6 +25,7 @@ cp apps/api/.env.example apps/api/.env      # ثم عدّل JWT_SECRET و DATABA
 npm run db:migrate -w @balligh/api          # إنشاء الجداول
 npm run db:generate -w @balligh/api         # توليد Prisma Client
 npm run db:seed -w @balligh/api             # الفئات والإعدادات وحسابات التجربة
+npm run db:demo -w @balligh/api             # (اختياري) ~40 بلاغاً تجريبياً مع مكررات، بتحليل تجريبي دون استهلاك Gemini
 npm run dev:api                             # الخادم على http://localhost:4000/api/v1
 npm run dev:web                             # الواجهة على http://localhost:5173
 ```

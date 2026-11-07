@@ -7,6 +7,7 @@ import type { Prisma, ReportStatus } from '../generated/prisma/client.ts';
 import type { SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { analyze, NOT_A_PROBLEM } from './ai.ts';
+import { detectDuplicates } from './duplicates.ts';
 import { notify } from './notifications.ts';
 import { boundingBox, distanceMeters, pointInGeoJson, roundForPublic } from './geo.ts';
 import { storeReportImage, UPLOAD_ROOT, type StoredImage } from './images.ts';
@@ -110,6 +111,7 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
       prisma.aiAnalysis.create({ data: { reportId, method, model: result.model, status: 'FAILED', error: result.error, latencyMs: result.latencyMs, rawResponse: toJson(result.raw) } }),
       prisma.report.update({ where: { id: reportId }, data: { aiStatus: 'FAILED' } }),
     ]);
+    await detectDuplicatesSafely(reportId);
     return null;
   }
 
@@ -138,10 +140,20 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
     }),
   ]);
   await recomputePriority(reportId);
+  await detectDuplicatesSafely(reportId);
   await notify(report.authorId, 'report.analysisDone', {
     reportId, reference: report.reference, category: suggested?.nameAr ?? null,
   });
   return a;
+}
+
+/** Duplicate detection must never break report submission. */
+async function detectDuplicatesSafely(reportId: number) {
+  try {
+    await detectDuplicates(reportId);
+  } catch (err) {
+    console.error('duplicate detection failed', reportId, err);
+  }
 }
 
 const toJson = (v: unknown) => (v === undefined ? undefined : (JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue));
