@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../auth/session';
 import { cx, Logo, ThemeToggle } from '../components/ui';
 import { t } from '../i18n';
+import { NotificationBell } from '../pages/app/NotificationsPage';
 
 type Item = { to: string; label: string; Icon: LucideIcon; ready?: boolean };
 type Group = { title: string; items: Item[] };
@@ -27,7 +28,7 @@ export function AppLayout() {
         { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle, ready: true },
         { to: '/app/reports', label: 'بلاغاتي', Icon: FileText, ready: true },
         { to: '/map', label: 'الخريطة العامة', Icon: Map, ready: true },
-        { to: '/app/notifications', label: 'الإشعارات', Icon: Bell },
+        { to: '/app/notifications', label: 'الإشعارات', Icon: Bell, ready: true },
         { to: '/app/profile', label: 'الملف الشخصي', Icon: User, ready: true },
       ],
     },
@@ -36,7 +37,7 @@ export function AppLayout() {
     groups.push({
       title: 'المراجعة',
       items: [
-        { to: '/app/review', label: 'قائمة البلاغات', Icon: ClipboardCheck },
+        { to: '/app/review', label: 'قائمة المراجعة', Icon: ClipboardCheck, ready: true },
         { to: '/app/review/duplicates', label: 'البلاغات المكررة', Icon: Copy },
         { to: '/app/review/map', label: 'خريطة العمليات', Icon: Map },
       ],
@@ -137,6 +138,7 @@ export function AppLayout() {
           <Home className="size-5" />
         </Link>
         <div className="ms-auto flex items-center gap-1">
+          <NotificationBell />
           <ThemeToggle />
           <button
             onClick={async () => { await session.logout(); navigate('/'); }}

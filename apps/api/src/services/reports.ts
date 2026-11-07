@@ -7,6 +7,7 @@ import type { Prisma, ReportStatus } from '../generated/prisma/client.ts';
 import type { SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { analyze, NOT_A_PROBLEM } from './ai.ts';
+import { notify } from './notifications.ts';
 import { boundingBox, distanceMeters, pointInGeoJson, roundForPublic } from './geo.ts';
 import { storeReportImage, UPLOAD_ROOT, type StoredImage } from './images.ts';
 import { computePriority } from './priority.ts';
@@ -137,6 +138,9 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
     }),
   ]);
   await recomputePriority(reportId);
+  await notify(report.authorId, 'report.analysisDone', {
+    reportId, reference: report.reference, category: suggested?.nameAr ?? null,
+  });
   return a;
 }
 

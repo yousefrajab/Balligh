@@ -50,6 +50,29 @@ export const ar = {
     notFound: 'البلاغ غير موجود أو ليست لديك صلاحية لعرضه.', alreadyReviewed: 'لا يمكن التعديل بعد بدء مراجعة البلاغ.',
     cannotConfirmOwn: 'لا يمكنك تأكيد بلاغك بنفسك.', analysisRunning: 'التحليل جارٍ بالفعل.',
   },
+  review: {
+    // API error codes
+    invalidTransition: 'لا يمكن نقل البلاغ إلى هذه الحالة من حالته الحالية.',
+    reasonRequired: 'اكتب سبباً لهذا الإجراء، فهو يظهر لصاحب البلاغ.',
+    // Actions by target status
+    action: {
+      UNDER_REVIEW: 'بدء المراجعة', VERIFIED: 'توثيق ونشر', REJECTED: 'رفض', CLOSED: 'إغلاق (تمت المعالجة)', NEW: 'إعادة إلى جديد',
+    },
+    actionHint: {
+      UNDER_REVIEW: 'يعرف صاحب البلاغ أن بلاغه قيد المراجعة.',
+      VERIFIED: 'يُنشر البلاغ على الخريطة العامة بموقع تقريبي ودون اسم صاحبه.',
+      REJECTED: 'يُخفى البلاغ عن العامة، ويصل السبب إلى صاحبه.',
+      CLOSED: 'تمت معالجة المشكلة. يبقى البلاغ ظاهراً كمشكلة محلولة.',
+      NEW: 'يعود البلاغ إلى قائمة الانتظار.',
+    },
+  },
+  notifications: {
+    statusChanged: 'تغيّرت حالة بلاغك {reference} إلى «{to}».',
+    categoryChanged: 'صحّح مراجع تصنيف بلاغك {reference} إلى «{category}».',
+    confirmed: 'أكّد شخص آخر بلاغك {reference}. عدد التأكيدات الآن {count}.',
+    analysisDone: 'اكتمل التحليل الذكي لبلاغك {reference}.',
+    analysisDoneWithCategory: 'اكتمل التحليل الذكي لبلاغك {reference}: يبدو أنه «{category}».',
+  },
   profile: {
     title: 'الملف الشخصي', subtitle: 'بياناتك وكلمة المرور.', details: 'البيانات الشخصية', saved: 'تم حفظ التغييرات.',
     passwordTitle: 'تغيير كلمة المرور', currentPassword: 'كلمة المرور الحالية', changePassword: 'تغيير كلمة المرور',

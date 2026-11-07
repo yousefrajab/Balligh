@@ -8,7 +8,9 @@ import { attachUser } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
 import { authRouter } from './routes/auth.ts';
 import { publicRouter } from './routes/public.ts';
+import { notificationsRouter } from './routes/notifications.ts';
 import { reportsRouter } from './routes/reports.ts';
+import { reviewRouter } from './routes/review.ts';
 import { UPLOAD_ROOT } from './services/images.ts';
 
 /** Builds the Express app (no listening), so tests can call it directly. */
@@ -42,6 +44,8 @@ export function createApp() {
   api.use('/auth', authRouter);
   api.use('/public', publicRouter);
   api.use('/reports', reportsRouter);
+  api.use('/review', reviewRouter);
+  api.use('/notifications', notificationsRouter);
 
   app.use('/api/v1', attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.

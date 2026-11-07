@@ -6,12 +6,15 @@ import { AuthLayout } from './layouts/AuthLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { DashboardPage } from './pages/app/DashboardPage';
 import { MyReportsPage } from './pages/app/MyReportsPage';
+import { NotificationsPage } from './pages/app/NotificationsPage';
 import { NewReportPage } from './pages/app/NewReportPage';
 import { ProfilePage } from './pages/app/ProfilePage';
 import { ReportDetailsPage } from './pages/app/ReportDetailsPage';
 import {
   ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage,
 } from './pages/auth/AuthPages';
+import { ReviewQueuePage } from './pages/review/ReviewQueuePage';
+import { ReviewReportPage } from './pages/review/ReviewReportPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ContactPage } from './pages/public/ContactPage';
 import { AboutPage, FaqPage, HowItWorksPage, PrivacyPage, TermsPage } from './pages/public/ContentPages';
@@ -51,6 +54,9 @@ export default function App() {
           <Route path="reports" element={<MyReportsPage />} />
           <Route path="reports/new" element={<NewReportPage />} />
           <Route path="reports/:id" element={<ReportDetailsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="review" element={<RequireAuth role="reviewer"><ReviewQueuePage /></RequireAuth>} />
+          <Route path="review/:id" element={<RequireAuth role="reviewer"><ReviewReportPage /></RequireAuth>} />
         </Route>
 
         <Route element={<PublicLayout />}>

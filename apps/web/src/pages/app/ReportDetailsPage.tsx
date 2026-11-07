@@ -81,7 +81,7 @@ export function ReportDetailsPage() {
   );
 }
 
-function Gallery({ report }: { report: Report }) {
+export function Gallery({ report }: { report: Report }) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const img = report.images[active];

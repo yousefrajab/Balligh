@@ -52,6 +52,30 @@ export async function seed() {
       create: { organizationId: org.id, userId: user.id, role },
     });
   }
+
+  // Demo areas (simple rectangles). The demo organization covers Gaza City and two camps;
+  // a second organization covers Khan Younis, so reviewers' scopes can be tested.
+  const relief = await prisma.organization.upsert({
+    where: { slug: 'demo-relief' },
+    update: {},
+    create: { name: 'جمعية إغاثة تجريبية', slug: 'demo-relief', type: 'NGO', description: 'منظمة ثانية لاختبار حدود صلاحيات المراجعين.' },
+  });
+  const areas = [
+    { name: 'مدينة غزة', type: 'NEIGHBORHOOD', org: org.id, box: [31.49, 31.54, 34.42, 34.49] },
+    { name: 'مخيم البريج', type: 'CAMP', org: org.id, box: [31.435, 31.462, 34.40, 34.42] },
+    { name: 'مخيم النصيرات', type: 'CAMP', org: org.id, box: [31.435, 31.462, 34.37, 34.40] },
+    { name: 'مواصي خانيونس', type: 'DISPLACEMENT_SITE', org: relief.id, box: [31.33, 31.37, 34.24, 34.28] },
+  ] as const;
+  for (const a of areas) {
+    if (await prisma.area.findFirst({ where: { name: a.name } })) continue;
+    const [minLat, maxLat, minLng, maxLng] = a.box;
+    await prisma.area.create({
+      data: {
+        name: a.name, type: a.type, organizationId: a.org, minLat, maxLat, minLng, maxLng,
+        polygon: { type: 'Polygon', coordinates: [[[minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat]]] },
+      },
+    });
+  }
 }
 
 // Run directly: `npm run db:seed -w @balligh/api`

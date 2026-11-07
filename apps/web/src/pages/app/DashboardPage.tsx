@@ -1,17 +1,18 @@
 import type { ReportStatus } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Camera, CheckCircle2, ClipboardCheck, FileText, Hourglass, Map, PlusCircle } from 'lucide-react';
+import { Activity, AlertTriangle, Camera, CheckCircle2, ClipboardCheck, FileText, Hourglass, Inbox, Map, PlusCircle, Timer } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSession } from '../../auth/session';
-import { ReportCard } from '../../components/report';
+import { CategoryChip, PriorityBadge, ReportCard, StatusBadge } from '../../components/report';
 import { Alert, Button, buttonClass, Card, cx, PageHeader } from '../../components/ui';
 import { get, post } from '../../lib/api';
-import type { Report } from '../../lib/reports';
+import { timeAgo, type Report } from '../../lib/reports';
+import type { QueuePage, ReviewStats } from '../../lib/review';
 import { errorText, numberFormat, t } from '../../i18n';
 
 type Mine = { reports: Report[]; total: number; countsByStatus: Partial<Record<ReportStatus, number>> };
 
-/** Home of the signed-in area: my numbers, latest reports, shortcuts. Reviewer/admin widgets arrive in phases 2 and 4. */
+/** Home of the signed-in area: my numbers, latest reports, shortcuts. Reviewers also get their queue numbers and the most urgent open reports. */
 export function DashboardPage() {
   const session = useSession();
   const user = session.user!;
@@ -27,6 +28,7 @@ export function DashboardPage() {
       <PageHeader title={t('dashboard.hello', { name: user.name })} subtitle={subtitle}
         actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" /> بلاغ جديد</Link>} />
       {!user.emailVerified && <div className="mb-6"><VerifyBanner /></div>}
+      {session.isReviewer && <ReviewerPanel />}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat Icon={FileText} label="كل بلاغاتي" value={mine.data?.total} to="/app/reports" />
@@ -54,14 +56,57 @@ export function DashboardPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Shortcut to="/map" Icon={Map} title="الخريطة العامة" text="شاهد البلاغات الموثّقة في منطقتك." />
-        {session.isReviewer && <Shortcut to="/app" Icon={ClipboardCheck} title="المراجعة" text="أدوات مراجعة البلاغات تصل في المرحلة القادمة." />}
+        {session.isReviewer && <Shortcut to="/app/review" Icon={ClipboardCheck} title="قائمة المراجعة" text="كل بلاغات مناطقك مرتبة حسب الأولوية." />}
       </div>
     </>
   );
 }
 
-function Stat({ Icon, label, value, to, tone = 'brand' }: { Icon: typeof FileText; label: string; value?: number; to: string; tone?: 'brand' | 'amber' | 'emerald' }) {
+/** Reviewer numbers (from /review/stats) and the three most urgent open reports in their scope. */
+function ReviewerPanel() {
+  const stats = useQuery({ queryKey: ['review', 'stats'], queryFn: () => get<ReviewStats>('/review/stats') });
+  const top = useQuery({ queryKey: ['review', 'queue', 'dashboard'], queryFn: () => get<QueuePage>('/review/reports?open=true&pageSize=3') });
+  const s = stats.data;
+  const waiting = s ? (s.countsByStatus.NEW ?? 0) + (s.countsByStatus.UNDER_REVIEW ?? 0) : undefined;
+  return (
+    <section className="mb-10" aria-labelledby="review-panel">
+      <h2 id="review-panel" className="mb-4 text-xl font-semibold">المراجعة</h2>
+      {stats.isError && <Alert tone="error">{errorText(stats.error)}</Alert>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat Icon={Inbox} label="بانتظار المراجعة" value={waiting} to="/app/review" />
+        <Stat Icon={AlertTriangle} label="عالية أو عاجلة" value={s?.urgentOpen} to="/app/review" tone="red" />
+        <Stat Icon={Activity} label="إجراءاتي اليوم" value={s?.myActionsToday} to="/app/review?status=all" tone="emerald" />
+        <Stat Icon={Timer} label="متوسط زمن المراجعة (ساعة)" value={s?.avgHoursToReview ?? undefined} to="/app/review?status=VERIFIED" tone="amber" />
+      </div>
+      {!!top.data?.reports.length && (
+        <Card className="mt-4 p-0">
+          <div className="flex items-center justify-between border-b border-line px-5 py-3">
+            <span className="font-semibold">الأعلى أولوية الآن</span>
+            <Link to="/app/review" className="text-sm font-medium text-brand-700 dark:text-brand-300">فتح القائمة</Link>
+          </div>
+          <ul className="divide-y divide-line">
+            {top.data.reports.map((r) => (
+              <li key={r.id}>
+                <Link to={`/app/review/${r.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                  <PriorityBadge level={r.priorityLevel} score={r.priorityScore} />
+                  <CategoryChip category={r.category} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink-2">{r.summary ?? r.description}</span>
+                  <StatusBadge status={r.status} />
+                  <span className="text-xs text-muted">{timeAgo(r.createdAt)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {s && <p className="mt-3 text-sm text-muted">وصل اليوم {numberFormat.format(s.newToday)} بلاغ جديد إلى مناطقك.</p>}
+    </section>
+  );
+}
+
+function Stat({ Icon, label, value, to, tone = 'brand' }: { Icon: typeof FileText; label: string; value?: number; to: string; tone?: 'brand' | 'amber' | 'emerald' | 'red' }) {
   const tones = {
+    red: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
     brand: 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300',
     amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
     emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',

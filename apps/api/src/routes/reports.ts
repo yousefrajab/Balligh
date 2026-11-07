@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { requireAuth, type SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
+import { notify } from '../services/notifications.ts';
 import {
   createReport, findNearbyOpen, ownerView, recomputePriority, reportInclude, runAnalysis,
 } from '../services/reports.ts';
@@ -157,6 +158,7 @@ reportsRouter.post('/:id/confirm', async (req, res) => {
       prisma.report.update({ where: { id }, data: { confirmationsCount: { increment: 1 } } }),
     ]);
     await recomputePriority(id);
+    await notify(report.authorId, 'report.confirmed', { reportId: id, reference: report.reference, count: report.confirmationsCount + 1 });
   }
   const updated = await prisma.report.findUniqueOrThrow({ where: { id } });
   res.json({ confirmationsCount: updated.confirmationsCount });
