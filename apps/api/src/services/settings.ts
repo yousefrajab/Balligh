@@ -13,6 +13,8 @@ export const DEFAULT_SETTINGS = {
   'reports.maxPerHour': 10,
   /** Below this confidence the AI category is not pre-filled for the reviewer. */
   'ai.minConfidence': 0.5,
+  /** Requests per minute the research runner may send (Gemini free tier: 5). Raise it on a paid key. */
+  'experiments.requestsPerMinute': 5,
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;

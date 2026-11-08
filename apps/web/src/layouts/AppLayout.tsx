@@ -70,7 +70,7 @@ export function AppLayout() {
         { to: '/app/admin/reports', label: 'كل البلاغات', Icon: ListChecks, ready: true },
         { to: '/app/admin/audit', label: 'سجل العمليات', Icon: ScrollText, ready: true },
         { to: '/app/admin/analytics', label: 'التقارير والإحصاءات', Icon: BarChart3, ready: true },
-        { to: '/app/admin/experiments', label: 'التجارب البحثية', Icon: FlaskConical },
+        { to: '/app/admin/experiments', label: 'التجربة البحثية', Icon: FlaskConical, ready: true },
         { to: '/app/admin/messages', label: 'رسائل التواصل', Icon: Inbox, ready: true },
         { to: '/app/admin/settings', label: 'الإعدادات', Icon: Settings, ready: true },
       ],

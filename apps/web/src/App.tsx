@@ -19,6 +19,8 @@ import { OperationsMapPage } from './pages/review/OperationsMapPage';
 import { ReviewQueuePage } from './pages/review/ReviewQueuePage';
 import { ReviewReportPage } from './pages/review/ReviewReportPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
+import { ExperimentPage } from './pages/admin/ExperimentPage';
+import { ExperimentsPage } from './pages/admin/ExperimentsPage';
 import { AdminAuditPage } from './pages/admin/AdminAuditPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -89,6 +91,8 @@ export default function App() {
           <Route path="admin/reports" element={<RequireAuth role="admin"><ReviewQueuePage /></RequireAuth>} />
           <Route path="org/:orgId/reports" element={<RequireAuth role="orgAdmin"><OrgReportsPage /></RequireAuth>} />
           <Route path="admin/analytics" element={<RequireAuth role="admin"><AdminAnalyticsPage /></RequireAuth>} />
+          <Route path="admin/experiments" element={<RequireAuth role="admin"><ExperimentsPage /></RequireAuth>} />
+          <Route path="admin/experiments/:id" element={<RequireAuth role="admin"><ExperimentPage /></RequireAuth>} />
           <Route path="admin/audit" element={<RequireAuth role="admin"><AdminAuditPage /></RequireAuth>} />
           <Route path="admin/settings" element={<RequireAuth role="admin"><AdminSettingsPage /></RequireAuth>} />
           <Route path="admin/messages" element={<RequireAuth role="admin"><AdminMessagesPage /></RequireAuth>} />

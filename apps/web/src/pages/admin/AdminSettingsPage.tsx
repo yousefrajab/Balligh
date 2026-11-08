@@ -9,7 +9,7 @@ type Settings = {
   'duplicates.radiusMeters': number; 'duplicates.windowDays': number; 'duplicates.threshold': number;
   'duplicates.weights': { distance: number; time: number; category: number; text: number; image: number };
   'priority.weights': { severity: number; category: number; confirmations: number; recency: number; location: number };
-  'priority.recencyDays': number; 'privacy.publicRoundingMeters': number; 'reports.maxPerHour': number; 'ai.minConfidence': number;
+  'priority.recencyDays': number; 'privacy.publicRoundingMeters': number; 'reports.maxPerHour': number; 'ai.minConfidence': number; 'experiments.requestsPerMinute': number;
 };
 type Response = { settings: Settings; defaults: Settings; environment: { aiMode: 'live' | 'mock'; geminiModel: string } };
 
@@ -80,6 +80,8 @@ export function AdminSettingsPage() {
             <p>النموذج: <b dir="ltr">{env.geminiModel}</b></p>
             <p className="mt-1 text-xs text-muted">يُضبطان من ملف إعدادات الخادم (.env) لأن المفتاح سري ولا يُخزَّن في قاعدة البيانات.</p>
           </div>
+          <NumberRow label="طلبات التجربة البحثية في الدقيقة" min={1} max={1000} value={form['experiments.requestsPerMinute']} onChange={(v) => set('experiments.requestsPerMinute', v)} />
+          <p className="text-xs text-muted">الحصة المجانية لـ Gemini 5 طلبات في الدقيقة. ارفعها إن كان المفتاح مدفوعاً.</p>
         </Section>
       </div>
     </>

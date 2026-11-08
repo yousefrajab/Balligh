@@ -471,7 +471,14 @@ model Experiment {
   model       String           @db.VarChar(60)
   temperature Float            @default(0)
   repeats     Int              @default(1)
+  /// Which conditions to run, e.g. ["IMAGE","IMAGE_TEXT","TEXT"].
+  methods     Json
+  /// Gemini thinking level: "default" or "low" (low is much faster; record it, it can change accuracy).
+  thinking    String           @default("default") @db.VarChar(10)
   status      ExperimentStatus @default(DRAFT)
+  error       String?          @db.Text
+  startedAt   DateTime?
+  finishedAt  DateTime?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -488,6 +495,8 @@ model ExperimentSample {
   imagePath      String   @db.VarChar(255)
   description    String   @db.Text
   trueCategory   String   @db.VarChar(40)
+  /// For the error analysis: NORMAL, UNCLEAR_IMAGE or MISLEADING_TEXT.
+  condition      String   @default("NORMAL") @db.VarChar(20)
   sourceReportId Int?
   notes          String?  @db.VarChar(255)
   createdAt      DateTime @default(now())

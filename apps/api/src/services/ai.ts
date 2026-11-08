@@ -34,6 +34,8 @@ export type AnalyzeInput = {
   categories: AnalysisCategory[];
   model?: string;
   temperature?: number;
+  /** "low" trades a little reasoning for much lower latency; experiments record which was used. */
+  thinking?: 'default' | 'low';
 };
 
 export const NOT_A_PROBLEM = 'NOT_A_PROBLEM';
@@ -107,6 +109,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
           responseMimeType: 'application/json',
           responseJsonSchema: responseJsonSchema(codes),
           temperature: input.temperature ?? 0,
+          ...(input.thinking === 'low' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
         },
       }),
     );
@@ -119,7 +122,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     return { ok: true, analysis: parsed.data, model, latencyMs: Date.now() - started, raw: parsed.data };
   } catch (err) {
     const e = err as { status?: number; message?: string };
-    return { ok: false, error: `${e.status ?? ''} ${String(e.message ?? err)}`.trim().slice(0, 500), model, latencyMs: Date.now() - started, raw };
+    return { ok: false, error: `${e.status ?? ''} ${String(e.message ?? err)}`.trim().slice(0, 3000), model, latencyMs: Date.now() - started, raw };
   }
 }
 

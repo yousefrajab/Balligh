@@ -88,8 +88,13 @@ export const ar = {
     'member.add': 'إضافة عضو', 'member.invite': 'دعوة عضو', 'member.inviteRevoke': 'إلغاء دعوة', 'member.join': 'قبول دعوة', 'member.update': 'تعديل عضو', 'member.remove': 'إزالة عضو',
     'area.create': 'إنشاء منطقة', 'area.update': 'تعديل منطقة', 'area.delete': 'حذف منطقة',
     'organization.create': 'إنشاء منظمة', 'organization.update': 'تعديل منظمة', 'organization.suspend': 'إيقاف منظمة', 'organization.activate': 'تفعيل منظمة',
-    'export.csv': 'تصدير CSV', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
+    'export.csv': 'تصدير CSV', 'experiment.create': 'إنشاء تجربة', 'experiment.import': 'استيراد عينات', 'experiment.run': 'تشغيل تجربة',
+    'experiment.delete': 'حذف تجربة', 'report.aiDraft': 'مسودة آلية لبلاغ', 'chat.aiSuggest': 'رد مقترح آلياً', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
     'auth.login': 'تسجيل دخول', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
+  },
+  experiments: {
+    noSamples: 'أضف عينات قبل التشغيل.', running: 'التجربة قيد التشغيل بالفعل.',
+    locked: 'لا يمكن تعديل الإعدادات أو العينات بعد بدء التشغيل؛ النتائج تعتمد عليها. أنشئ تجربة جديدة.',
   },
   duplicates: {
     alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.',
