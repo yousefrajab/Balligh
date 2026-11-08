@@ -156,7 +156,7 @@ export function AppLayout() {
           <NotificationBell />
           <ThemeToggle />
           <button
-            onClick={async () => { await session.logout(); navigate('/'); }}
+            onClick={async () => { navigate('/', { replace: true }); await session.logout(); }} // leave the signed-in area first, then forget the user
             className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <LogOut className="size-5" /> <span className="hidden sm:inline">{t('nav.logout')}</span>

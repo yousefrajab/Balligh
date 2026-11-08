@@ -2,7 +2,7 @@ import { changePasswordSchema, updateProfileSchema } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useSession, type SessionUser } from '../../auth/session';
-import { DeleteAccountCard, NotificationPrefsCard } from './profile/AccountSettings';
+import { DeleteAccountCard, NotificationPrefsCard, SessionsCard } from './profile/AccountSettings';
 import { Alert, Button, Card, PageHeader, PasswordField, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { patch, post } from '../../lib/api';
@@ -33,6 +33,7 @@ export function ProfilePage() {
           </ul>
         )}
       </Card>
+      <SessionsCard />
       <DeleteAccountCard />
     </>
   );

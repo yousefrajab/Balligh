@@ -10,7 +10,7 @@ Design") to where it is implemented and to the automated tests that verify it (s
 
 Status legend: ✅ implemented and tested · ➕ implemented beyond what the document asks.
 
-Last full run: 131 API tests and 17 browser tests, all passing.
+Last full run: 134 API tests and 18 browser tests, all passing.
 
 ---
 
@@ -18,7 +18,7 @@ Last full run: 131 API tests and 17 browser tests, all passing.
 
 | ID | Requirement | Status | Where | Tests |
 |---|---|---|---|---|
-| FR-01 | Administrator login / logout | ✅ | `routes/auth.ts` (`/login`, `/logout`), JWT in an httpOnly cookie, bcrypt hashes | `auth.test.ts` › "logs in, returns the session user… and logs out"; `e2e/helpers.ts` login used by every staff test |
+| FR-01 | Administrator login / logout | ✅ | `routes/auth.ts` (`/login`, `/logout`, `/logout-all`), JWT in an httpOnly cookie with a revocable session id, bcrypt hashes | `auth.test.ts` › "logs in, returns the session user… and logs out"; `security.test.ts` › "logging out really ends the session"; `e2e/7-logout.spec.ts`; `e2e/helpers.ts` login used by every staff test |
 | FR-02 | Role-based access | ✅ | `lib/auth.ts` (`requireAuth`, `requireReviewer`, `requireAdmin`), `services/review.ts` (`reviewScope`), `auth/guards.tsx` | `review.test.ts` › "is closed to citizens"; `security.test.ts`; `e2e/3-staff` › "a resident cannot open staff pages" |
 | FR-03 | Visitors submit a report (text, image, location) | ✅ | `POST /public/reports` (no account), `/report` page; signed-in users use `POST /reports` | `requirements.test.ts` › FR-03; `e2e/6-guest.spec.ts`; `e2e/2-report-journey` |
 | FR-04 | Validate required fields, image format, file size | ✅ | `packages/shared/src/schemas.ts` (`createReportSchema`), `lib/upload.ts` (images only, 8 MB, 4 files), images re-encoded with sharp | `requirements.test.ts` › FR-04; `reports.test.ts` › "requires … a photo and a real description", "rejects files that are not images" |

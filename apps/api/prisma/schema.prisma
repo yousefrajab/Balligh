@@ -104,6 +104,8 @@ model User {
   lastLoginAt     DateTime?
   /// Sessions issued before this moment are no longer accepted (set on password change or reset).
   passwordChangedAt DateTime?
+  /// "Sign out of all devices": sessions issued before this moment are refused.
+  sessionsRevokedAt DateTime?
   /// Which notification groups the user gets in the app and by email (missing = defaults).
   notificationPrefs Json?
   createdAt       DateTime   @default(now())
@@ -643,4 +645,15 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+/// Sessions ended by "log out" before their natural expiry. A copied session cookie stops working as
+/// soon as its owner logs out. Rows are deleted once the session would have expired anyway.
+model RevokedSession {
+  jti       String   @id @db.VarChar(64)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("revoked_sessions")
 }

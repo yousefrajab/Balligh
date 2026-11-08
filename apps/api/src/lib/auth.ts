@@ -1,6 +1,6 @@
 import { resolveNotificationPrefs, type NotificationPrefs } from '@balligh/shared';
 import bcrypt from 'bcryptjs';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config, isProduction } from '../config.ts';
@@ -42,7 +42,8 @@ export const sha256 = (value: string) => createHash('sha256').update(value).dige
 
 export function setSessionCookie(res: Response, userId: number, remember = false) {
   const days = remember ? REMEMBER_DAYS : SESSION_DAYS;
-  const token = jwt.sign({ sub: String(userId) }, config.JWT_SECRET, { expiresIn: `${days}d` });
+  // jwtid: each session has its own id, so logging out can revoke exactly this session (see revokeSession).
+  const token = jwt.sign({ sub: String(userId) }, config.JWT_SECRET, { expiresIn: `${days}d`, jwtid: randomUUID() });
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: isProduction,
@@ -53,7 +54,24 @@ export function setSessionCookie(res: Response, userId: number, remember = false
 }
 
 export function clearSessionCookie(res: Response) {
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
+  res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' });
+}
+
+/**
+ * Ends a session on the server, not only in the browser: its id is recorded until the token would
+ * have expired anyway. Old rows are cleaned up on the way.
+ */
+export async function revokeSession(token: string | undefined) {
+  if (!token) return;
+  try {
+    const payload = jwt.verify(token, config.JWT_SECRET) as { jti?: string; exp?: number };
+    if (!payload.jti || !payload.exp) return;
+    const expiresAt = new Date(payload.exp * 1000);
+    await prisma.revokedSession.upsert({ where: { jti: payload.jti }, update: {}, create: { jti: payload.jti, expiresAt } });
+    await prisma.revokedSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  } catch {
+    /* already invalid: nothing to revoke */
+  }
 }
 
 /**
@@ -67,7 +85,10 @@ export async function loadSessionUser(userId: number, issuedAt?: number): Promis
     include: { memberships: { include: { organization: { select: { name: true, status: true } } } } },
   });
   if (!user || user.status !== 'ACTIVE') return null;
-  if (issuedAt !== undefined && user.passwordChangedAt && issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null;
+  // Sessions older than the last password change or "sign out of all devices" are refused.
+  for (const cutoff of [user.passwordChangedAt, user.sessionsRevokedAt]) {
+    if (issuedAt !== undefined && cutoff && issuedAt < Math.floor(cutoff.getTime() / 1000)) return null;
+  }
   return {
     id: user.id,
     name: user.name,
@@ -88,8 +109,10 @@ export async function attachUser(req: Request, _res: Response, next: NextFunctio
   const token = req.cookies?.[SESSION_COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string; iat: number };
-      req.user = (await loadSessionUser(Number(payload.sub), payload.iat)) ?? undefined;
+      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string; iat: number; jti?: string };
+      // A logged-out session stays dead even if someone kept a copy of the cookie.
+      const revoked = payload.jti ? await prisma.revokedSession.findUnique({ where: { jti: payload.jti }, select: { jti: true } }) : null;
+      if (!revoked) req.user = (await loadSessionUser(Number(payload.sub), payload.iat)) ?? undefined;
     } catch {
       /* expired or tampered: treat as guest */
     }

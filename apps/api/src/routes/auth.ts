@@ -20,6 +20,8 @@ import {
   hashPassword,
   loadSessionUser,
   requireAuth,
+  revokeSession,
+  SESSION_COOKIE,
   setSessionCookie,
   sha256,
   verifyPassword,
@@ -87,7 +89,18 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   res.json({ user: req.user });
 });
 
-authRouter.post('/logout', (_req, res) => {
+authRouter.post('/logout', async (req, res) => {
+  await revokeSession(req.cookies?.[SESSION_COOKIE]);
+  if (req.user) await audit(req, 'auth.logout', 'User', req.user.id);
+  clearSessionCookie(res);
+  res.status(204).end();
+});
+
+/** Sign out everywhere (e.g. a lost phone): every session of this account ends, this one included. */
+authRouter.post('/logout-all', requireAuth, async (req, res) => {
+  await prisma.user.update({ where: { id: req.user!.id }, data: { sessionsRevokedAt: new Date() } });
+  await revokeSession(req.cookies?.[SESSION_COOKIE]);
+  await audit(req, 'auth.logoutAll', 'User', req.user!.id);
   clearSessionCookie(res);
   res.status(204).end();
 });

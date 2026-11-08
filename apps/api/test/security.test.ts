@@ -70,3 +70,35 @@ describe('writes must come from our own site', () => {
     expect((await request(app).get('/api/v1/public/categories').set('Origin', 'https://evil.example')).status).toBe(200);
   });
 });
+
+describe('logging out really ends the session', () => {
+  it('a copy of the cookie stops working once its owner logs out', async () => {
+    const cookie = await loginAs(app, 'reviewer@balligh.test');
+    const stolen = cookie; // e.g. copied from a shared computer
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', cookie)).body.user).not.toBeNull();
+    const out = await request(app).post('/api/v1/auth/logout').set('Cookie', cookie);
+    expect(out.status).toBe(204);
+    expect(out.headers['set-cookie']?.[0]).toMatch(/balligh_session=;/);
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', stolen)).body.user).toBeNull();
+    expect((await request(app).get('/api/v1/reports/mine').set('Cookie', stolen)).status).toBe(401);
+  });
+
+  it('logging out on one device leaves the others signed in', async () => {
+    const phone = await loginAs(app, 'reviewer@balligh.test');
+    const laptop = await loginAs(app, 'reviewer@balligh.test');
+    await request(app).post('/api/v1/auth/logout').set('Cookie', phone);
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', laptop)).body.user).not.toBeNull();
+  });
+
+  it('"sign out of all devices" ends every session', async () => {
+    const phone = await loginAs(app, 'admin@balligh.test');
+    const laptop = await loginAs(app, 'admin@balligh.test');
+    await sleep(1100); // sessions are dated to the second
+    expect((await request(app).post('/api/v1/auth/logout-all').set('Cookie', laptop)).status).toBe(204);
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', phone)).body.user).toBeNull();
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', laptop)).body.user).toBeNull();
+    // Signing in again works.
+    const again = await loginAs(app, 'admin@balligh.test');
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', again)).body.user).not.toBeNull();
+  });
+});

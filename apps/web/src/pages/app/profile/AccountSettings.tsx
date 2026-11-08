@@ -1,6 +1,6 @@
 import { NOTIFICATION_GROUPS, type NotificationGroup, type NotificationPrefs } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Bell, Mail, Smartphone, TriangleAlert } from 'lucide-react';
+import { Bell, LogOut, Mail, MonitorSmartphone, Smartphone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession, type SessionUser } from '../../../auth/session';
@@ -71,6 +71,29 @@ function Toggle({ label, short, on, onChange }: { label: string; short: string; 
       </span>
       <span className="text-[11px] text-muted sm:hidden" aria-hidden>{short}</span>
     </label>
+  );
+}
+
+/** Sign out of every device (a lost phone, a shared computer). */
+export function SessionsCard() {
+  const { logoutAll } = useSession();
+  const navigate = useNavigate();
+  const m = useMutation({ mutationFn: logoutAll, onSuccess: () => navigate('/login', { replace: true }) });
+  return (
+    <Card className="mt-6">
+      <div className="flex flex-wrap items-start gap-4">
+        <MonitorSmartphone className="size-6 shrink-0 text-brand-700 dark:text-brand-300" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">الأجهزة والجلسات</h2>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">نسيت حسابك مفتوحاً على جهاز آخر، أو فقدت جوالك؟ اخرج من كل الأجهزة دفعة واحدة، وهذا الجهاز معها.</p>
+          {m.isError && <p className="mt-2 text-sm text-red-600" role="alert">{errorText(m.error)}</p>}
+        </div>
+        <Button variant="secondary" loading={m.isPending}
+          onClick={() => { if (confirm('تسجيل الخروج من كل الأجهزة؟ ستحتاج إلى تسجيل الدخول من جديد.')) m.mutate(); }}>
+          <LogOut className="size-4" /> الخروج من كل الأجهزة
+        </Button>
+      </div>
+    </Card>
   );
 }
 

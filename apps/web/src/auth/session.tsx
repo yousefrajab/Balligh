@@ -20,6 +20,8 @@ type Session = {
   loading: boolean;
   setUser: (user: SessionUser | null) => void;
   logout: () => Promise<void>;
+  /** Signs out every device of this account (this one included). */
+  logoutAll: () => Promise<void>;
   isAdmin: boolean;
   isReviewer: boolean;
   isOrgAdmin: boolean;
@@ -67,18 +69,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try { if (u) localStorage.setItem(LAST_USER, JSON.stringify(u)); else localStorage.removeItem(LAST_USER); } catch { /* ignore */ }
     qc.setQueryData(ME, { user: u });
   }, [qc]);
-  const logout = useCallback(async () => {
-    await post('/auth/logout');
+  /**
+   * Ends the session on the server, then forgets everything about the user in this tab. The user is set
+   * to null on the *same* cached query the app is watching (clearing the whole cache first left the
+   * header and guards showing the old user until a reload), then every other user-specific query goes.
+   */
+  const forget = useCallback(async () => {
     try { localStorage.removeItem(LAST_USER); } catch { /* ignore */ }
-    qc.clear();
+    await qc.cancelQueries();
     qc.setQueryData(ME, { user: null });
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME[0] });
   }, [qc]);
+  const logout = useCallback(async () => {
+    try { await post('/auth/logout'); } finally { await forget(); }
+  }, [forget]);
+  const logoutAll = useCallback(async () => {
+    await post('/auth/logout-all');
+    await forget();
+  }, [forget]);
 
   const value: Session = {
     user,
     loading: me.isLoading,
     setUser,
     logout,
+    logoutAll,
     isAdmin: user?.role === 'ADMIN',
     isReviewer: !!user && (user.role === 'ADMIN' || user.memberships.length > 0),
     isOrgAdmin: !!user && user.memberships.some((m) => m.role === 'ORG_ADMIN'),
