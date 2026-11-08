@@ -2,14 +2,14 @@ import { SEVERITIES, type ReportStatus, type Severity } from '@balligh/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowRight, Ban, CheckCircle2, Clock, Copy, Eye, EyeOff, Gauge, Lock, Mail, MapPin, MessageSquareText,
-  Phone, PlayCircle, RotateCcw, ScanSearch, Trash2, User, Users, X, type LucideIcon,
+  Phone, PlayCircle, RotateCcw, ScanSearch, Trash2, User, Users, type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Circle, Marker, Tooltip } from 'react-leaflet';
 import { Link, useParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
-import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
+import { Alert, Button, Card, cx, Modal, Spinner } from '../../components/ui';
 import { del, get, patch, post } from '../../lib/api';
 import { timeAgo, type Category } from '../../lib/reports';
 import type { ReviewDetails } from '../../lib/review';
@@ -152,12 +152,8 @@ function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number;
   const submit = (e: FormEvent) => { e.preventDefault(); m.mutate(); };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal aria-labelledby="status-title" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-xl">
-        <div className="mb-3 flex items-start justify-between gap-4">
-          <h2 id="status-title" className="text-lg font-semibold">{t(`review.action.${status}`)}</h2>
-          <button type="button" onClick={onClose} className="text-muted hover:text-ink" aria-label="إغلاق"><X className="size-5" /></button>
-        </div>
+    <Modal title={t(`review.action.${status}`)} onClose={onClose}>
+      <form onSubmit={submit}>
         <p className="mb-4 text-sm text-ink-2">{t(`review.actionHint.${status}`)}</p>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-2">
@@ -174,7 +170,7 @@ function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number;
           <Button type="submit" variant={ACTION_VARIANT[status] ?? 'primary'} loading={m.isPending} disabled={required && !reason.trim()}>تأكيد</Button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -304,7 +300,7 @@ function PriorityCard({ d, onChanged }: { d: ReviewDetails; onChanged: () => voi
         <form className="mt-4 space-y-3 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); set.mutate(); }}>
           <label className="block">
             <span className="flex justify-between text-sm text-muted"><span>الدرجة الجديدة</span><b className="text-ink">{numberFormat.format(score)}</b></span>
-            <input type="range" min={0} max={100} value={score} onChange={(e) => setScore(Number(e.target.value))} className="w-full accent-brand-600" />
+            <input type="range" aria-label="درجة الأولوية الجديدة" min={0} max={100} value={score} onChange={(e) => setScore(Number(e.target.value))} className="w-full accent-brand-600" />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm text-muted">السبب (يُحفظ في سجل العمليات)</span>

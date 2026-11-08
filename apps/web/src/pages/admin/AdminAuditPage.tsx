@@ -21,7 +21,7 @@ export function AdminAuditPage() {
   const page = Number(params.get('page') ?? 1);
   const update = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(changes)) (v ? next.set(k, v) : next.delete(k));
+    for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); }
     setParams(next, { replace: true });
   };
   const qs = new URLSearchParams({ page: String(page), ...(action ? { action } : {}), ...(entityType ? { entityType } : {}) });

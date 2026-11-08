@@ -2,7 +2,7 @@ import {
   BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, MessagesSquare, LayoutDashboard, ListChecks,
   LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../auth/session';
 import { cx, Logo, ThemeToggle } from '../components/ui';
@@ -19,10 +19,12 @@ export function AppLayout() {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  // The menu belongs to the page it was opened on: navigating closes it without an effect.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === location.pathname;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((typeof v === 'function' ? v(open) : v) ? location.pathname : null);
   useLiveEvents(!!session.user);
   const chatUnread = useChatUnread(!!session.user);
-  useEffect(() => setOpen(false), [location.pathname]);
 
   const groups: Group[] = [
     {

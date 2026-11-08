@@ -78,25 +78,25 @@ export default function App() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="messages" element={<MessagesPage />} />
           <Route path="messages/:reportId" element={<ThreadPage />} />
-          <Route path="review" element={<RequireAuth role="reviewer"><ReviewQueuePage /></RequireAuth>} />
-          <Route path="review/duplicates" element={<RequireAuth role="reviewer"><DuplicatesPage /></RequireAuth>} />
-          <Route path="review/map" element={<RequireAuth role="reviewer"><OperationsMapPage /></RequireAuth>} />
-          <Route path="org/:orgId" element={<RequireAuth role="orgAdmin"><OrgDashboardPage /></RequireAuth>} />
-          <Route path="org/:orgId/members" element={<RequireAuth role="orgAdmin"><OrgMembersPage /></RequireAuth>} />
-          <Route path="org/:orgId/areas" element={<RequireAuth role="orgAdmin"><OrgAreasPage /></RequireAuth>} />
-          <Route path="admin" element={<RequireAuth role="admin"><AdminDashboardPage /></RequireAuth>} />
-          <Route path="admin/users" element={<RequireAuth role="admin"><AdminUsersPage /></RequireAuth>} />
-          <Route path="admin/organizations" element={<RequireAuth role="admin"><AdminOrganizationsPage /></RequireAuth>} />
-          <Route path="admin/categories" element={<RequireAuth role="admin"><AdminCategoriesPage /></RequireAuth>} />
-          <Route path="admin/reports" element={<RequireAuth role="admin"><ReviewQueuePage /></RequireAuth>} />
-          <Route path="org/:orgId/reports" element={<RequireAuth role="orgAdmin"><OrgReportsPage /></RequireAuth>} />
-          <Route path="admin/analytics" element={<RequireAuth role="admin"><AdminAnalyticsPage /></RequireAuth>} />
-          <Route path="admin/experiments" element={<RequireAuth role="admin"><ExperimentsPage /></RequireAuth>} />
-          <Route path="admin/experiments/:id" element={<RequireAuth role="admin"><ExperimentPage /></RequireAuth>} />
-          <Route path="admin/audit" element={<RequireAuth role="admin"><AdminAuditPage /></RequireAuth>} />
-          <Route path="admin/settings" element={<RequireAuth role="admin"><AdminSettingsPage /></RequireAuth>} />
-          <Route path="admin/messages" element={<RequireAuth role="admin"><AdminMessagesPage /></RequireAuth>} />
-          <Route path="review/:id" element={<RequireAuth role="reviewer"><ReviewReportPage /></RequireAuth>} />
+          <Route path="review" element={<RequireAuth access="reviewer"><ReviewQueuePage /></RequireAuth>} />
+          <Route path="review/duplicates" element={<RequireAuth access="reviewer"><DuplicatesPage /></RequireAuth>} />
+          <Route path="review/map" element={<RequireAuth access="reviewer"><OperationsMapPage /></RequireAuth>} />
+          <Route path="org/:orgId" element={<RequireAuth access="orgAdmin"><OrgDashboardPage /></RequireAuth>} />
+          <Route path="org/:orgId/members" element={<RequireAuth access="orgAdmin"><OrgMembersPage /></RequireAuth>} />
+          <Route path="org/:orgId/areas" element={<RequireAuth access="orgAdmin"><OrgAreasPage /></RequireAuth>} />
+          <Route path="admin" element={<RequireAuth access="admin"><AdminDashboardPage /></RequireAuth>} />
+          <Route path="admin/users" element={<RequireAuth access="admin"><AdminUsersPage /></RequireAuth>} />
+          <Route path="admin/organizations" element={<RequireAuth access="admin"><AdminOrganizationsPage /></RequireAuth>} />
+          <Route path="admin/categories" element={<RequireAuth access="admin"><AdminCategoriesPage /></RequireAuth>} />
+          <Route path="admin/reports" element={<RequireAuth access="admin"><ReviewQueuePage /></RequireAuth>} />
+          <Route path="org/:orgId/reports" element={<RequireAuth access="orgAdmin"><OrgReportsPage /></RequireAuth>} />
+          <Route path="admin/analytics" element={<RequireAuth access="admin"><AdminAnalyticsPage /></RequireAuth>} />
+          <Route path="admin/experiments" element={<RequireAuth access="admin"><ExperimentsPage /></RequireAuth>} />
+          <Route path="admin/experiments/:id" element={<RequireAuth access="admin"><ExperimentPage /></RequireAuth>} />
+          <Route path="admin/audit" element={<RequireAuth access="admin"><AdminAuditPage /></RequireAuth>} />
+          <Route path="admin/settings" element={<RequireAuth access="admin"><AdminSettingsPage /></RequireAuth>} />
+          <Route path="admin/messages" element={<RequireAuth access="admin"><AdminMessagesPage /></RequireAuth>} />
+          <Route path="review/:id" element={<RequireAuth access="reviewer"><ReviewReportPage /></RequireAuth>} />
         </Route>
 
         <Route element={<PublicLayout />}>

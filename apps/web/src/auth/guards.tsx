@@ -4,7 +4,7 @@ import { Spinner } from '../components/ui';
 import { useSession } from './session';
 
 /** Signed-in users only; guests go to /login and come back afterwards. */
-export function RequireAuth({ children, role }: { children: ReactNode; role?: 'reviewer' | 'orgAdmin' | 'admin' }) {
+export function RequireAuth({ children, access }: { children: ReactNode; access?: 'reviewer' | 'orgAdmin' | 'admin' }) {
   const session = useSession();
   const location = useLocation();
 
@@ -12,10 +12,10 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: 'r
   if (!session.user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
   const allowed =
-    !role ||
-    (role === 'admin' && session.isAdmin) ||
-    (role === 'orgAdmin' && (session.isOrgAdmin || session.isAdmin)) ||
-    (role === 'reviewer' && session.isReviewer);
+    !access ||
+    (access === 'admin' && session.isAdmin) ||
+    (access === 'orgAdmin' && (session.isOrgAdmin || session.isAdmin)) ||
+    (access === 'reviewer' && session.isReviewer);
   if (!allowed) return <Navigate to="/app" replace />;
 
   return <>{children}</>;

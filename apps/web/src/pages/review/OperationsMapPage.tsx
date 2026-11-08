@@ -40,7 +40,7 @@ export function OperationsMapPage() {
 
   function update(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(changes)) (v === null ? next.delete(k) : next.set(k, v));
+    for (const [k, v] of Object.entries(changes)) { if (v === null) next.delete(k); else next.set(k, v); }
     setParams(next, { replace: true });
   }
   function toggleStatus(s: ReportStatus) {
@@ -57,7 +57,7 @@ export function OperationsMapPage() {
   const q = useQuery({ queryKey: ['review', 'map', qs.toString()], queryFn: () => get<{ points: MapPoint[]; truncated: boolean }>(`/review/map?${qs}`), placeholderData: keepPreviousData, enabled: statuses.length > 0 });
   const areas = useQuery({ queryKey: ['review', 'areas'], queryFn: () => get<{ areas: ReviewArea[] }>('/review/areas') });
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });
-  const points = statuses.length ? q.data?.points ?? [] : [];
+  const points = useMemo(() => (statuses.length ? q.data?.points ?? [] : []), [statuses.length, q.data]);
 
   const byPriority = useMemo(() => {
     const c: Record<PriorityLevel, number> = { LOW: 0, MEDIUM: 0, HIGH: 0, URGENT: 0 };

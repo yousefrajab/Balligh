@@ -1,8 +1,30 @@
 {
+  // Off on purpose:
+  // react/purity, react/immutability, react/preserve-manual-memoization: React Compiler rules; this app does not use the compiler.
+  // react/only-export-components: affects hot reload in development only.
+  // jsx-a11y/prefer-tag-over-role: the roles used (status, img on SVG charts, group) are the correct ARIA patterns.
+  // jsx-a11y/no-autofocus: focus is moved only into dialogs, which the WAI-ARIA dialog pattern requires.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y"],
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+      "react/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+      "react/static-components": "error",
+      "react/set-state-in-effect": "warn",
+      "eslint/no-unused-vars": [
+          "warn",
+          {
+              "argsIgnorePattern": "^_",
+              "varsIgnorePattern": "^_",
+              "destructuredArrayIgnorePattern": "^_"
+          }
+      ],
+      "react/only-export-components": "off",
+      "react/purity": "off",
+      "react/immutability": "off",
+      "react/preserve-manual-memoization": "off",
+      "jsx-a11y/prefer-tag-over-role": "off",
+      "jsx-a11y/no-autofocus": "off",
+      "jsx-a11y/control-has-associated-label": ["warn", { "depth": 6 }]
   }
 }

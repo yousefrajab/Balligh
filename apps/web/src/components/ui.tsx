@@ -200,9 +200,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-labelledby={titleId} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()}
-        className={cx('max-h-[92vh] w-full overflow-y-auto rounded-t-card border border-line bg-surface p-6 shadow-xl sm:rounded-card', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
+    <div className="fixed inset-0 z-[1000] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-labelledby={titleId}>
+      <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="absolute inset-0 cursor-default bg-black/50" />
+      <div className={cx('relative max-h-[92vh] w-full overflow-y-auto rounded-t-card border border-line bg-surface p-6 shadow-xl sm:rounded-card', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           <button type="button" onClick={onClose} className="text-muted hover:text-ink" aria-label={t('common.close')}><X className="size-5" /></button>

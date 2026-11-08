@@ -1,7 +1,7 @@
 {
   "name": "balligh",
   "private": true,
-  "description": "بلّغ — منصة ذكية لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها",
+  "description": "بلّغ — منصة لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها ومتابعتها",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,7 +13,9 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "dev:phone": "npm run dev:phone --workspace=web"
+    "dev:phone": "npm run dev:phone --workspace=web",
+    "lint": "npm run lint --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "engines": {
     "node": ">=22"

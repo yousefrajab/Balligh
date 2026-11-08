@@ -102,7 +102,7 @@ export function NewReportPage() {
           <>
             <DraftCard pending={draft.isPending} draft={draft.data} failed={draft.isError} categories={categories.data?.categories ?? []}
               description={description} usedDraft={usedDraft}
-              useDraft={(text) => { setDescription(text); setUsedDraft(text); }}
+              applyDraft={(text) => { setDescription(text); setUsedDraft(text); }}
               addAnswer={(answer) => setDescription((d) => `${d.trim()}${d.trim() ? '\n' : ''}${answer.trim()}`)} />
             <DescriptionStep
               description={description} setDescription={(v) => { setDescription(v); if (!v.trim()) setUsedDraft(null); }}
@@ -220,9 +220,9 @@ function PhotosStep({ photos, setPhotos, setError }: { photos: Photo[]; setPhoto
 // ───────── Step 2: AI draft from the photos ─────────
 const SEVERITY_HINT = { LOW: 'إزعاج', MEDIUM: 'تحتاج متابعة قريبة', HIGH: 'خطر على الصحة أو السلامة', CRITICAL: 'خطر فوري' } as const;
 
-function DraftCard({ pending, draft, failed, categories, description, usedDraft, useDraft, addAnswer }: {
+function DraftCard({ pending, draft, failed, categories, description, usedDraft, applyDraft, addAnswer }: {
   pending: boolean; draft?: Draft; failed: boolean; categories: Category[]; description: string; usedDraft: string | null;
-  useDraft: (text: string) => void; addAnswer: (text: string) => void;
+  applyDraft: (text: string) => void; addAnswer: (text: string) => void;
 }) {
   if (pending) {
     return (
@@ -265,7 +265,7 @@ function DraftCard({ pending, draft, failed, categories, description, usedDraft,
           {usedDraft === null && description.trim() && (
             <div className="mt-3 rounded-xl bg-surface p-3 text-sm ring-1 ring-line">
               <p className="text-ink-2">{draft.description}</p>
-              <button type="button" onClick={() => useDraft(draft.description)} className="mt-2 text-sm font-semibold text-brand-700 dark:text-brand-300">استبدل وصفي بهذا الوصف</button>
+              <button type="button" onClick={() => applyDraft(draft.description)} className="mt-2 text-sm font-semibold text-brand-700 dark:text-brand-300">استبدل وصفي بهذا الوصف</button>
             </div>
           )}
         </>
@@ -407,32 +407,35 @@ function LocationStep({ location, setLocation }: { location: PickedLocation | nu
 }
 
 // ───────── Step 4: review ─────────
-function ReviewStep({ photos, description, observedAt, location, category, onEdit, aiOrigin }: {
-  photos: Photo[]; description: string; observedAt: string; location: PickedLocation; category: Category | null; onEdit: (step: number) => void; aiOrigin: string | null;
-}) {
-  const Row = ({ label, step, children }: { label: string; step: number; children: React.ReactNode }) => (
+function ReviewRow({ label, step, children, onEdit }: { label: string; step: number; children: React.ReactNode; onEdit: (step: number) => void }) {
+  return (
     <div className="flex flex-col gap-2 border-b border-line py-4 last:border-0 sm:flex-row sm:items-start">
       <div className="w-40 shrink-0 text-sm font-medium text-muted">{label}</div>
       <div className="min-w-0 flex-1">{children}</div>
       <button type="button" onClick={() => onEdit(step)} className="text-sm font-medium text-brand-700 dark:text-brand-300">تعديل</button>
     </div>
   );
+}
+
+function ReviewStep({ photos, description, observedAt, location, category, onEdit, aiOrigin }: {
+  photos: Photo[]; description: string; observedAt: string; location: PickedLocation; category: Category | null; onEdit: (step: number) => void; aiOrigin: string | null;
+}) {
   return (
     <div>
       <h2 className="text-lg font-semibold">راجع بلاغك قبل الإرسال</h2>
       <div className="mt-3">
-        <Row label="الصور" step={0}>
+        <ReviewRow onEdit={onEdit} label="الصور" step={0}>
           <div className="flex gap-2">{photos.map((p) => <img key={p.preview} src={p.preview} alt="" className="size-16 rounded-lg object-cover" />)}</div>
-        </Row>
-        <Row label="الوصف" step={1}>
+        </ReviewRow>
+        <ReviewRow onEdit={onEdit} label="الوصف" step={1}>
           <p className="whitespace-pre-line text-ink-2">{description}</p>
           {aiOrigin && <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><WandSparkles className="size-3.5" /> {aiOrigin}</p>}
-        </Row>
-        <Row label="نوع المشكلة" step={1}>
+        </ReviewRow>
+        <ReviewRow onEdit={onEdit} label="نوع المشكلة" step={1}>
           {category ? <CategoryChip category={category} /> : <span className="inline-flex items-center gap-1.5 text-ink-2"><ScanSearch className="size-4 text-brand-600" /> يُصنَّف تلقائياً</span>}
-        </Row>
-        <Row label="الوقت" step={1}><span className="text-ink-2">{new Date(observedAt).toLocaleString('ar')}</span></Row>
-        <Row label="الموقع" step={2}><span className="text-ink-2" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span></Row>
+        </ReviewRow>
+        <ReviewRow onEdit={onEdit} label="الوقت" step={1}><span className="text-ink-2">{new Date(observedAt).toLocaleString('ar')}</span></ReviewRow>
+        <ReviewRow onEdit={onEdit} label="الموقع" step={2}><span className="text-ink-2" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span></ReviewRow>
       </div>
       <Alert tone="info">
         بعد الإرسال يحلل Gemini الصور والوصف ويقترح التصنيف ودرجة الخطورة. يمكنك مراجعة الاقتراح وتصحيحه في صفحة البلاغ.{' '}

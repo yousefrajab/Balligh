@@ -73,7 +73,7 @@ export function OrgAreasPage() {
                 {q.data.areas.map((a) => (
                   <li key={a.id} className={cx('flex items-center gap-3 p-3', focus?.id === a.id && 'bg-surface-2')}>
                     <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-start" onClick={() => setFocus(a)}>
-                      <span className="size-3 shrink-0 rounded-sm" style={{ background: TYPE_COLOR[a.type] }} />
+                      <span className="size-3 shrink-0 rounded-sm" style={{ background: TYPE_COLOR[a.type] }} aria-hidden />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{a.name}</span>
                         <span className="text-xs text-muted">{t(`areaTypes.${a.type}`)} · {numberFormat.format(a.reportsCount)} بلاغ</span>

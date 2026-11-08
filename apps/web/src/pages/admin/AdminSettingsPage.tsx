@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bot, Copy, Gauge, RotateCcw, ShieldCheck } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Button, Card, PageHeader, Spinner } from '../../components/ui';
 import { get, put } from '../../lib/api';
 import { errorText, numberFormat } from '../../i18n';
@@ -20,9 +20,11 @@ const PRI_LABELS = { severity: 'الخطورة', category: 'وزن الفئة', 
 export function AdminSettingsPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => get<Response>('/admin/settings') });
-  const [form, setForm] = useState<Settings | null>(null);
+  // Unsaved edits; until the first edit the form shows the saved settings (no copy-into-state effect).
+  const [edits, setEdits] = useState<Settings | null>(null);
+  const form = edits ?? q.data?.settings ?? null;
+  const setForm = setEdits;
   const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => { if (q.data && !form) setForm(q.data.settings); }, [q.data, form]);
   const save = useMutation({
     mutationFn: () => put<{ changed: string[]; reportsRecomputed: number; settings: Settings }>('/admin/settings', form),
     onSuccess: (r) => {
@@ -115,7 +117,7 @@ function Slider({ label, value, onChange, min, max, step, format }: { label: str
   return (
     <label className="block text-sm">
       <span className="flex justify-between"><span className="text-ink-2">{label}</span><b className="tabular-nums">{format(value)}</b></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-brand-600" />
+      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-brand-600" />
     </label>
   );
 }

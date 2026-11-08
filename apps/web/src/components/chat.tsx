@@ -42,7 +42,7 @@ export function ChatPanel({ reportId, className, tall = false }: { reportId: num
 
   // Privacy check while typing (debounced; nothing is blocked).
   useEffect(() => {
-    if (!/\d{3}|@/.test(text)) { setIssues([]); return; }
+    if (!/\d{3}|@/.test(text)) return;
     const id = setTimeout(() => post<{ issues: PrivacyIssue[] }>('/conversations/check', { body: text }).then((r) => setIssues(r.issues)).catch(() => {}), 400);
     return () => clearTimeout(id);
   }, [text]);
@@ -65,6 +65,8 @@ export function ChatPanel({ reportId, className, tall = false }: { reportId: num
     onSuccess: setSummary,
   });
 
+  // No digits or @ left in the text: nothing to warn about (derived, no extra render).
+  const shownIssues = /\d{3}|@/.test(text) ? issues : [];
   const lastMine = [...messages].reverse().find((m) => m.mine);
   const seen = !!(lastMine && q.data?.otherReadAt && new Date(q.data.otherReadAt) >= new Date(lastMine.createdAt));
   const canSend = text.trim().length > 0 && !send.isPending;
@@ -107,10 +109,10 @@ export function ChatPanel({ reportId, className, tall = false }: { reportId: num
       </div>
 
       <form className="border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (canSend) send.mutate(); }}>
-        {issues.length > 0 && (
+        {shownIssues.length > 0 && (
           <p className="mb-2 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-            تحتوي رسالتك على {[...new Set(issues.map((x) => PRIVACY_LABEL[x.type]))].join(' و')}. لا حاجة لمشاركة بياناتك الشخصية هنا؛ يمكنك حذفها قبل الإرسال.
+            تحتوي رسالتك على {[...new Set(shownIssues.map((x) => PRIVACY_LABEL[x.type]))].join(' و')}. لا حاجة لمشاركة بياناتك الشخصية هنا؛ يمكنك حذفها قبل الإرسال.
           </p>
         )}
         {aiDraft !== null && (

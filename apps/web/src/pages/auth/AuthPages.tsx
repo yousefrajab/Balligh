@@ -50,7 +50,7 @@ export function LoginPage() {
       <Heading title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
-        <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr" autoFocus
+        <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr"
           value={form.email} error={errors.fields.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <div>
           <PasswordField label={t('auth.password')} autoComplete="current-password"
@@ -117,7 +117,7 @@ export function RegisterPage() {
       <Heading title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
-        <TextField label={t('auth.name')} autoComplete="name" autoFocus {...bind('name')} />
+        <TextField label={t('auth.name')} autoComplete="name" {...bind('name')} />
         <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr" {...bind('email')} />
         <TextField label={t('auth.phone')} type="tel" autoComplete="tel" dir="ltr" optional {...bind('phone')} />
         <PasswordField label={t('auth.password')} autoComplete="new-password" hint={t('auth.passwordHint')} {...bind('password')} />
@@ -153,7 +153,7 @@ export function ForgotPasswordPage() {
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
           {errors.general && <Alert tone="error">{errors.general}</Alert>}
-          <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr" autoFocus
+          <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr"
             value={email} error={errors.fields.email} onChange={(e) => setEmail(e.target.value)} />
           <Button type="submit" block size="lg" loading={send.isPending}>{t('auth.sendLink')}</Button>
         </form>
@@ -188,7 +188,7 @@ export function ResetPasswordPage() {
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
           {errors.general && <Alert tone="error">{errors.general}</Alert>}
-          <PasswordField label={t('auth.newPassword')} autoComplete="new-password" autoFocus hint={t('auth.passwordHint')}
+          <PasswordField label={t('auth.newPassword')} autoComplete="new-password" hint={t('auth.passwordHint')}
             value={password} error={errors.fields.password} onChange={(e) => setPassword(e.target.value)} />
           <Button type="submit" block size="lg" loading={reset.isPending}>{t('auth.submitReset')}</Button>
         </form>

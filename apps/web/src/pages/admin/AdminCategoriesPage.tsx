@@ -44,7 +44,7 @@ export function AdminCategoriesPage() {
                   <tr key={c.id} className={cx(!c.isActive && 'opacity-55')}>
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-2.5">
-                        <span className="size-4 shrink-0 rounded-full" style={{ background: c.color }} />
+                        <span className="size-4 shrink-0 rounded-full" style={{ background: c.color }} aria-hidden />
                         <span><span className="block font-medium">{c.nameAr}</span><span className="text-xs text-muted">{c.nameEn}</span></span>
                       </span>
                     </td>
@@ -82,7 +82,7 @@ function CategoryModal({ category, onClose, onSaved }: { category: AdminCategory
   });
   const save = useMutation({
     mutationFn: () => {
-      const { code, ...rest } = form;
+      const { code: _code, ...rest } = form;
       return category ? patch<{ reportsRecomputed: number }>(`/admin/categories/${category.id}`, rest) : post('/admin/categories', form);
     },
     onSuccess: (r) => {

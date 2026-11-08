@@ -199,7 +199,7 @@ orgRouter.get('/areas', async (req, res) => {
     select: { id: true, name: true, polygon: true, organization: { select: { name: true } } },
   });
   res.json({
-    areas: areas.map(({ _count, minLat, maxLat, minLng, maxLng, ...a }) => ({ ...a, reportsCount: _count.reports })),
+    areas: areas.map(({ _count, minLat: _minLat, maxLat: _maxLat, minLng: _minLng, maxLng: _maxLng, ...a }) => ({ ...a, reportsCount: _count.reports })),
     others,
   });
 });

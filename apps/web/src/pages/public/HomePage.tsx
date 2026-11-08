@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { ArrowLeft, Crosshair, Loader2, LocateFixed, MapPin, Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Marker, Popup, useMap } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { Link, useNavigate } from 'react-router';
@@ -218,14 +218,14 @@ function Fact({ label, value }: { label: string; value: number }) {
  */
 function FollowMe({ me }: { me: PickedLocation | null }) {
   const map = useMap();
-  const [settled, setSettled] = useState(false);
+  const settled = useRef(false);
   useEffect(() => {
-    if (!me || settled) return;
+    if (!me || settled.current) return;
     const acc = me.accuracy ?? 50;
     const sheet = window.innerWidth < 1024 ? document.getElementById('home-sheet')?.offsetHeight ?? 0 : 0;
     const area = L.latLng(me.latitude, me.longitude).toBounds(Math.max(acc * 3, 120));
     map.flyToBounds(area, { paddingTopLeft: [16, 16], paddingBottomRight: [16, sheet + 16], maxZoom: acc <= 30 ? 18 : 16, duration: 0.8 });
-    if (acc <= 30) setSettled(true);
-  }, [map, me, settled]);
+    if (acc <= 30) settled.current = true;
+  }, [map, me]);
   return null;
 }

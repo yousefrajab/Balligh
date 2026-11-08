@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Loader2, MapPin, RefreshCw, ScanSearch, Users, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Circle, Marker } from 'react-leaflet';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
@@ -86,17 +86,23 @@ export function ReportDetailsPage() {
 export function Gallery({ report }: { report: Report }) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoom(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [zoom]);
   const img = report.images[active];
   if (!img) return null;
   return (
     <Card className="p-3">
-      <button type="button" onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-xl bg-surface-2">
+      <button type="button" onClick={() => setZoom(true)} aria-label="تكبير الصورة" className="block w-full cursor-zoom-in overflow-hidden rounded-xl bg-surface-2">
         <img src={img.url} alt="صورة المشكلة" className="max-h-[460px] w-full object-contain" />
       </button>
       {report.images.length > 1 && (
         <div className="mt-3 flex gap-2">
           {report.images.map((im, i) => (
-            <button key={im.thumbUrl} type="button" onClick={() => setActive(i)}
+            <button key={im.thumbUrl} type="button" onClick={() => setActive(i)} aria-label={`الصورة ${i + 1}`} aria-pressed={i === active}
               className={cx('size-16 overflow-hidden rounded-lg ring-2', i === active ? 'ring-brand-500' : 'ring-transparent opacity-70')}>
               <img src={im.thumbUrl} alt="" className="size-full object-cover" />
             </button>
@@ -104,9 +110,10 @@ export function Gallery({ report }: { report: Report }) {
         </div>
       )}
       {zoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal onClick={() => setZoom(false)}>
-          <button className="absolute top-4 end-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white" aria-label="إغلاق"><X /></button>
-          <img src={img.url} alt="" className="max-h-full max-w-full object-contain" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label="الصورة مكبّرة">
+          <button type="button" tabIndex={-1} aria-hidden onClick={() => setZoom(false)} className="absolute inset-0 cursor-zoom-out bg-black/85" />
+          <img src={img.url} alt="صورة المشكلة مكبّرة" className="relative max-h-full max-w-full object-contain" />
+          <button type="button" autoFocus onClick={() => setZoom(false)} className="absolute top-4 end-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white" aria-label="إغلاق"><X /></button>
         </div>
       )}
     </Card>
