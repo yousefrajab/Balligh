@@ -1,5 +1,6 @@
 /** Report types and display helpers shared by the report pages. */
 import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
+import { LOCALE } from '../i18n';
 
 export type Category = { id: number; code: string; nameAr: string; nameEn: string; color: string; icon: string; descriptionAr?: string | null };
 export type ReportImage = { url: string; thumbUrl: string; width: number; height: number };
@@ -77,7 +78,7 @@ export const DEFAULT_CENTER: [number, number] = [31.45, 34.4];
 export const DEFAULT_ZOOM = 11;
 
 /** "منذ 3 ساعات" style relative time in Arabic. */
-const rtf = new Intl.RelativeTimeFormat('ar', { numeric: 'auto' });
+const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
 export function timeAgo(date: string | Date) {
   const seconds = (new Date(date).getTime() - Date.now()) / 1000;
   const units: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
@@ -94,5 +95,5 @@ export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: n
 
 /** "40 م" / "1.2 كم" */
 export function formatDistance(m: number) {
-  return m < 1000 ? `${new Intl.NumberFormat('ar').format(Math.round(m / 10) * 10)} م` : `${new Intl.NumberFormat('ar', { maximumFractionDigits: 1 }).format(m / 1000)} كم`;
+  return m < 1000 ? `${new Intl.NumberFormat(LOCALE).format(Math.round(m / 10) * 10)} م` : `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(m / 1000)} كم`;
 }

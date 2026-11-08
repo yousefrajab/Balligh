@@ -1,4 +1,5 @@
 /** Types for the research experiment pages. */
+import { LOCALE } from '../i18n';
 export type Method = 'IMAGE' | 'IMAGE_TEXT' | 'TEXT';
 export type Condition = 'NORMAL' | 'UNCLEAR_IMAGE' | 'MISLEADING_TEXT';
 
@@ -48,4 +49,4 @@ export type Results = {
 };
 
 export const pct = (x: number | null | undefined, digits = 1) =>
-  x === null || x === undefined ? '—' : `${new Intl.NumberFormat('ar', { maximumFractionDigits: digits }).format(x * 100)}%`;
+  x === null || x === undefined ? '—' : `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: digits }).format(x * 100)}%`;

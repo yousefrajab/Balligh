@@ -89,7 +89,7 @@ export function NotificationBell() {
       <Bell className="size-5" />
       {n > 0 && (
         <span className="absolute top-1 end-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-[18px] text-white">
-          {n > 99 ? '+٩٩' : numberFormat.format(n)}
+          {n > 99 ? '99+' : numberFormat.format(n)}
         </span>
       )}
     </Link>

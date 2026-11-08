@@ -281,7 +281,7 @@ function PriorityCard({ d, onChanged }: { d: ReviewDetails; onChanged: () => voi
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <span className="text-4xl font-bold tabular-nums">{numberFormat.format(report.priorityScore)}</span>
-          <span className="text-muted"> / ١٠٠</span>
+          <span className="text-muted"> / 100</span>
           <p className="mt-1 text-sm text-ink-2">{t(`priority.${report.priorityLevel}`)} · {report.priorityOverride ? 'محدّدة يدوياً' : 'محسوبة تلقائياً'}</p>
         </div>
         {!editing && (

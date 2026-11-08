@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:phone": "npm run dev:phone --workspace=web",
     "lint": "npm run lint --workspaces --if-present",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=22"
@@ -25,5 +26,8 @@
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
     "protobufjs@7.6.6": true
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0"
   }
 }

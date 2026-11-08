@@ -6,15 +6,15 @@
  */
 import { Table2, TrendingUp } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { numberFormat } from '../i18n';
+import { numberFormat, LOCALE } from '../i18n';
 import { cx } from './ui';
 
 // ───────── Line chart ─────────
 
 export type LineSeries = { key: string; label: string; color: string };
 
-const fmtDay = new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'short' });
-const fmtMonth = new Intl.DateTimeFormat('ar', { month: 'short', year: 'numeric' });
+const fmtDay = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
+const fmtMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
 
 export function bucketLabel(start: string, bucket: 'day' | 'week' | 'month') {
   const d = new Date(`${start}T00:00:00`);

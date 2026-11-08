@@ -26,6 +26,12 @@ export function errorText(err: unknown): string {
   return e?.code ? t(e.code) : t('errors.server');
 }
 
-export const numberFormat = new Intl.NumberFormat('ar');
-export const dateFormat = new Intl.DateTimeFormat('ar', { dateStyle: 'medium' });
-export const dateTimeFormat = new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' });
+/**
+ * Arabic text with Western digits (0-9), the same digits as report numbers and coordinates, whatever
+ * the visitor's browser defaults to (some show ١٢٣, some 123; mixing them on one page looks broken).
+ */
+export const LOCALE = 'ar-u-nu-latn';
+
+export const numberFormat = new Intl.NumberFormat(LOCALE);
+export const dateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' });
+export const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });

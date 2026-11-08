@@ -24,7 +24,7 @@ export function PublicLayout() {
   const location = useLocation();
   const open = openOn === location.pathname;
   const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((typeof v === 'function' ? v(open) : v) ? location.pathname : null);
-  useEffect(() => window.scrollTo(0, 0), [location.pathname]);
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
     cx('rounded-lg px-3 py-2 text-sm font-medium transition-colors', isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'text-ink-2 hover:text-ink');

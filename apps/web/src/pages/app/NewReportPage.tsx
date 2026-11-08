@@ -9,7 +9,7 @@ import { Alert, Button, Card, cx, PageHeader, TextArea } from '../../components/
 import { api, get, post } from '../../lib/api';
 import { compressImage, formatBytes } from '../../lib/images';
 import type { Category, NearbyReport, Report } from '../../lib/reports';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, LOCALE } from '../../i18n';
 
 type Photo = { file: File; preview: string };
 type Draft = {
@@ -434,7 +434,7 @@ function ReviewStep({ photos, description, observedAt, location, category, onEdi
         <ReviewRow onEdit={onEdit} label="نوع المشكلة" step={1}>
           {category ? <CategoryChip category={category} /> : <span className="inline-flex items-center gap-1.5 text-ink-2"><ScanSearch className="size-4 text-brand-600" /> يُصنَّف تلقائياً</span>}
         </ReviewRow>
-        <ReviewRow onEdit={onEdit} label="الوقت" step={1}><span className="text-ink-2">{new Date(observedAt).toLocaleString('ar')}</span></ReviewRow>
+        <ReviewRow onEdit={onEdit} label="الوقت" step={1}><span className="text-ink-2">{new Date(observedAt).toLocaleString(LOCALE)}</span></ReviewRow>
         <ReviewRow onEdit={onEdit} label="الموقع" step={2}><span className="text-ink-2" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span></ReviewRow>
       </div>
       <Alert tone="info">

@@ -11,7 +11,7 @@ import { accuracyQuality, BaseMap, usePreciseLocation, type PickedLocation } fro
 import { cx } from '../../components/ui';
 import { get } from '../../lib/api';
 import { DEFAULT_CENTER, distanceMeters, formatDistance, timeAgo, type PublicReport } from '../../lib/reports';
-import { numberFormat } from '../../i18n';
+import { numberFormat, LOCALE } from '../../i18n';
 
 type Summary = { reports: number; verified: number; closed: number; organizations: number; areas: number };
 
@@ -34,7 +34,7 @@ const clusterIcon = (cluster: { getChildCount: () => number }) => {
   const size = n < 10 ? 34 : n < 50 ? 40 : 48;
   return L.divIcon({
     className: '', iconSize: [size, size],
-    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${OPEN};color:#fff;font:600 13px 'IBM Plex Sans Arabic',sans-serif;border:3px solid rgba(255,255,255,.9);box-shadow:0 1px 5px rgba(0,0,0,.35)">${new Intl.NumberFormat('ar').format(n)}</span>`,
+    html: `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${OPEN};color:#fff;font:600 13px 'IBM Plex Sans Arabic',sans-serif;border:3px solid rgba(255,255,255,.9);box-shadow:0 1px 5px rgba(0,0,0,.35)">${new Intl.NumberFormat(LOCALE).format(n)}</span>`,
   });
 };
 const solvedIcon = dot(SOLVED, 16);

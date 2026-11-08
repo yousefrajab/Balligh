@@ -8,11 +8,11 @@ import { Check, CheckCheck, FileText, Loader2, MessagesSquare, SendHorizontal, S
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { get, post } from '../lib/api';
 import type { ChatMessage, PrivacyIssue, Thread } from '../lib/chat';
-import { errorText, numberFormat } from '../i18n';
+import { errorText, numberFormat, LOCALE } from '../i18n';
 import { cx } from './ui';
 
-const timeFmt = new Intl.DateTimeFormat('ar', { hour: 'numeric', minute: '2-digit' });
-const dayFmt = new Intl.DateTimeFormat('ar', { weekday: 'long', day: 'numeric', month: 'long' });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 const PRIVACY_LABEL = { phone: 'رقم هاتف', email: 'بريد إلكتروني', idNumber: 'رقم هوية' } as const;
 
 export function ChatPanel({ reportId, className, tall = false }: { reportId: number; className?: string; tall?: boolean }) {
@@ -180,4 +180,4 @@ export function useChatUnread(enabled = true) {
   return useQuery({ queryKey: ['chat', 'unread'], queryFn: () => get<{ reporter: number; staff: number; total: number }>('/conversations/unread-count'), enabled, refetchInterval: 60_000 });
 }
 
-export const unreadLabel = (n: number) => (n > 99 ? '+٩٩' : numberFormat.format(n));
+export const unreadLabel = (n: number) => (n > 99 ? '99+' : numberFormat.format(n));
