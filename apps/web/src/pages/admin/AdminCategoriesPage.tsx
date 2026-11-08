@@ -2,7 +2,8 @@ import { categorySchema } from '@balligh/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, Button, Card, Checkbox, cx, Modal, PageHeader, Spinner, TextArea, TextField } from '../../components/ui';
+import { Alert, Button, Card, Checkbox, cx, Modal, PageHeader, TextArea, TextField } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch, post } from '../../lib/api';
 import type { AdminCategory } from '../../lib/admin';
@@ -23,7 +24,7 @@ export function AdminCategoriesPage() {
       <PageHeader title="فئات المشكلات" subtitle="يختار Gemini من الفئات المفعّلة، ووزن الخطورة يدخل في حساب الأولوية."
         actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" /> فئة جديدة</Button>} />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <Card className="overflow-hidden p-0">

@@ -1,10 +1,11 @@
 /** Shared building blocks. Styling uses the design tokens from index.css (surface, line, ink, muted, brand). */
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, MapPin, Moon, Sun, X, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, Moon, Sun, X, type LucideIcon } from 'lucide-react';
 import {
   forwardRef, useEffect, useId, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { Link } from 'react-router';
+import { BrandMark } from './brand';
 import { numberFormat, t } from '../i18n';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -156,9 +157,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function Logo({ to = '/', compact = false }: { to?: string; compact?: boolean }) {
   return (
     <Link to={to} className="inline-flex items-center gap-2.5 font-bold text-ink" aria-label={t('app.name')}>
-      <span className="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-        <MapPin className="size-5" aria-hidden />
-      </span>
+      <BrandMark className="size-9" />
       {!compact && <span className="text-xl">{t('app.name')}</span>}
     </Link>
   );

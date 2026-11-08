@@ -2,7 +2,8 @@ import { inviteSchema, ORG_ROLES, type OrgRole } from '@balligh/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CheckCircle2, Clock, MailPlus, Trash2, UserCheck, UserMinus } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, Button, Card, cx, Modal, SelectField, Spinner, TextField } from '../../components/ui';
+import { Alert, Button, Card, cx, Modal, SelectField, TextField } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { del, get, patch, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
@@ -41,7 +42,7 @@ export function OrgMembersPage() {
       </div>
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {failure && <div className="mb-4"><Alert tone="error">{errorText(failure)}</Alert></div>}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
 
       {q.data && (

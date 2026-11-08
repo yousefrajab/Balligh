@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Alert, Button, Card, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import { auditLabel, type AuditEntry } from '../../lib/admin';
 import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
@@ -41,7 +42,7 @@ export function AdminAuditPage() {
           {Object.entries(ENTITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <Card className={cx('p-0', q.isFetching && 'opacity-70')}>

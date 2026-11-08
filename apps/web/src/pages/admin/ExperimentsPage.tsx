@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FlaskConical, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Alert, Button, Card, cx, Modal, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui';
+import { Alert, Button, Card, cx, Modal, PageHeader, SelectField, TextArea, TextField } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { METHOD_LABEL, STATUS_LABEL, type Experiment, type Method, type Progress } from '../../lib/experiments';
 import { dateFormat, errorText, numberFormat, t } from '../../i18n';
@@ -18,7 +19,7 @@ export function ExperimentsPage() {
       <PageHeader title="التجربة البحثية"
         subtitle="هل يحسّن إضافة الوصف النصي إلى الصورة دقة تصنيف Gemini؟ عيّنات مصنّفة مسبقاً، تُشغَّل بكل طريقة، وتُقارن النتائج إحصائياً."
         actions={<Button onClick={() => setCreating(true)}><Plus className="size-5" /> تجربة جديدة</Button>} />
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton variant="cards" count={6} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.experiments.length === 0 && (
         <Card className="flex flex-col items-center py-12 text-center">

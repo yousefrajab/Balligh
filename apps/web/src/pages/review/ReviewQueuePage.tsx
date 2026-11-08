@@ -4,7 +4,8 @@ import { AlertTriangle, ClipboardCheck, ImageOff, MapPin, Search, SlidersHorizon
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge } from '../../components/report';
-import { Alert, Button, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, Button, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import { timeAgo, type Category } from '../../lib/reports';
 import type { QueuePage, ReviewArea } from '../../lib/review';
@@ -119,7 +120,7 @@ export function ReviewQueuePage() {
         </div>
       )}
 
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">

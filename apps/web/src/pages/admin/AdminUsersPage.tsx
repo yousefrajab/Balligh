@@ -2,7 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { MailCheck, Search, ShieldCheck, ShieldOff, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Alert, Button, Card, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get, patch } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { dateFormat, errorText, numberFormat, t } from '../../i18n';
@@ -63,7 +64,7 @@ export function AdminUsersPage() {
       </div>
 
       {change.isError && <div className="mb-4"><Alert tone="error">{errorText(change.error)}</Alert></div>}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <Card className={cx('overflow-hidden p-0', q.isFetching && 'opacity-70')}>

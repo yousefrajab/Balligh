@@ -4,7 +4,8 @@ import { FileSearch, PlusCircle, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ReportCard } from '../../components/report';
-import { Alert, Button, buttonClass, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, Button, buttonClass, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import type { Report } from '../../lib/reports';
 import { errorText, numberFormat, t } from '../../i18n';
@@ -56,7 +57,7 @@ export function MyReportsPage() {
         </label>
       </div>
 
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton variant="cards" count={6} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">

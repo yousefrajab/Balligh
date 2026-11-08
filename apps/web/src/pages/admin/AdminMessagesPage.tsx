@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail, MailOpen, Reply } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, Button, Card, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
@@ -33,7 +34,7 @@ export function AdminMessagesPage() {
           </button>
         ))}
       </div>
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.messages.length === 0 && <Card className="text-center text-muted">لا رسائل.</Card>}
       {!!q.data?.messages.length && (

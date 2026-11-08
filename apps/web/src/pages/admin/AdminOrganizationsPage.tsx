@@ -4,7 +4,8 @@ import { Building2, Eye, EyeOff, Map, Pencil, Plus, Settings2, Users } from 'luc
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
-import { Alert, Button, buttonClass, Card, Checkbox, cx, Modal, PageHeader, SelectField, Spinner, TextArea, TextField } from '../../components/ui';
+import { Alert, Button, buttonClass, Card, Checkbox, cx, Modal, PageHeader, SelectField, TextArea, TextField } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch, post } from '../../lib/api';
 import type { AdminOrganization } from '../../lib/admin';
@@ -27,7 +28,7 @@ export function AdminOrganizationsPage() {
         actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" /> منظمة جديدة</Button>} />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {toggle.isError && <div className="mb-4"><Alert tone="error">{errorText(toggle.error)}</Alert></div>}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton variant="cards" count={6} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

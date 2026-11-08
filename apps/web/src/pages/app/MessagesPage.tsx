@@ -3,7 +3,8 @@ import { ArrowRight, ExternalLink, ImageOff, MessagesSquare } from 'lucide-react
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../auth/session';
 import { ChatPanel, useChatUnread, unreadLabel } from '../../components/chat';
-import { Alert, cx, PageHeader, Spinner } from '../../components/ui';
+import { Alert, cx, PageHeader } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import type { Conversation } from '../../lib/chat';
 import { timeAgo } from '../../lib/reports';
@@ -35,7 +36,7 @@ export function MessagesPage() {
           })}
         </div>
       )}
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.conversations.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-14 text-center">

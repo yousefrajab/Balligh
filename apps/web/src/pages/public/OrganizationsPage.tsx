@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Building2, ExternalLink, MapPin } from 'lucide-react';
 import { Link } from 'react-router';
-import { Alert, buttonClass, Spinner } from '../../components/ui';
+import { Alert, buttonClass } from '../../components/ui';
+import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import { errorText, t } from '../../i18n';
 
@@ -21,7 +22,7 @@ export function OrganizationsPage() {
         <p className="mt-3 text-lg text-ink-2">الجهات التي تراجع البلاغات وتتابعها في مناطقها.</p>
       </div>
 
-      {q.isLoading && <Spinner />}
+      {q.isLoading && <ListSkeleton variant="cards" count={6} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && q.data.organizations.length === 0 && (
         <div className="rounded-card border border-dashed border-line p-10 text-center text-ink-2">لا توجد منظمات منشورة بعد.</div>
