@@ -52,12 +52,18 @@ export function clearSessionCookie(res: Response) {
   res.clearCookie(SESSION_COOKIE, { path: '/' });
 }
 
-export async function loadSessionUser(userId: number): Promise<SessionUser | null> {
+/**
+ * The signed-in user, or null when the account is gone or suspended. With `issuedAt` (the session's JWT
+ * "iat", in seconds), sessions created before the last password change are refused too: changing a
+ * stolen password signs the thief out.
+ */
+export async function loadSessionUser(userId: number, issuedAt?: number): Promise<SessionUser | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: { memberships: { include: { organization: { select: { name: true, status: true } } } } },
   });
   if (!user || user.status !== 'ACTIVE') return null;
+  if (issuedAt !== undefined && user.passwordChangedAt && issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null;
   return {
     id: user.id,
     name: user.name,
@@ -75,13 +81,32 @@ export async function attachUser(req: Request, _res: Response, next: NextFunctio
   const token = req.cookies?.[SESSION_COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string };
-      req.user = (await loadSessionUser(Number(payload.sub))) ?? undefined;
+      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string; iat: number };
+      req.user = (await loadSessionUser(Number(payload.sub), payload.iat)) ?? undefined;
     } catch {
       /* expired or tampered: treat as guest */
     }
   }
   next();
+}
+
+/**
+ * Writes must come from our own site. SameSite=Lax cookies already stop most cross-site requests; this
+ * also refuses any state-changing request whose Origin is another site (defence in depth against CSRF).
+ * Same-host requests are allowed, so the site works through the dev proxy and on the local network.
+ */
+export function sameOriginWrites(req: Request, _res: Response, next: NextFunction) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.get('origin');
+  if (!origin) return next(); // non-browser clients (and same-origin navigations in some browsers)
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return next(HttpError.forbidden());
+  }
+  if (origin === config.WEB_ORIGIN || host === req.get('host') || host === req.get('x-forwarded-host')) return next();
+  next(HttpError.forbidden());
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {

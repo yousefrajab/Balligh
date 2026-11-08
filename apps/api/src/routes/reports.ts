@@ -10,6 +10,7 @@ import { rateLimit } from '../lib/rateLimit.ts';
 import { draftFromPhotos, NOT_A_PROBLEM } from '../services/ai.ts';
 import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
+import { reviewScope } from '../services/review.ts';
 import {
   createReport, findNearbyOpen, ownerView, recomputePriority, reportInclude, runAnalysis,
 } from '../services/reports.ts';
@@ -66,13 +67,20 @@ reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
   });
 });
 
-/** A reviewer can see reports of their organization's areas; admins see all. Phase 2 narrows this by area. */
+/**
+ * The reporter sees their own report; staff only reports inside their review scope (their organization's
+ * areas, or everything for system admins). Anyone else gets "not found", never "forbidden", so report ids
+ * cannot be probed.
+ */
 async function loadVisible(id: number, user: SessionUser) {
   const report = await prisma.report.findUnique({ where: { id }, include: reportInclude });
   if (!report) throw HttpError.notFound('reports.notFound');
   const isOwner = report.authorId === user.id;
-  const isStaff = user.role === 'ADMIN' || user.memberships.length > 0;
-  if (!isOwner && !isStaff) throw HttpError.notFound('reports.notFound');
+  if (!isOwner) {
+    const isStaff = user.role === 'ADMIN' || user.memberships.length > 0;
+    const inScope = isStaff && (await prisma.report.count({ where: { AND: [{ id }, reviewScope(user)] } })) > 0;
+    if (!inScope) throw HttpError.notFound('reports.notFound');
+  }
   return { report, isOwner };
 }
 

@@ -101,6 +101,8 @@ model User {
   avatarPath      String?    @db.VarChar(255)
   locale          String     @default("ar") @db.VarChar(5)
   lastLoginAt     DateTime?
+  /// Sessions issued before this moment are no longer accepted (set on password change or reset).
+  passwordChangedAt DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

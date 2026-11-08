@@ -127,8 +127,10 @@ authRouter.post('/forgot-password', mailLimiter, async (req, res) => {
 authRouter.post('/reset-password', async (req, res) => {
   const { token, password } = resetPasswordSchema.parse(req.body);
   const userId = await consumeToken(token, 'PASSWORD_RESET');
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password) } });
+  // Every existing session ends: whoever had the old password is signed out.
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), passwordChangedAt: new Date() } });
   await prisma.userToken.deleteMany({ where: { userId, type: 'PASSWORD_RESET' } });
+  await audit(req, 'auth.passwordReset', 'User', userId);
   res.json({ ok: true });
 });
 
@@ -147,7 +149,9 @@ authRouter.post('/change-password', requireAuth, async (req, res) => {
   if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     throw HttpError.badRequest('auth.wrongCurrentPassword');
   }
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(input.newPassword) } });
+  // Other sessions end; this one continues with a fresh cookie.
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(input.newPassword), passwordChangedAt: new Date() } });
+  setSessionCookie(res, user.id, true);
   await audit(req, 'auth.passwordChanged', 'User', user.id);
   res.json({ ok: true });
 });

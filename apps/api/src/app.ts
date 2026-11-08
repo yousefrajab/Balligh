@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.ts';
 import { prisma } from './db.ts';
-import { attachUser } from './lib/auth.ts';
+import { attachUser, sameOriginWrites } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
 import { adminRouter } from './routes/admin.ts';
 import { authRouter } from './routes/auth.ts';
@@ -58,7 +58,7 @@ export function createApp() {
   api.use('/conversations', conversationsRouter);
   api.use('/events', eventsRouter);
 
-  app.use('/api/v1', attachUser, api);
+  app.use('/api/v1', sameOriginWrites, attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.
   app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
   app.use(notFoundHandler);
