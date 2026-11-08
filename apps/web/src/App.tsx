@@ -50,6 +50,8 @@ const TermsPage = page(() => import('./pages/public/ContentPages'), 'TermsPage')
 const HomePage = page(() => import('./pages/public/HomePage'), 'HomePage');
 const OrganizationsPage = page(() => import('./pages/public/OrganizationsPage'), 'OrganizationsPage');
 const PublicMapPage = page(() => import('./pages/public/PublicMapPage'), 'PublicMapPage');
+const GuestReportPage = page(() => import('./pages/public/GuestReportPage'), 'GuestReportPage');
+const TrackPage = page(() => import('./pages/public/TrackPage'), 'TrackPage');
 const PublicReportPage = page(() => import('./pages/public/PublicReportPage'), 'PublicReportPage');
 
 export default function App() {
@@ -62,6 +64,8 @@ export default function App() {
           <Route path="how-it-works" element={<HowItWorksPage />} />
           <Route path="map" element={<PublicMapPage />} />
           <Route path="reports/:reference" element={<PublicReportPage />} />
+          <Route path="report" element={<GuestReportPage />} />
+          <Route path="track/:reference" element={<TrackPage />} />
           <Route path="organizations" element={<OrganizationsPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="faq" element={<FaqPage />} />

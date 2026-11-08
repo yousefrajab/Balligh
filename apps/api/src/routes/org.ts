@@ -53,7 +53,7 @@ orgRouter.get('/', async (req, res) => {
       _count: true,
     }),
     prisma.report.findMany({ where: { ...orgReports(id), reviewedAt: { not: null }, createdAt: { gte: since } }, select: { createdAt: true, reviewedAt: true } }),
-    prisma.report.groupBy({ by: ['categoryId'], where: { ...orgReports(id), status: { in: ['NEW', 'UNDER_REVIEW', 'VERIFIED'] } }, _count: true }),
+    prisma.report.groupBy({ by: ['categoryId'], where: { ...orgReports(id), status: { in: ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'] } }, _count: true }),
   ]);
   const categories = await prisma.category.findMany({ where: { id: { in: byCategory.map((c) => c.categoryId).filter((x): x is number => x !== null) } } });
   const hours = reviewed.map((r) => (r.reviewedAt!.getTime() - r.createdAt.getTime()) / 3_600_000);

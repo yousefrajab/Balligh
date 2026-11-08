@@ -5,7 +5,12 @@ import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
-import { publicView, reportInclude } from '../services/reports.ts';
+import { audit } from '../lib/audit.ts';
+import { sha256 } from '../lib/auth.ts';
+import { uploadImages } from '../lib/upload.ts';
+import { createReport, publicView, reportInclude } from '../services/reports.ts';
+import { getSettings } from '../services/settings.ts';
+import { draftForPhotos, parseReportForm } from './reports.ts';
 
 /** Endpoints for visitors (no sign-in). Only published, anonymised information. */
 export const publicRouter = Router();
@@ -67,7 +72,7 @@ publicRouter.get('/reports', async (req, res) => {
   const q = z.object({
     bbox: z.string().regex(/^-?[\d.]+,-?[\d.]+,-?[\d.]+,-?[\d.]+$/).optional(), // minLng,minLat,maxLng,maxLat
     category: z.string().max(40).optional(),
-    status: z.enum(['VERIFIED', 'CLOSED']).optional(),
+    status: z.enum(['VERIFIED', 'IN_PROGRESS', 'CLOSED']).optional(),
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
   }).parse(req.query);
@@ -75,7 +80,7 @@ publicRouter.get('/reports', async (req, res) => {
   const rows = await prisma.report.findMany({
     where: {
       isPubliclyVisible: true,
-      status: q.status ?? { in: ['VERIFIED', 'CLOSED'] },
+      status: q.status ?? { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] },
       ...(q.category ? { category: { code: q.category } } : {}),
       ...(q.from || q.to ? { observedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
       ...(box ? { publicLongitude: { gte: box[0], lte: box[2] }, publicLatitude: { gte: box[1], lte: box[3] } } : {}),
@@ -95,6 +100,48 @@ publicRouter.get('/reports/:reference', async (req, res) => {
   });
   if (!report) throw HttpError.notFound('reports.notFound');
   res.json({ report: publicView(report) });
+});
+
+// ───────── Reporting without an account (research doc 4.4.1, FR-03) ─────────
+// Limited per network address; the report gets a private tracking link instead of an author.
+const guestLimiter = rateLimit({ windowMs: 60 * 60_000, max: 5, key: (req) => `guest-report:${req.ip}` });
+const guestDraftLimiter = rateLimit({ windowMs: 60 * 60_000, max: 10, key: (req) => `guest-draft:${req.ip}` });
+
+async function guestsAllowed() {
+  if (!(await getSettings())['reports.allowGuests']) throw HttpError.forbidden('reports.guestsDisabled');
+}
+
+publicRouter.post('/reports/draft', guestDraftLimiter, uploadImages, async (req, res) => {
+  await guestsAllowed();
+  res.json(await draftForPhotos((req.files as Express.Multer.File[] | undefined) ?? []));
+});
+
+publicRouter.post('/reports', guestLimiter, uploadImages, async (req, res) => {
+  await guestsAllowed();
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  // Signed in after all: the report belongs to the account as usual.
+  const created = await createReport(req.user ?? null, parseReportForm(req.body), files.map((f) => f.buffer));
+  await audit(req, 'report.create', 'Report', created.id, null, { guest: !req.user });
+  res.status(201).json({ reference: created.reference, trackingToken: created.trackingToken, id: req.user ? created.id : undefined });
+});
+
+/** A visitor follows their report with the private link: status, history, and the outcome. */
+publicRouter.get('/track/:reference', async (req, res) => {
+  const reference = z.string().regex(/^BL-\d{4}-\d{6}$/).parse(req.params.reference);
+  const key = z.string().min(20).max(200).parse(req.query.key);
+  const report = await prisma.report.findFirst({
+    where: { reference, trackingTokenHash: sha256(key) },
+    include: { ...reportInclude, history: { orderBy: { createdAt: 'asc' }, select: { toStatus: true, reason: true, createdAt: true } } },
+  });
+  if (!report) throw HttpError.notFound('reports.notFound');
+  res.json({
+    report: {
+      reference: report.reference, status: report.status, description: report.description, summary: report.summary,
+      category: report.category, area: report.area, aiStatus: report.aiStatus, closeReason: report.closeReason,
+      createdAt: report.createdAt, isPubliclyVisible: report.isPubliclyVisible,
+      history: report.history,
+    },
+  });
 });
 
 publicRouter.post('/contact', rateLimit({ windowMs: 60 * 60_000, max: 5 }), async (req, res) => {

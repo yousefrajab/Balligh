@@ -2,12 +2,13 @@ import { createReportSchema } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { PickedLocation } from '../../components/map';
 import { Alert, Button, Card, PageHeader } from '../../components/ui';
 import { api, get } from '../../lib/api';
 import { useSession } from '../../auth/session';
 import { isOffline, queueReport } from '../../lib/outbox';
+import { rememberGuestReport } from '../../lib/guestReports';
 import type { Category, Report } from '../../lib/reports';
 import { errorText, t } from '../../i18n';
 import { type Photo, toLocalInput, type Draft } from './new-report/types';
@@ -18,9 +19,15 @@ import { DescriptionStep } from './new-report/DescriptionStep';
 import { LocationStep } from './new-report/LocationStep';
 import { ReviewStep } from './new-report/ReviewStep';
 
-/** New report wizard (SPEC page 18): photos → description → location (+ nearby reports) → review → send. */
+/**
+ * New report wizard (SPEC page 18): photos → description → location (+ nearby reports) → review → send.
+ * The same wizard serves visitors without an account (`/report`, research doc 4.4.1): their report is
+ * sent to the public endpoint and followed through a private tracking link.
+ */
 export function NewReportPage() {
   const navigate = useNavigate();
+  const { user } = useSession();
+  const guest = !user;
   const [step, setStep] = useState(0);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [description, setDescription] = useState('');
@@ -43,7 +50,7 @@ export function NewReportPage() {
     mutationFn: () => {
       const fd = new FormData();
       photos.slice(0, 3).forEach((p) => fd.append('images', p.file));
-      return api<Draft>('/reports/draft', { method: 'POST', body: fd });
+      return api<Draft>(guest ? '/public/reports/draft' : '/reports/draft', { method: 'POST', body: fd });
     },
     onSuccess: (d) => {
       // No problem recognised: show the warning only; the AI's note about the photo is not a report description.
@@ -58,11 +65,10 @@ export function NewReportPage() {
 
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.preview)), [photos]);
   // Where an offline report lands: fetch that screen's code now, while there is still a connection.
-  useEffect(() => { void import('./MyReportsPage'); }, []);
+  useEffect(() => { if (!guest) void import('./MyReportsPage'); }, [guest]);
 
-  const { user } = useSession();
   const submit = useMutation({
-    mutationFn: async (): Promise<{ report: Report } | { queued: true }> => {
+    mutationFn: async (): Promise<{ report: Report } | { queued: true } | { reference: string; trackingToken: string }> => {
       const fields: Record<string, string> = {
         description: description.trim(),
         latitude: String(location!.latitude),
@@ -73,11 +79,13 @@ export function NewReportPage() {
       if (location!.accuracy) fields.accuracy = String(Math.round(location!.accuracy));
       if (categoryCode) fields.categoryCode = categoryCode;
       // No connection: keep it on the device; it is sent automatically when the network is back.
+      // (Visitors have no account to keep it under: they are asked to send it when back online.)
       const keep = async () => { await queueReport(user!.id, fields, photos.map((p) => p.file)); return { queued: true as const }; };
-      if (!navigator.onLine) return keep();
+      if (!navigator.onLine && !guest) return keep();
       const fd = new FormData();
       for (const [k, v] of Object.entries(fields)) fd.set(k, v);
       photos.forEach((p) => fd.append('images', p.file));
+      if (guest) return api<{ reference: string; trackingToken: string }>('/public/reports', { method: 'POST', body: fd });
       try {
         return await api<{ report: Report }>('/reports', { method: 'POST', body: fd });
       } catch (err) {
@@ -87,7 +95,13 @@ export function NewReportPage() {
     },
     // TanStack Query pauses mutations while offline by default; this one must run to save the report locally.
     networkMode: 'always',
-    onSuccess: (r) => navigate('report' in r ? `/app/reports/${r.report.id}?created=1` : '/app/reports?queued=1', { replace: true }),
+    onSuccess: (r) => {
+      if ('trackingToken' in r) {
+        rememberGuestReport(r.reference, r.trackingToken);
+        return navigate(`/track/${r.reference}?key=${encodeURIComponent(r.trackingToken)}&created=1`, { replace: true });
+      }
+      navigate('report' in r ? `/app/reports/${r.report.id}?created=1` : '/app/reports?queued=1', { replace: true });
+    },
   });
 
   function next() {
@@ -109,6 +123,14 @@ export function NewReportPage() {
   return (
     <>
       <PageHeader title="بلاغ جديد" subtitle="صوّر المشكلة، صِفها، وحدّد مكانها. يستغرق ذلك دقيقة واحدة." />
+      {guest && (
+        <div className="mb-4">
+          <Alert tone="info">
+            تبلّغ دون حساب: بعد الإرسال تحصل على رابط خاص تتابع منه حالة بلاغك. لمتابعة كل بلاغاتك والتحدث مع الجهة المختصة{' '}
+            <Link to="/login" className="font-semibold underline">سجّل الدخول</Link> أو <Link to="/register" className="font-semibold underline">أنشئ حساباً</Link>.
+          </Alert>
+        </div>
+      )}
       <Stepper current={step} />
 
       <Card className="mt-6">
@@ -127,7 +149,7 @@ export function NewReportPage() {
             />
           </>
         )}
-        {step === 2 && <LocationStep location={location} setLocation={setLocation} />}
+        {step === 2 && <LocationStep location={location} setLocation={setLocation} guest={guest} />}
         {step === 3 && (
           <ReviewStep photos={photos} description={description} observedAt={observedAt} location={location!}
             aiOrigin={!usedDraft ? null : description.trim() === usedDraft.trim() ? 'كما اقترحه الذكاء الاصطناعي' : 'مقترح آلياً وعدّلته'}

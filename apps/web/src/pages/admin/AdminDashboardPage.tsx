@@ -10,7 +10,7 @@ import { auditLabel, type AdminStats } from '../../lib/admin';
 import { timeAgo } from '../../lib/reports';
 import { errorText, numberFormat } from '../../i18n';
 
-const STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'CLOSED', 'REJECTED', 'DUPLICATE'];
+const STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'];
 
 /** SPEC page 33: the whole platform at a glance, and what needs an admin's attention. */
 export function AdminDashboardPage() {

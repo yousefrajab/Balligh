@@ -46,7 +46,7 @@ export function PublicLayout() {
             ) : (
               <>
                 <Link to="/login" className={cx(buttonClass('ghost', 'sm'), 'hidden sm:inline-flex')}>{t('nav.login')}</Link>
-                <Link to="/app/reports/new" className={buttonClass('primary', 'sm')}>{t('nav.report')}</Link>
+                <Link to="/report" className={buttonClass('primary', 'sm')}>{t('nav.report')}</Link>
               </>
             )}
             <button type="button" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden"

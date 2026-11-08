@@ -18,8 +18,9 @@ export function reviewScope(user: SessionUser): Prisma.ReportWhereInput {
 export const TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
   NEW: ['UNDER_REVIEW', 'VERIFIED', 'REJECTED'],
   UNDER_REVIEW: ['VERIFIED', 'REJECTED', 'NEW'],
-  VERIFIED: ['CLOSED', 'UNDER_REVIEW'],
-  CLOSED: ['VERIFIED'],
+  VERIFIED: ['IN_PROGRESS', 'CLOSED', 'UNDER_REVIEW'],
+  IN_PROGRESS: ['CLOSED', 'VERIFIED'],
+  CLOSED: ['IN_PROGRESS', 'VERIFIED'],
   REJECTED: ['UNDER_REVIEW'],
   DUPLICATE: ['UNDER_REVIEW'],
 };
@@ -32,5 +33,5 @@ export function canTransition(from: ReportStatus, to: ReportStatus) {
 
 /** Verified and closed reports are published, unless a person was seen in the photos (then they stay private). */
 export function shouldPublish(status: ReportStatus) {
-  return status === 'VERIFIED' || status === 'CLOSED';
+  return status === 'VERIFIED' || status === 'IN_PROGRESS' || status === 'CLOSED';
 }

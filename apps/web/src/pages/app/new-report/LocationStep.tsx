@@ -10,12 +10,13 @@ import type { NearbyReport } from '../../../lib/reports';
 import { errorText, numberFormat } from '../../../i18n';
 
 // ───────── Step 3: location + nearby reports ─────────
-export function LocationStep({ location, setLocation }: { location: PickedLocation | null; setLocation: (v: PickedLocation) => void }) {
+export function LocationStep({ location, setLocation, guest }: { location: PickedLocation | null; setLocation: (v: PickedLocation) => void; guest?: boolean }) {
   const navigate = useNavigate();
   const nearby = useQuery({
     queryKey: ['reports', 'nearby', location?.latitude.toFixed(4), location?.longitude.toFixed(4)],
     queryFn: () => get<{ reports: NearbyReport[] }>(`/reports/nearby?lat=${location!.latitude}&lng=${location!.longitude}`),
-    enabled: !!location,
+    // Confirming a nearby report needs an account; visitors just send theirs (duplicates are caught in review).
+    enabled: !!location && !guest,
   });
   const confirm = useMutation({
     mutationFn: (id: number) => post(`/reports/${id}/confirm`),

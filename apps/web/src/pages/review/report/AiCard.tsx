@@ -1,7 +1,7 @@
 /** What Gemini suggested, with its confidence and warnings. */
 import { useQuery } from '@tanstack/react-query';
 import {
-  AlertTriangle, ScanSearch } from 'lucide-react';
+  AlertTriangle, CheckCircle2, ScanSearch, UserCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { CategoryChip } from '../../../components/report';
 import { Alert, Card } from '../../../components/ui';
@@ -9,6 +9,16 @@ import { get } from '../../../lib/api';
 import type { Category } from '../../../lib/reports';
 import type { ReviewDetails } from '../../../lib/review';
 import { numberFormat, t } from '../../../i18n';
+
+const REVIEW_REASON: Record<string, string> = {
+  lowConfidence: 'ثقة النموذج أقل من الحد المحدد',
+  notAProblem: 'لم يرَ النموذج مشكلة واضحة',
+  imageTextMismatch: 'الصورة لا تطابق الوصف',
+  containsPeople: 'في الصورة أشخاص',
+  highSeverity: 'خطورة عالية مقترحة',
+  differsFromReporter: 'يخالف الفئة التي اختارها المُبلّغ',
+  failed: 'فشل التحليل',
+};
 
 export function AiCard({ d }: { d: ReviewDetails }) {
   const a = d.analyses[0];
@@ -21,6 +31,16 @@ export function AiCard({ d }: { d: ReviewDetails }) {
       {a?.status === 'FAILED' && <Alert tone="error">فشل التحليل الآلي: {a.error ?? 'خطأ غير معروف'}. صنّف البلاغ يدوياً.</Alert>}
       {a?.status === 'DONE' && (
         <dl className="space-y-3 text-sm">
+          {a.needsHumanReview ? (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="flex items-center gap-1.5 font-semibold"><UserCheck className="size-4" /> يحتاج مراجعة بشرية</p>
+              {!!a.reviewReasons?.length && <p className="mt-1 text-xs">{a.reviewReasons.map((r) => REVIEW_REASON[r] ?? r).join(' · ')}</p>}
+            </div>
+          ) : (
+            <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <CheckCircle2 className="size-4" /> اقتراح واضح بثقة كافية. يبقى اقتراحاً: القرار للمراجع.
+            </p>
+          )}
           <Row label="الفئة المقترحة">{a.categoryCode === 'NOT_A_PROBLEM' ? <span className="text-amber-700">لا تظهر مشكلة واضحة</span> : suggested ? <CategoryChip category={suggested} /> : a.categoryCode}</Row>
           {a.confidence !== null && <Row label="الثقة">{numberFormat.format(Math.round(a.confidence * 100))}%</Row>}
           {a.severity && <Row label="الخطورة المقترحة">{t(`severity.${a.severity}`)}</Row>}

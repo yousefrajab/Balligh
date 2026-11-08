@@ -28,7 +28,7 @@ const GROUP: Record<NotificationType, NotificationGroup> = {
 };
 
 const STATUS_AR: Record<string, string> = {
-  NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر',
+  NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر',
 };
 
 /** The email version of a notification (Arabic; the in-app one is rendered by the web app). */

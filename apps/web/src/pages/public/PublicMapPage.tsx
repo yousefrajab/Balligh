@@ -55,7 +55,7 @@ export function PublicMapPage() {
         <Select label="الفئة" value={category} onChange={setCategory}
           options={[{ value: '', label: 'كل الفئات' }, ...(categories.data?.categories ?? []).map((c) => ({ value: c.code, label: c.nameAr }))]} />
         <Select label="الحالة" value={status} onChange={setStatus}
-          options={[{ value: '', label: 'موثّق ومغلق' }, { value: 'VERIFIED', label: 'موثّق' }, { value: 'CLOSED', label: 'مغلق' }]} />
+          options={[{ value: '', label: 'كل المنشور' }, { value: 'VERIFIED', label: 'موثّق' }, { value: 'IN_PROGRESS', label: 'قيد المعالجة' }, { value: 'CLOSED', label: 'مغلق' }]} />
         <Select label="الفترة" value={days} onChange={setDays} options={RANGES.map((r) => ({ value: r.key, label: r.label }))} />
       </div>
 

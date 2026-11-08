@@ -12,16 +12,18 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
   const { report } = d;
   const [category, setCategory] = useState(report.category?.code ?? '');
   const [severity, setSeverity] = useState<Severity | ''>(report.severity ?? '');
+  const [summary, setSummary] = useState(report.summary ?? '');
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });
-  const dirty = category !== (report.category?.code ?? '') || severity !== (report.severity ?? '');
+  const summaryChanged = summary.trim() !== (report.summary ?? '').trim() && summary.trim().length >= 3;
+  const dirty = category !== (report.category?.code ?? '') || severity !== (report.severity ?? '') || summaryChanged;
   const m = useMutation({
-    mutationFn: () => patch(`/review/reports/${report.id}`, { ...(category ? { categoryCode: category } : {}), ...(severity ? { severity } : {}) }),
+    mutationFn: () => patch(`/review/reports/${report.id}`, { ...(category ? { categoryCode: category } : {}), ...(severity ? { severity } : {}), ...(summaryChanged ? { summary: summary.trim() } : {}) }),
     onSuccess: onChanged,
   });
 
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-semibold">التصنيف والخطورة</h2>
+      <h2 className="mb-4 text-lg font-semibold">التصنيف والخطورة والملخص</h2>
       <div className="space-y-3">
         <label className="block">
           <span className="mb-1 block text-sm text-muted">الفئة</span>
@@ -41,6 +43,12 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
             ))}
           </div>
         </div>
+        <label className="block">
+          <span className="mb-1 block text-sm text-muted">الملخص (المعلومات المستخرجة)</span>
+          <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} maxLength={1000}
+            className="w-full rounded-xl border border-line bg-surface p-3 text-sm leading-6" placeholder="ملخص قصير لما في البلاغ" />
+          <span className="text-xs text-muted">اقترحه الذكاء الاصطناعي؛ صحّحه إن لزم.</span>
+        </label>
         {m.isError && <Alert tone="error">{errorText(m.error)}</Alert>}
         {m.isSuccess && !dirty && <p className="text-sm text-emerald-700 dark:text-emerald-300">حُفظ التعديل وأُعيد حساب الأولوية.</p>}
         <Button size="sm" disabled={!dirty} loading={m.isPending} onClick={() => m.mutate()}>{t('common.save')}</Button>

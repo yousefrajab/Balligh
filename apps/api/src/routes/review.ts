@@ -16,7 +16,7 @@ export const reviewRouter = Router();
 reviewRouter.use(requireReviewer);
 
 const idParam = z.coerce.number().int().positive();
-const STATUS_LABEL: Record<string, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
+const STATUS_LABEL: Record<string, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
 
 async function loadInScope(id: number, user: SessionUser) {
   const report = await prisma.report.findFirst({ where: { AND: [{ id }, reviewScope(user)] }, include: reportInclude });
@@ -183,6 +183,8 @@ reviewRouter.patch('/reports/:id', async (req, res) => {
   const input = z.object({
     categoryCode: z.string().max(40).optional(),
     severity: z.enum(SEVERITIES).optional(),
+    // The extracted information (AI summary) can be corrected too (FR-09).
+    summary: z.string().trim().min(3).max(1000).optional(),
     priority: z.object({ score: z.number().int().min(0).max(100), reason: z.string().trim().min(3).max(300) }).nullable().optional(),
   }).parse(req.body);
   const report = await loadInScope(id, req.user!);
@@ -194,6 +196,7 @@ reviewRouter.patch('/reports/:id', async (req, res) => {
     data.category = { connect: { id: category.id } };
   }
   if (input.severity) data.severity = input.severity;
+  if (input.summary !== undefined) data.summary = input.summary;
   if (input.priority === null) data.priorityOverride = false;
   if (input.priority) {
     data.priorityOverride = true;
@@ -205,8 +208,8 @@ reviewRouter.patch('/reports/:id', async (req, res) => {
 
   const after = await prisma.report.findUniqueOrThrow({ where: { id }, include: reportInclude });
   await audit(req, 'report.edit', 'Report', id,
-    { category: report.category?.code, severity: report.severity, priority: report.priorityScore },
-    { category: after.category?.code, severity: after.severity, priority: after.priorityScore, reason: input.priority?.reason });
+    { category: report.category?.code, severity: report.severity, priority: report.priorityScore, summary: report.summary },
+    { category: after.category?.code, severity: after.severity, priority: after.priorityScore, summary: after.summary, reason: input.priority?.reason });
   if (data.category) await notify(report.authorId, 'report.categoryChanged', { reportId: id, reference: report.reference, category: after.category?.nameAr });
   res.json({ report: ownerView(after) });
 });
@@ -284,7 +287,7 @@ reviewRouter.post('/duplicates/:id/decide', async (req, res) => {
     prisma.report.findUniqueOrThrow({ where: { id: originalId } }),
     prisma.report.findUniqueOrThrow({ where: { id: duplicateId } }),
   ]);
-  if (!['NEW', 'UNDER_REVIEW', 'VERIFIED'].includes(original.status)) throw HttpError.conflict('duplicates.originalClosed');
+  if (!['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'].includes(original.status)) throw HttpError.conflict('duplicates.originalClosed');
   if (duplicate.status === 'DUPLICATE') throw HttpError.conflict('duplicates.alreadyDuplicate');
 
   await prisma.$transaction([

@@ -10,7 +10,7 @@ export type ChatContext = {
 };
 
 export const STATUS_AR: Record<string, string> = {
-  NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر',
+  NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر',
 };
 
 export function chatTranscript(ctx: ChatContext) {
@@ -52,6 +52,7 @@ export function mockReply(ctx: ChatContext) {
     NEW: 'وصلنا بلاغك وسنبدأ مراجعته قريباً.',
     UNDER_REVIEW: 'بلاغك قيد المراجعة الآن لدى الفريق.',
     VERIFIED: 'تحققنا من البلاغ وأُحيل للمتابعة الميدانية.',
+    IN_PROGRESS: 'بدأ الفريق العمل على معالجة المشكلة، وسنبلغك عند الانتهاء.',
     CLOSED: 'سُجّلت المشكلة كمعالجة. إن كانت ما زالت قائمة فأخبرنا لنعيد فتح البلاغ.',
     REJECTED: 'لم نتمكن من اعتماد البلاغ بصيغته الحالية، ويمكنك إرسال صورة أوضح للمشكلة.',
     DUPLICATE: 'هذا البلاغ مرتبط ببلاغ سابق عن المشكلة نفسها، وتأكيدك يرفع أولويتها.',

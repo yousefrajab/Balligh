@@ -60,7 +60,7 @@ export function HomePage() {
   const around = useMemo(() => {
     if (!me) return null;
     const open = list
-      .filter((r) => r.status === 'VERIFIED')
+      .filter((r) => r.status === 'VERIFIED' || r.status === 'IN_PROGRESS')
       .map((r) => ({ r, d: distanceMeters(me.latitude, me.longitude, r.latitude, r.longitude) }))
       .sort((a, b) => a.d - b.d);
     return { nearest: open.slice(0, 3), within500: open.filter((x) => x.d <= 500).length };
@@ -68,7 +68,7 @@ export function HomePage() {
 
   const reportHere = () => {
     const qs = me ? `?lat=${me.latitude.toFixed(7)}&lng=${me.longitude.toFixed(7)}${me.accuracy ? `&acc=${Math.round(me.accuracy)}` : ''}` : '';
-    navigate(`/app/reports/new${qs}`);
+    navigate(`/report${qs}`); // visitors report directly; signed-in users are sent to their account wizard
   };
   const quality = me?.accuracy !== undefined ? accuracyQuality(me.accuracy) : null;
 

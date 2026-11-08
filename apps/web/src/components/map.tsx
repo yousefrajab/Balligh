@@ -114,6 +114,16 @@ export function usePreciseLocation(onFix: (v: PickedLocation) => void) {
     setBest(null);
     setReadings(0);
     setState('locating');
+    const onPosition = (pos: GeolocationPosition) => {
+      if (watch.current === null) return; // stopped meanwhile
+      setReadings((n) => n + 1);
+      const acc = pos.coords.accuracy;
+      if (bestRef.current !== null && acc >= bestRef.current) return;
+      bestRef.current = acc;
+      setBest(acc);
+      onFix({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: acc, source: 'gps' });
+      if (acc <= TARGET_METERS) stop();
+    };
     watch.current = navigator.geolocation.watchPosition(
       (pos) => {
         setReadings((n) => n + 1);
@@ -133,6 +143,9 @@ export function usePreciseLocation(onFix: (v: PickedLocation) => void) {
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: TIMEOUT_MS },
     );
+    // A one-off request too: some browsers deliver the first watch reading late (or only on movement),
+    // especially right after another page stopped its own watch.
+    navigator.geolocation.getCurrentPosition(onPosition, () => undefined, { enableHighAccuracy: true, maximumAge: 0, timeout: TIMEOUT_MS });
     timer.current = window.setTimeout(() => stop(bestRef.current === null ? 'error' : 'done'), TIMEOUT_MS);
   }
 

@@ -55,7 +55,7 @@ export function PublicReportPage() {
               <p className="flex gap-2 text-sm text-muted"><Info className="size-4 shrink-0" /> الموقع تقريبي (نحو 100 متر) لحماية خصوصية السكان. هوية المُبلّغ لا تُنشر.</p>
               <div className="rounded-card bg-brand-50 p-5 dark:bg-brand-900/30">
                 <p className="font-semibold">ترى مشكلة أخرى في منطقتك؟</p>
-                <Link to="/app/reports/new" className={`${buttonClass('primary', 'sm')} mt-3`}>بلّغ عنها</Link>
+                <Link to="/report" className={`${buttonClass('primary', 'sm')} mt-3`}>بلّغ عنها</Link>
               </div>
             </div>
           </div>

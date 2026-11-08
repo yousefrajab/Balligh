@@ -29,7 +29,7 @@ export type Bucket = 'day' | 'week' | 'month';
 
 const DAY = 86_400_000;
 const OPEN: ReportStatus[] = ['NEW', 'UNDER_REVIEW'];
-const PUBLISHED: ReportStatus[] = ['VERIFIED', 'CLOSED'];
+const PUBLISHED: ReportStatus[] = ['VERIFIED', 'IN_PROGRESS', 'CLOSED'];
 
 /** Defaults to the last 90 days (whole days). */
 export function parseRange(from?: Date, to?: Date): Range {
@@ -150,7 +150,7 @@ export async function analytics(scope: Prisma.ReportWhereInput, range: Range, op
       medianHoursToClose: percentile(hoursToClose, 0.5),
     },
     series,
-    byStatus: Object.fromEntries((['NEW', 'UNDER_REVIEW', 'VERIFIED', 'CLOSED', 'REJECTED', 'DUPLICATE'] as ReportStatus[]).map((s) => [s, count([s])])),
+    byStatus: Object.fromEntries((['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'] as ReportStatus[]).map((s) => [s, count([s])])),
     bySeverity: Object.fromEntries((['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const).map((s) => [s, reports.filter((r) => r.severity === s).length])),
     byCategory: [...byCategory.values()].sort((a, b) => b.count - a.count),
     byArea: [...byArea.values()]
@@ -225,7 +225,7 @@ async function reviewerActivity(scope: Prisma.ReportWhereInput, range: Range) {
 
 // ───────────────────────── CSV export ─────────────────────────
 
-const STATUS_AR: Record<ReportStatus, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
+const STATUS_AR: Record<ReportStatus, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
 const SEVERITY_AR = { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', CRITICAL: 'حرجة' } as const;
 const AREA_AR = { NEIGHBORHOOD: 'حي', CAMP: 'مخيم', DISPLACEMENT_SITE: 'موقع نزوح' } as const;
 const PRIORITY_AR = { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', URGENT: 'عاجلة' } as const;

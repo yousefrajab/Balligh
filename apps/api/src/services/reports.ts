@@ -4,7 +4,7 @@ import type { CreateReportInput } from '@balligh/shared';
 import { config } from '../config.ts';
 import { prisma } from '../db.ts';
 import type { Prisma, ReportStatus } from '../generated/prisma/client.ts';
-import type { SessionUser } from '../lib/auth.ts';
+import { createOneTimeToken, type SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { analyze, NOT_A_PROBLEM } from './ai.ts';
 import { detectDuplicates } from './duplicates.ts';
@@ -15,7 +15,7 @@ import { computePriority } from './priority.ts';
 import { getSettings } from './settings.ts';
 
 /** Statuses that still need attention (used for "nearby open reports" and duplicates). */
-export const OPEN_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED'];
+export const OPEN_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'];
 
 export const reportInclude = {
   category: { select: { id: true, code: true, nameAr: true, nameEn: true, color: true, icon: true } },
@@ -25,14 +25,21 @@ export const reportInclude = {
 
 // ───────────────────────── Create ─────────────────────────
 
-export async function createReport(user: SessionUser, input: CreateReportInput, files: Buffer[]) {
+/**
+ * Creates a report from an account (`user`) or from a visitor without one (`user` null). A visitor's
+ * report gets a private tracking token (returned once, stored hashed) instead of an author.
+ */
+export async function createReport(user: SessionUser | null, input: CreateReportInput, files: Buffer[]) {
   if (files.length === 0) throw HttpError.badRequest('reports.imageRequired');
   const settings = await getSettings();
 
-  const recent = await prisma.report.count({
-    where: { authorId: user.id, createdAt: { gte: new Date(Date.now() - 3600_000) } },
-  });
-  if (recent >= settings['reports.maxPerHour']) throw HttpError.tooMany('reports.tooManyReports');
+  if (user) {
+    const recent = await prisma.report.count({
+      where: { authorId: user.id, createdAt: { gte: new Date(Date.now() - 3600_000) } },
+    });
+    if (recent >= settings['reports.maxPerHour']) throw HttpError.tooMany('reports.tooManyReports');
+  }
+  const tracking = user ? null : createOneTimeToken();
 
   let chosenCategoryId: number | null = null;
   if (input.categoryCode) {
@@ -51,7 +58,8 @@ export async function createReport(user: SessionUser, input: CreateReportInput, 
     const created = await tx.report.create({
       data: {
         reference: `TMP-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-        authorId: user.id,
+        authorId: user?.id ?? null,
+        trackingTokenHash: tracking?.tokenHash ?? null,
         description: input.description,
         descriptionOrigin: input.descriptionOrigin ?? 'USER',
         categoryId: chosenCategoryId,
@@ -63,7 +71,7 @@ export async function createReport(user: SessionUser, input: CreateReportInput, 
         areaId: area?.id ?? null,
         observedAt: input.observedAt ?? new Date(),
         images: { create: images.map((img, i) => ({ path: img.path, thumbPath: img.thumbPath, width: img.width, height: img.height, sizeBytes: img.sizeBytes, phash: img.phash, sortOrder: i })) },
-        history: { create: { toStatus: 'NEW', userId: user.id } },
+        history: { create: { toStatus: 'NEW', userId: user?.id ?? null } },
       },
     });
     return tx.report.update({
@@ -78,7 +86,7 @@ export async function createReport(user: SessionUser, input: CreateReportInput, 
   const job = runAnalysis(report.id, images.map((i) => i.jpeg)).catch((err) => console.error('analysis failed', report.id, err));
   if (config.AI_MODE === 'mock' || !config.GEMINI_API_KEY) await job;
 
-  return report;
+  return Object.assign(report, { trackingToken: tracking?.token ?? null });
 }
 
 /**
@@ -114,7 +122,7 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
 
   if (!result.ok) {
     await prisma.$transaction([
-      prisma.aiAnalysis.create({ data: { reportId, method, model: result.model, status: 'FAILED', error: result.error, latencyMs: result.latencyMs, rawResponse: toJson(result.raw) } }),
+      prisma.aiAnalysis.create({ data: { reportId, method, model: result.model, status: 'FAILED', error: result.error, latencyMs: result.latencyMs, rawResponse: toJson(result.raw), needsHumanReview: true, reviewReasons: ['failed'] } }),
       prisma.report.update({ where: { id: reportId }, data: { aiStatus: 'FAILED' } }),
     ]);
     await detectDuplicatesSafely(reportId);
@@ -124,6 +132,7 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
   const a = result.analysis;
   const suggested = a.category !== NOT_A_PROBLEM ? await prisma.category.findUnique({ where: { code: a.category } }) : null;
   const confident = a.confidence >= settings['ai.minConfidence'];
+  const reasons = humanReviewReasons(a, confident, report.categoryId, suggested?.id ?? null);
 
   await prisma.$transaction([
     prisma.aiAnalysis.create({
@@ -132,6 +141,7 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
         severity: a.severity, summary: a.summary_ar, hazards: a.hazards, keywords: a.keywords,
         imageTextConsistent: a.image_text_consistent, containsPeople: a.contains_people_or_faces,
         rawResponse: toJson(result.raw), latencyMs: result.latencyMs,
+        needsHumanReview: reasons.length > 0, reviewReasons: reasons,
       },
     }),
     prisma.report.update({
@@ -151,6 +161,24 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
     reportId, reference: report.reference, category: suggested?.nameAr ?? null,
   });
   return a;
+}
+
+/**
+ * Why a person should check this AI suggestion (research doc 4.6.2, NFR-10). The analysis is always
+ * advisory; these are the cases where relying on it without a look would be risky.
+ */
+export function humanReviewReasons(
+  a: { category: string; image_text_consistent: boolean | null | undefined; contains_people_or_faces: boolean | null | undefined; severity: string },
+  confident: boolean, reporterCategoryId: number | null, suggestedCategoryId: number | null,
+): string[] {
+  const reasons: string[] = [];
+  if (!confident) reasons.push('lowConfidence');
+  if (a.category === NOT_A_PROBLEM) reasons.push('notAProblem');
+  if (a.image_text_consistent === false) reasons.push('imageTextMismatch');
+  if (a.contains_people_or_faces) reasons.push('containsPeople');
+  if (a.severity === 'HIGH' || a.severity === 'CRITICAL') reasons.push('highSeverity');
+  if (reporterCategoryId !== null && suggestedCategoryId !== null && reporterCategoryId !== suggestedCategoryId) reasons.push('differsFromReporter');
+  return reasons;
 }
 
 /** Duplicate detection must never break report submission. */

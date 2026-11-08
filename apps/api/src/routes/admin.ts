@@ -238,6 +238,7 @@ const settingsSchema = z.object({
   'priority.recencyDays': z.number().int().min(1).max(365),
   'privacy.publicRoundingMeters': z.number().int().min(50).max(1000),
   'reports.maxPerHour': z.number().int().min(1).max(100),
+  'reports.allowGuests': z.boolean(),
   'ai.minConfidence': z.number().min(0).max(1),
   'experiments.requestsPerMinute': z.number().int().min(1).max(1000),
 }) satisfies z.ZodType<typeof DEFAULT_SETTINGS>;

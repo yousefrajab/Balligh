@@ -1,12 +1,12 @@
-import { createReportSchema, LIMITS, REPORT_STATUSES } from '@balligh/shared';
+import { createReportSchema, REPORT_STATUSES } from '@balligh/shared';
 import { Router } from 'express';
-import multer from 'multer';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
 import { requireAuth, type SessionUser } from '../lib/auth.ts';
 import { audit } from '../lib/audit.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
+import { uploadImages } from '../lib/upload.ts';
 import { draftFromPhotos, NOT_A_PROBLEM } from '../services/ai.ts';
 import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
@@ -18,42 +18,20 @@ import {
 export const reportsRouter = Router();
 reportsRouter.use(requireAuth);
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: LIMITS.maxImageBytes, files: LIMITS.maxImages },
-  fileFilter: (_req, file, cb) => cb(null, file.mimetype.startsWith('image/')),
-});
-
-/** Multer errors (too big, too many) become readable API errors. */
-const uploadImages = (req: Parameters<ReturnType<typeof upload.array>>[0], res: Parameters<ReturnType<typeof upload.array>>[1], next: (e?: unknown) => void) =>
-  upload.array('images', LIMITS.maxImages)(req, res, (err: unknown) => {
-    if (err instanceof multer.MulterError) {
-      return next(HttpError.badRequest(err.code === 'LIMIT_FILE_SIZE' ? 'reports.imageTooLarge' : 'reports.tooManyImages'));
-    }
-    next(err);
-  });
-
-const draftLimiter = rateLimit({ windowMs: 60_000, max: 8, key: (req) => `draft:${req.user?.id}` });
-
 /**
  * Image-first reporting: before submitting, the AI looks at the photos and drafts the description,
  * category and severity, and asks what the photo cannot show. Nothing is stored here; the reporter
  * reviews the draft and sends the report as usual. Failures return { ok: false } so the form still works.
  */
-reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
-  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+export async function draftForPhotos(files: Express.Multer.File[]) {
   if (!files.length) throw HttpError.badRequest('reports.imageRequired');
   const images = await Promise.all(files.slice(0, 3).map(async (f) => ({ data: await imageForAnalysis(f.buffer), mimeType: 'image/jpeg' })));
   const categories = await prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
   const result = await draftFromPhotos({ images, categories });
-  await audit(req, 'report.aiDraft', 'User', req.user!.id, null, { ok: result.ok, model: result.model, ms: result.latencyMs, images: images.length });
-  if (!result.ok) {
-    res.json({ ok: false });
-    return;
-  }
+  if (!result.ok) return { ok: false as const };
   const d = result.draft;
-  res.json({
-    ok: true,
+  return {
+    ok: true as const,
     model: result.model,
     latencyMs: result.latencyMs,
     notAProblem: d.category === NOT_A_PROBLEM,
@@ -64,7 +42,33 @@ reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
     hazards: d.hazards,
     containsPeople: d.contains_people_or_faces,
     questions: d.follow_up_questions,
+  };
+}
+
+/** The create-report form fields, as sent in a multipart request. */
+export function parseReportForm(body: Record<string, string>) {
+  return createReportSchema.parse({
+    ...body,
+    latitude: Number(body.latitude),
+    longitude: Number(body.longitude),
+    accuracy: body.accuracy ? Number(body.accuracy) : undefined,
+    categoryCode: body.categoryCode || undefined,
+    observedAt: body.observedAt || undefined,
   });
+}
+
+const draftLimiter = rateLimit({ windowMs: 60_000, max: 8, key: (req) => `draft:${req.user?.id}` });
+
+/**
+ * Image-first reporting: before submitting, the AI looks at the photos and drafts the description,
+ * category and severity, and asks what the photo cannot show. Nothing is stored here; the reporter
+ * reviews the draft and sends the report as usual. Failures return { ok: false } so the form still works.
+ */
+reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  const body = await draftForPhotos(files);
+  await audit(req, 'report.aiDraft', 'User', req.user!.id, null, { ok: body.ok, images: files.length });
+  res.json(body);
 });
 
 /**
@@ -89,14 +93,7 @@ const idParam = z.coerce.number().int().positive();
 // Create (multipart: images[] + fields)
 reportsRouter.post('/', uploadImages, async (req, res) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-  const input = createReportSchema.parse({
-    ...req.body,
-    latitude: Number(req.body.latitude),
-    longitude: Number(req.body.longitude),
-    accuracy: req.body.accuracy ? Number(req.body.accuracy) : undefined,
-    categoryCode: req.body.categoryCode || undefined,
-    observedAt: req.body.observedAt || undefined,
-  });
+  const input = parseReportForm(req.body);
   const created = await createReport(req.user!, input, files.map((f) => f.buffer));
   const full = await prisma.report.findUniqueOrThrow({ where: { id: created.id }, include: reportInclude });
   res.status(201).json({ report: ownerView(full) });
@@ -195,7 +192,7 @@ reportsRouter.patch('/:id/category', async (req, res) => {
 reportsRouter.post('/:id/confirm', async (req, res) => {
   const id = idParam.parse(req.params.id);
   const report = await prisma.report.findUnique({ where: { id } });
-  if (!report || !['NEW', 'UNDER_REVIEW', 'VERIFIED'].includes(report.status)) throw HttpError.notFound('reports.notFound');
+  if (!report || !['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'].includes(report.status)) throw HttpError.notFound('reports.notFound');
   if (report.authorId === req.user!.id) throw HttpError.badRequest('reports.cannotConfirmOwn');
   const exists = await prisma.reportConfirmation.findUnique({ where: { reportId_userId: { reportId: id, userId: req.user!.id } } });
   if (!exists) {

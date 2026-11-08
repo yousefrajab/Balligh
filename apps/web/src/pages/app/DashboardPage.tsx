@@ -19,7 +19,7 @@ export function DashboardPage() {
   const mine = useQuery({ queryKey: ['reports', 'mine', 'dashboard'], queryFn: () => get<Mine>('/reports/mine?pageSize=3') });
   const c = mine.data?.countsByStatus ?? {};
   const open = (c.NEW ?? 0) + (c.UNDER_REVIEW ?? 0);
-  const done = (c.VERIFIED ?? 0) + (c.CLOSED ?? 0);
+  const done = (c.VERIFIED ?? 0) + (c.IN_PROGRESS ?? 0) + (c.CLOSED ?? 0);
 
   const subtitle = session.isAdmin ? t('dashboard.adminSubtitle') : session.isReviewer ? t('dashboard.reviewerSubtitle') : t('dashboard.citizenSubtitle');
 
@@ -33,7 +33,7 @@ export function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat Icon={FileText} label="كل بلاغاتي" value={mine.data?.total} to="/app/reports" />
         <Stat Icon={Hourglass} label="قيد المتابعة" value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
-        <Stat Icon={CheckCircle2} label="موثّقة أو مغلقة" value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
+        <Stat Icon={CheckCircle2} label="موثّقة أو قيد المعالجة أو مغلقة" value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
       </div>
 
       <div className="mt-8 flex items-center justify-between">

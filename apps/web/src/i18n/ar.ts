@@ -42,14 +42,14 @@ export const ar = {
     adminCannotDelete: 'لا يمكن حذف حساب مدير النظام. انقل الصلاحية إلى مدير آخر أولاً.',
     lastOrgAdmin: 'أنت المدير الوحيد لمنظمة. عيّن مديراً آخر لها قبل حذف حسابك.',
   },
-  status: { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' },
+  status: { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' },
   severity: { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', CRITICAL: 'حرجة' },
   priority: { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', URGENT: 'عاجلة' },
   reports: {
     // API error codes
     imageRequired: 'أضف صورة واحدة على الأقل للمشكلة.', invalidImage: 'الملف ليس صورة صالحة (JPG أو PNG أو WEBP أو HEIC).',
     imageTooLarge: 'حجم الصورة أكبر من 8 ميغابايت.', tooManyImages: 'يمكنك إضافة 4 صور كحد أقصى.',
-    tooManyReports: 'أرسلت بلاغات كثيرة خلال ساعة. حاول لاحقاً.', unknownCategory: 'الفئة غير موجودة.',
+    tooManyReports: 'أرسلت بلاغات كثيرة خلال ساعة. حاول لاحقاً.', guestsDisabled: 'الإبلاغ دون حساب متوقف حالياً. سجّل الدخول أو أنشئ حساباً لإرسال البلاغ.', unknownCategory: 'الفئة غير موجودة.',
     notFound: 'البلاغ غير موجود أو ليست لديك صلاحية لعرضه.', alreadyReviewed: 'لا يمكن التعديل بعد بدء مراجعة البلاغ.',
     cannotConfirmOwn: 'لا يمكنك تأكيد بلاغك بنفسك.', analysisRunning: 'التحليل جارٍ بالفعل.',
   },
@@ -59,11 +59,12 @@ export const ar = {
     reasonRequired: 'اكتب سبباً لهذا الإجراء، فهو يظهر لصاحب البلاغ.',
     // Actions by target status
     action: {
-      UNDER_REVIEW: 'بدء المراجعة', VERIFIED: 'توثيق ونشر', REJECTED: 'رفض', CLOSED: 'إغلاق (تمت المعالجة)', NEW: 'إعادة إلى جديد',
+      UNDER_REVIEW: 'بدء المراجعة', VERIFIED: 'توثيق ونشر', IN_PROGRESS: 'بدء المعالجة', REJECTED: 'رفض', CLOSED: 'إغلاق (تمت المعالجة)', NEW: 'إعادة إلى جديد',
     },
     actionHint: {
       UNDER_REVIEW: 'يعرف صاحب البلاغ أن بلاغه قيد المراجعة.',
       VERIFIED: 'يُنشر البلاغ على الخريطة العامة بموقع تقريبي ودون اسم صاحبه.',
+      IN_PROGRESS: 'بدأت الجهة العمل على حل المشكلة. يبقى البلاغ منشوراً، ويرى صاحبه أن المعالجة جارية.',
       REJECTED: 'يُخفى البلاغ عن العامة، ويصل السبب إلى صاحبه.',
       CLOSED: 'تمت معالجة المشكلة. يبقى البلاغ ظاهراً كمشكلة محلولة.',
       NEW: 'يعود البلاغ إلى قائمة الانتظار.',

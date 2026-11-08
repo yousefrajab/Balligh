@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS = {
   'priority.recencyDays': 30,
   'privacy.publicRoundingMeters': 100,
   'reports.maxPerHour': 10,
+  /** Visitors may report without an account (research doc FR-03); limited per network address. */
+  'reports.allowGuests': true,
   /** Below this confidence the AI category is not pre-filled for the reviewer. */
   'ai.minConfidence': 0.5,
   /** Requests per minute the research runner may send (Gemini free tier: 5). Raise it on a paid key. */

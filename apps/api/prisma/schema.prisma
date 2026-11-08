@@ -43,6 +43,7 @@ enum ReportStatus {
   NEW
   UNDER_REVIEW
   VERIFIED
+  IN_PROGRESS
   CLOSED
   REJECTED
   DUPLICATE
@@ -272,6 +273,9 @@ model Report {
   /// Who wrote the description: the reporter, or the AI draft (accepted as-is or edited). The research
   /// experiment needs this: an AI-written description is not independent evidence next to the image.
   descriptionOrigin  DescriptionOrigin @default(USER)
+  /// Visitors report without an account (research doc 4.4.1): they follow their report through a private
+  /// link whose token is stored hashed here. Null for reports sent from an account.
+  trackingTokenHash  String?       @unique @db.VarChar(100)
   observedAt         DateTime      @default(now())
   reviewedAt         DateTime?
   closedAt           DateTime?
@@ -338,6 +342,10 @@ model AiAnalysis {
   rawResponse         Json?
   error               String?   @db.Text
   latencyMs           Int?
+  /// True when a person must check this suggestion before relying on it; `reviewReasons` says why
+  /// (lowConfidence, notAProblem, imageTextMismatch, containsPeople, highSeverity, differsFromReporter, failed).
+  needsHumanReview    Boolean   @default(true)
+  reviewReasons       Json?
   createdAt           DateTime  @default(now())
 
   report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)

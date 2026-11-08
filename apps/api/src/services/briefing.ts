@@ -13,7 +13,7 @@ import { geminiJson } from './ai/gemini.ts';
 import { analytics } from './analytics.ts';
 
 const DAY = 86_400_000;
-const AWAITING: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED'];
+const AWAITING: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'];
 /** Free Gemini keys allow ~20 requests a day: one fresh briefing per scope every 10 minutes at most. */
 export const REGENERATE_MINUTES = 10;
 
@@ -29,7 +29,7 @@ export const briefingContentSchema = z.object({
 export type BriefingContent = z.infer<typeof briefingContentSchema>;
 
 const PRIORITY_AR = { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', URGENT: 'عاجلة' } as const;
-const STATUS_AR: Record<ReportStatus, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
+const STATUS_AR: Record<ReportStatus, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
 const SEVERITY_AR = { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', CRITICAL: 'حرجة' } as const;
 
 const round = (n: number | null | undefined) => (n == null ? null : Math.round(n * 10) / 10);

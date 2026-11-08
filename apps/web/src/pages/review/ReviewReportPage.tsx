@@ -1,7 +1,7 @@
 import type { ReportStatus } from '@balligh/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRight, Ban, CheckCircle2, Eye, EyeOff, Lock, PlayCircle, RotateCcw, type LucideIcon } from 'lucide-react';
+  ArrowRight, Ban, CheckCircle2, Eye, EyeOff, Lock, PlayCircle, RotateCcw, type LucideIcon, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
@@ -22,7 +22,7 @@ import { AiCard } from './report/AiCard';
 import { AuthorCard } from './report/AuthorCard';
 
 const ACTION_ICON: Record<ReportStatus, LucideIcon> = {
-  UNDER_REVIEW: PlayCircle, VERIFIED: CheckCircle2, REJECTED: Ban, CLOSED: Lock, NEW: RotateCcw, DUPLICATE: RotateCcw,
+  UNDER_REVIEW: PlayCircle, VERIFIED: CheckCircle2, IN_PROGRESS: Wrench, REJECTED: Ban, CLOSED: Lock, NEW: RotateCcw, DUPLICATE: RotateCcw,
 };
 /**
  * SPEC page 26: everything a reviewer needs to decide on one report — photos, exact location with nearby

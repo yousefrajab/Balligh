@@ -35,6 +35,9 @@ export type PublicReport = Pick<Report, 'reference' | 'status' | 'summary' | 'ca
 export type Analysis = {
   status: 'PENDING' | 'DONE' | 'FAILED';
   model: string;
+  /** A person should check this suggestion; reviewReasons says why. */
+  needsHumanReview?: boolean;
+  reviewReasons?: string[] | null;
   categoryCode: string | null;
   confidence: number | null;
   severity: Severity | null;
@@ -57,6 +60,7 @@ export const STATUS_STYLE: Record<ReportStatus, string> = {
   NEW: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200',
   UNDER_REVIEW: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
   VERIFIED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200',
+  IN_PROGRESS: 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-200',
   CLOSED: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
   REJECTED: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200',
   DUPLICATE: 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200',

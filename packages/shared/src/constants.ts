@@ -1,6 +1,6 @@
 /** Domain constants shared by the API and the web app (see docs/SPEC.md). */
 
-export const REPORT_STATUSES = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'CLOSED', 'REJECTED', 'DUPLICATE'] as const;
+export const REPORT_STATUSES = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 export const SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;

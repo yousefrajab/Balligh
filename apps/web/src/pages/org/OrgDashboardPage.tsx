@@ -22,7 +22,7 @@ type Dashboard = OrgSummary & {
   team: { userId: number; name: string; role: string; actions30d: number }[];
 };
 
-const STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'CLOSED', 'REJECTED', 'DUPLICATE'];
+const STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'];
 
 /** SPEC page 29: the organization at a glance — workload, team activity, areas, open problems by type. */
 export function OrgDashboardPage() {

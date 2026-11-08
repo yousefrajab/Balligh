@@ -44,7 +44,7 @@ export async function addSample(experimentId: number, image: Buffer, input: { de
 export async function importFromReports(experimentId: number, opts: { perCategory: number }) {
   const already = new Set((await prisma.experimentSample.findMany({ where: { experimentId, sourceReportId: { not: null } }, select: { sourceReportId: true } })).map((s) => s.sourceReportId));
   const reports = await prisma.report.findMany({
-    where: { status: { in: ['VERIFIED', 'CLOSED'] }, categoryId: { not: null }, descriptionOrigin: 'USER', images: { some: {} } },
+    where: { status: { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] }, categoryId: { not: null }, descriptionOrigin: 'USER', images: { some: {} } },
     include: { category: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
     orderBy: { createdAt: 'desc' },
   });
@@ -63,7 +63,7 @@ export async function importFromReports(experimentId: number, opts: { perCategor
     taken.set(code, (taken.get(code) ?? 0) + 1);
     added++;
   }
-  skippedAi = await prisma.report.count({ where: { status: { in: ['VERIFIED', 'CLOSED'] }, descriptionOrigin: { not: 'USER' } } });
+  skippedAi = await prisma.report.count({ where: { status: { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] }, descriptionOrigin: { not: 'USER' } } });
   return { added, skippedAiDescriptions: skippedAi, byCategory: Object.fromEntries(taken) };
 }
 

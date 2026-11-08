@@ -17,7 +17,7 @@ import { PRIORITY_COLOR, timeAgo, type Category } from '../../lib/reports';
 import type { MapPoint, ReviewArea } from '../../lib/review';
 import { errorText, numberFormat, t } from '../../i18n';
 
-const DEFAULT_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED'];
+const DEFAULT_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'];
 const PERIODS = [
   { value: '', label: 'كل الفترات' },
   { value: '7', label: 'آخر 7 أيام' },
