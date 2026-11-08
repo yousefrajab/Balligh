@@ -1,10 +1,11 @@
 import { NOTIFICATION_GROUPS, type NotificationGroup, type NotificationPrefs } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Bell, Mail, TriangleAlert } from 'lucide-react';
+import { Bell, Mail, Smartphone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession, type SessionUser } from '../../../auth/session';
 import { Alert, Button, Card, cx, Modal, PasswordField } from '../../../components/ui';
+import { PushDeviceControl } from '../../../components/push';
 import { post, put } from '../../../lib/api';
 import { errorText, t } from '../../../i18n';
 
@@ -17,7 +18,7 @@ export function NotificationPrefsCard() {
     onSuccess: ({ user: u }) => setUser(u),
   });
   const dirty = JSON.stringify(prefs) !== JSON.stringify(user!.notificationPrefs);
-  const flip = (g: NotificationGroup, channel: 'inApp' | 'email') => {
+  const flip = (g: NotificationGroup, channel: 'inApp' | 'email' | 'push') => {
     save.reset();
     setPrefs({ ...prefs, [g]: { ...prefs[g], [channel]: !prefs[g][channel] } });
   };
@@ -32,8 +33,10 @@ export function NotificationPrefsCard() {
         <div className="flex gap-6 text-xs font-medium text-muted max-sm:hidden" aria-hidden>
           <span className="flex w-14 items-center justify-center gap-1"><Bell className="size-3.5" /> {t('profile.inApp')}</span>
           <span className="flex w-14 items-center justify-center gap-1"><Mail className="size-3.5" /> {t('profile.byEmail')}</span>
+          <span className="flex w-14 items-center justify-center gap-1"><Smartphone className="size-3.5" /> {t('profile.onDevice')}</span>
         </div>
       </div>
+      <PushDeviceControl />
       <ul className="divide-y divide-line">
         {NOTIFICATION_GROUPS.map((g) => (
           <li key={g} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
@@ -44,6 +47,7 @@ export function NotificationPrefsCard() {
             <div className="flex gap-6">
               <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.inApp')}`} short={t('profile.inApp')} on={prefs[g].inApp} onChange={() => flip(g, 'inApp')} />
               <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.byEmail')}`} short={t('profile.byEmail')} on={prefs[g].email} onChange={() => flip(g, 'email')} />
+              <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.onDevice')}`} short={t('profile.onDevice')} on={prefs[g].push} onChange={() => flip(g, 'push')} />
             </div>
           </li>
         ))}

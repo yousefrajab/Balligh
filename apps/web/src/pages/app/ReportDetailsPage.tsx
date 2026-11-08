@@ -7,6 +7,7 @@ import { BaseMap, pinIcon } from '../../components/map';
 import { ChatPanel } from '../../components/chat';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
+import { EnablePushPrompt } from '../../components/push';
 import { get, patch, post } from '../../lib/api';
 import type { Analysis, Category, HistoryEntry, Report } from '../../lib/reports';
 import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
@@ -35,6 +36,7 @@ export function ReportDetailsPage() {
         <ArrowRight className="size-4" /> بلاغاتي
       </Link>
       {params.get('created') && <div className="mb-4"><Alert tone="success">وصل بلاغك برقم <b dir="ltr">{report.reference}</b>. شكراً لك! يمكنك متابعة حالته من هنا.</Alert></div>}
+      {params.get('created') && <EnablePushPrompt />}
       {params.get('confirmed') && <div className="mb-4"><Alert tone="success">شكراً، أضفنا تأكيدك إلى هذا البلاغ بدل إنشاء بلاغ مكرر.</Alert></div>}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">

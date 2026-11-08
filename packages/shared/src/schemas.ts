@@ -132,9 +132,15 @@ export const categorySchema = z.object({
 });
 export type CategoryInput = z.infer<typeof categorySchema>;
 
-const channelPrefs = z.object({ inApp: z.boolean(), email: z.boolean() });
+// push defaults to on: it only reaches devices where the user switched notifications on.
+const channelPrefs = z.object({ inApp: z.boolean(), email: z.boolean(), push: z.boolean().default(true) });
 export const notificationPrefsSchema = z.object({
   reportUpdates: channelPrefs, confirmations: channelPrefs, messages: channelPrefs, organization: channelPrefs,
+});
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url().max(700).refine((u) => u.startsWith('https://'), 'validation.invalid'),
+  keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
 });
 
 export const deleteAccountSchema = z.object({

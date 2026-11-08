@@ -10,7 +10,7 @@ Design") to where it is implemented and to the automated tests that verify it (s
 
 Status legend: ✅ implemented and tested · ➕ implemented beyond what the document asks.
 
-Last full run: 125 API tests and 17 browser tests, all passing.
+Last full run: 131 API tests and 17 browser tests, all passing.
 
 ---
 
@@ -47,6 +47,7 @@ Last full run: 125 API tests and 17 browser tests, all passing.
 | NFR-05 | Auth + RBAC; visitors only reach public submission | ✅ | `requireAuth` on every non-public router; `sameOriginWrites` | `requirements.test.ts` › NFR-05; `auth.test.ts` › "blocks guests from protected actions" |
 | NFR-06 | Server-side validation of inputs and files | ✅ | Zod schemas on every route; files decoded and re-encoded (EXIF/GPS stripped) | `reports.test.ts`, `requirements.test.ts` › FR-04 |
 | NFR-07 | Privacy: minimal data, restricted access | ✅ | Public positions rounded (~100 m), no reporter identity in public views or CSV, visitors need no account, chat privacy warning, account deletion | `reports.test.ts` › "publishes only…without the author"; `account.test.ts`; `chat.test.ts` › "privacy check" |
+| ➕ | Notifications on the device with the site closed | ➕ | Web Push (`services/push.ts`, `public/sw.js`), per-group "on the device" switch, test notification; verified end-to-end in Microsoft Edge | `push.test.ts` |
 | NFR-08 | No loss of a saved report on Gemini or network failure | ✅ ➕ | Report saved before analysis; offline reports kept on the device and sent later | `e2e/5-offline.spec.ts` |
 | NFR-09 | Performance | ✅ | Pages loaded on demand, database indexes, AI interactive calls at low thinking (≈3–9 s) | build output; measured latency stored per analysis |
 | NFR-10 | AI output shown as recommendations | ✅ | "Suggested" labels, confidence, **"needs human review" flag with reasons**, duplicates and priority shown as suggestions | `requirements.test.ts` › 4.6.2 / NFR-10 |

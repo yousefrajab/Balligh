@@ -13,6 +13,7 @@ import { experimentsRouter } from './routes/experiments.ts';
 import { invitationsRouter } from './routes/invitations.ts';
 import { orgRouter } from './routes/org.ts';
 import { publicRouter } from './routes/public.ts';
+import { pushRouter } from './routes/push.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { reportsRouter } from './routes/reports.ts';
 import { reviewRouter } from './routes/review.ts';
@@ -51,6 +52,7 @@ export function createApp() {
   api.use('/reports', reportsRouter);
   api.use('/review', reviewRouter);
   api.use('/notifications', notificationsRouter);
+  api.use('/push', pushRouter);
   api.use('/org/:orgId', orgRouter);
   api.use('/admin/experiments', experimentsRouter);
   api.use('/admin', adminRouter);

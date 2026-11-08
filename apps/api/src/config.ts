@@ -11,6 +11,11 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
   AI_MODE: z.enum(['live', 'mock']).default('mock'),
   UPLOAD_DIR: z.string().default('uploads'),
+  // Web Push (notifications on the device while the site is closed). Empty = push switched off.
+  // Generate once: npx web-push generate-vapid-keys
+  VAPID_PUBLIC_KEY: z.string().optional().default(''),
+  VAPID_PRIVATE_KEY: z.string().optional().default(''),
+  VAPID_SUBJECT: z.string().default('mailto:admin@balligh.test'),
 });
 
 const parsed = envSchema.safeParse(process.env);

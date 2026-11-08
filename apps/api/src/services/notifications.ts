@@ -2,6 +2,7 @@ import { resolveNotificationPrefs, type NotificationGroup } from '@balligh/share
 import { config } from '../config.ts';
 import { prisma } from '../db.ts';
 import { sendMail } from '../lib/mailer.ts';
+import { sendPush } from './push.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 
 /**
@@ -64,7 +65,13 @@ export async function notify(userId: number | null | undefined, type: Notificati
     if (!user || user.status !== 'ACTIVE') return;
     const prefs = resolveNotificationPrefs(user.notificationPrefs)[GROUP[type]];
     if (prefs.inApp) await prisma.notification.create({ data: { userId, type, data: data as Prisma.InputJsonValue } });
-    if (prefs.email) await sendMail({ to: user.email, ...notificationEmail(type, data) });
+    const message = notificationEmail(type, data);
+    if (prefs.email) await sendMail({ to: user.email, ...message });
+    if (prefs.push) {
+      // Same words as the email; the link is opened inside the site (relative path).
+      const url = message.link.startsWith(config.WEB_ORIGIN) ? message.link.slice(config.WEB_ORIGIN.length) || '/' : message.link;
+      await sendPush(userId, { title: message.subject, body: message.text, url, tag: `${type}:${data.reportId ?? data.organizationId ?? ''}` });
+    }
   } catch (err) {
     console.error('notify failed', err);
   }

@@ -120,6 +120,7 @@ model User {
   invitationsSent OrganizationInvitation[]
   messagesSent    ReportMessage[]
   briefings       Briefing[]
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -624,4 +625,22 @@ model Briefing {
 
   @@index([organizationId, createdAt])
   @@map("briefings")
+}
+
+/// A browser or installed app that agreed to receive notifications (Web Push). One user may have several
+/// devices. Removed when the browser reports it gone (404/410) or the user switches it off.
+model PushSubscription {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  endpoint   String    @unique @db.VarChar(700)
+  p256dh     String    @db.VarChar(200)
+  auth       String    @db.VarChar(100)
+  userAgent  String?   @db.VarChar(255)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

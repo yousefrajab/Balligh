@@ -19,8 +19,9 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Installable app + offline start (public/sw.js). Production builds only: in development a cached
-// page would hide the change you just made.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+// Installable app, offline start and notifications (public/sw.js). In development it is registered
+// with ?dev=1: notifications only, no caching (a cached page would hide the change you just made).
+if ('serviceWorker' in navigator) {
+  const url = import.meta.env.PROD ? '/sw.js' : '/sw.js?dev=1';
+  window.addEventListener('load', () => { navigator.serviceWorker.register(url).catch(() => undefined); });
 }
