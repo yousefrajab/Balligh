@@ -1,0 +1,43 @@
+/** Changing a report's status, with the reason the reporter will see. */
+import type { ReportStatus } from '@balligh/shared';
+import { useMutation } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { Alert, Button, Modal } from '../../../components/ui';
+import { post } from '../../../lib/api';
+import type { } from '../../../lib/review';
+import { errorText, t } from '../../../i18n';
+
+export const ACTION_VARIANT: Partial<Record<ReportStatus, 'primary' | 'secondary' | 'danger'>> = { VERIFIED: 'primary', REJECTED: 'danger' };
+
+export const REASON_REQUIRED: ReportStatus[] = ['REJECTED', 'CLOSED'];
+
+export function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number; status: ReportStatus; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const required = REASON_REQUIRED.includes(status);
+  const m = useMutation({ mutationFn: () => post(`/review/reports/${reportId}/status`, { status, reason: reason.trim() || undefined }), onSuccess: onDone });
+  const submit = (e: FormEvent) => { e.preventDefault(); m.mutate(); };
+
+  return (
+    <Modal title={t(`review.action.${status}`)} onClose={onClose}>
+      <form onSubmit={submit}>
+        <p className="mb-4 text-sm text-ink-2">{t(`review.actionHint.${status}`)}</p>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-ink-2">
+            السبب {required ? <span className="text-red-600">*</span> : <span className="text-muted">({t('common.optional')})</span>}
+          </span>
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} autoFocus required={required}
+            placeholder={status === 'REJECTED' ? 'مثال: الصورة لا تُظهر المشكلة الموصوفة.' : status === 'CLOSED' ? 'مثال: أُزيلت النفايات بتاريخ اليوم.' : ''}
+            className="w-full rounded-xl border border-line bg-surface p-3 text-sm focus:border-brand-500 focus:outline-none" />
+          <span className="text-xs text-muted">يظهر السبب لصاحب البلاغ في سجل الحالة.</span>
+        </label>
+        {m.isError && <div className="mt-3"><Alert tone="error">{errorText(m.error)}</Alert></div>}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant={ACTION_VARIANT[status] ?? 'primary'} loading={m.isPending} disabled={required && !reason.trim()}>تأكيد</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ───────── Location + nearby reports ─────────
