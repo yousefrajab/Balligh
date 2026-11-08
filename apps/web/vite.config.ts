@@ -20,9 +20,11 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     host: mode === 'phone' ? true : undefined,
     // The API runs on :4000; going through the dev server keeps cookies same-origin.
+    // xfwd passes the address the page was opened on (X-Forwarded-Host), so the API's same-site check
+    // accepts any port or the phone's network address, not only the default localhost:5173.
     proxy: {
-      '/api': api,
-      '/uploads': api,
+      '/api': { target: api, changeOrigin: true, xfwd: true },
+      '/uploads': { target: api, changeOrigin: true, xfwd: true },
     },
   },
 }));
