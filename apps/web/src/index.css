@@ -90,3 +90,10 @@ body {
   .print-only { display: block !important; }
 }
 .print-only { display: none; }
+
+/* Thin progress bar while a page's code loads (moves right-to-left in RTL). */
+@keyframes page-load {
+  from { transform: translateX(110%); }
+  to { transform: translateX(-310%); }
+}
+[dir='ltr'] .animate-\[page-load_1\.1s_ease-in-out_infinite\] { animation-direction: reverse; }

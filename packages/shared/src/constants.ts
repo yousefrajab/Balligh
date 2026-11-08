@@ -56,3 +56,28 @@ export const LIMITS = {
   descriptionMin: 10,
   descriptionMax: 2000,
 } as const;
+
+/** Notification kinds grouped as the user sees them in the profile settings. */
+export const NOTIFICATION_GROUPS = ['reportUpdates', 'confirmations', 'messages', 'organization'] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+export type NotificationPrefs = Record<NotificationGroup, { inApp: boolean; email: boolean }>;
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  reportUpdates: { inApp: true, email: true },
+  confirmations: { inApp: true, email: false },
+  messages: { inApp: true, email: true },
+  organization: { inApp: true, email: true },
+};
+
+/** Stored preferences (possibly partial or from an older version) merged over the defaults. */
+export function resolveNotificationPrefs(stored: unknown): NotificationPrefs {
+  const out = structuredClone(DEFAULT_NOTIFICATION_PREFS);
+  if (stored && typeof stored === 'object') {
+    for (const g of NOTIFICATION_GROUPS) {
+      const v = (stored as Record<string, { inApp?: unknown; email?: unknown }>)[g];
+      if (v && typeof v.inApp === 'boolean') out[g].inApp = v.inApp;
+      if (v && typeof v.email === 'boolean') out[g].email = v.email;
+    }
+  }
+  return out;
+}

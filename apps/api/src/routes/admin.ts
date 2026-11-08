@@ -9,6 +9,7 @@ import { createOneTimeToken, requireAdmin } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { sendMail } from '../lib/mailer.ts';
 import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analytics.ts';
+import { createBriefing, latestBriefing } from '../services/briefing.ts';
 import { notify } from '../services/notifications.ts';
 import { sendCsv } from './org.ts';
 import { OPEN_STATUSES, recomputePriority } from '../services/reports.ts';
@@ -284,6 +285,15 @@ adminRouter.post('/messages/:id/read', async (req, res) => {
 // ───────── Analytics & export (page 40) ─────────
 const scopeQuery = z.object({ orgId: z.coerce.number().int().positive().optional() });
 const orgScope = (orgId?: number): Prisma.ReportWhereInput => (orgId ? { area: { organizationId: orgId } } : {});
+
+// Weekly AI briefing for the whole platform (organizationId null).
+adminRouter.get('/briefing', async (_req, res) => {
+  res.json({ briefing: await latestBriefing(null) });
+});
+
+adminRouter.post('/briefing', async (req, res) => {
+  res.status(201).json({ briefing: await createBriefing(null, {}, 'المنصة كاملة (كل المنظمات)', req.user!.id) });
+});
 
 adminRouter.get('/analytics', async (req, res) => {
   const q = rangeQuery.parse(req.query);

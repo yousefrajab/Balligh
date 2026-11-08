@@ -1,6 +1,6 @@
 import { Camera, Map, ScanSearch, ShieldCheck } from 'lucide-react';
-import { Outlet } from 'react-router';
 import { Logo, ThemeToggle } from '../components/ui';
+import { PageOutlet } from '../components/PageOutlet';
 import { t } from '../i18n';
 
 const points = [
@@ -35,7 +35,7 @@ export function AuthLayout() {
           <div className="ms-auto"><ThemeToggle /></div>
         </div>
         <div className="mx-auto my-auto w-full max-w-md py-10">
-          <Outlet />
+          <PageOutlet />
         </div>
       </main>
     </div>

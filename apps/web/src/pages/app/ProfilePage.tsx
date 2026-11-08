@@ -2,6 +2,7 @@ import { changePasswordSchema, updateProfileSchema } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useSession, type SessionUser } from '../../auth/session';
+import { DeleteAccountCard, NotificationPrefsCard } from './profile/AccountSettings';
 import { Alert, Button, Card, PageHeader, PasswordField, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { patch, post } from '../../lib/api';
@@ -16,6 +17,7 @@ export function ProfilePage() {
         <DetailsForm />
         <PasswordForm />
       </div>
+      <NotificationPrefsCard />
       <Card className="mt-6">
         <h2 className="mb-3 text-lg font-semibold">{t('profile.memberships')}</h2>
         {user!.memberships.length === 0 ? (
@@ -31,13 +33,14 @@ export function ProfilePage() {
           </ul>
         )}
       </Card>
+      <DeleteAccountCard />
     </>
   );
 }
 
 function DetailsForm() {
   const { user, setUser } = useSession();
-  const [form, setForm] = useState({ name: user!.name, phone: '' });
+  const [form, setForm] = useState({ name: user!.name, phone: user!.phone ?? '' });
   const errors = useFormErrors();
   const save = useMutation({
     mutationFn: () => patch<{ user: SessionUser }>('/auth/profile', form),

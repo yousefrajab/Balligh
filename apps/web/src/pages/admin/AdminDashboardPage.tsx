@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bot, Building2, Copy, FileText, Inbox, MapPinOff, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { StatusBadge } from '../../components/report';
+import { BriefingCard } from '../../components/briefing';
 import { Alert, Card, PageHeader, Spinner, StatTile } from '../../components/ui';
 import { get } from '../../lib/api';
 import { auditLabel, type AdminStats } from '../../lib/admin';
@@ -30,6 +31,8 @@ export function AdminDashboardPage() {
           value={s.aiFailureRate === null ? null : `${numberFormat.format(s.aiFailureRate)}%`}
           hint={s.aiMode === 'live' ? 'Gemini مفعّل · آخر 7 أيام' : 'وضع تجريبي (بلا Gemini)'} />
       </div>
+
+      <div className="mt-6"><BriefingCard endpoint="/admin/briefing" reviewBase="/app/admin/reports" /></div>
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">يحتاج متابعة</h2>
       <div className="grid gap-4 sm:grid-cols-3">

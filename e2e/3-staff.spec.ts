@@ -15,6 +15,9 @@ test.describe('roles and permissions', () => {
     const { context, page } = await asUser(browser, USERS.orgAdmin);
     await page.goto('/app/org/1');
     await expect(page.getByRole('heading', { name: 'بلدية تجريبية' })).toBeVisible();
+    // The weekly briefing writes itself on the first visit (rule-based in tests, Gemini when live).
+    await expect(page.getByRole('heading', { name: 'الملخص الأسبوعي' })).toBeVisible();
+    await expect(page.getByText('المقترح للأسبوع القادم')).toBeVisible();
     await page.getByRole('link', { name: 'الأعضاء' }).first().click();
     await expect(page.getByText('reviewer@balligh.test')).toBeVisible();
     await page.getByRole('link', { name: 'المناطق' }).first().click();

@@ -131,3 +131,12 @@ export const categorySchema = z.object({
   isActive: z.boolean().default(true),
 });
 export type CategoryInput = z.infer<typeof categorySchema>;
+
+const channelPrefs = z.object({ inApp: z.boolean(), email: z.boolean() });
+export const notificationPrefsSchema = z.object({
+  reportUpdates: channelPrefs, confirmations: channelPrefs, messages: channelPrefs, organization: channelPrefs,
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'validation.required'),
+});

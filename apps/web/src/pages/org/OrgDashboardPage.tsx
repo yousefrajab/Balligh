@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Inbox, Mail, Map, Pencil, Timer, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { BriefingCard } from '../../components/briefing';
 import { StatusBadge } from '../../components/report';
 import { Alert, Button, Card, Modal, Spinner, StatTile, TextArea, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
@@ -48,6 +49,8 @@ export function OrgDashboardPage() {
         <StatTile Icon={Users} label="أعضاء نشطون" value={d.team.length} tone="violet" to={`/app/org/${orgId}/members`}
           hint={d.pendingInvitations ? `${numberFormat.format(d.pendingInvitations)} دعوة معلّقة` : undefined} />
       </div>
+
+      <div className="mt-6"><BriefingCard endpoint={`/org/${orgId}/briefing`} /></div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>

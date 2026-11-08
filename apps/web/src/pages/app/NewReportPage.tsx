@@ -6,6 +6,8 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { PickedLocation } from '../../components/map';
 import { Alert, Button, Card, PageHeader } from '../../components/ui';
 import { api, get } from '../../lib/api';
+import { useSession } from '../../auth/session';
+import { isOffline, queueReport } from '../../lib/outbox';
 import type { Category, Report } from '../../lib/reports';
 import { errorText, t } from '../../i18n';
 import { type Photo, toLocalInput, type Draft } from './new-report/types';
@@ -55,21 +57,37 @@ export function NewReportPage() {
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories') });
 
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.preview)), [photos]);
+  // Where an offline report lands: fetch that screen's code now, while there is still a connection.
+  useEffect(() => { void import('./MyReportsPage'); }, []);
 
+  const { user } = useSession();
   const submit = useMutation({
-    mutationFn: () => {
+    mutationFn: async (): Promise<{ report: Report } | { queued: true }> => {
+      const fields: Record<string, string> = {
+        description: description.trim(),
+        latitude: String(location!.latitude),
+        longitude: String(location!.longitude),
+        observedAt: new Date(observedAt).toISOString(),
+        descriptionOrigin: !usedDraft ? 'USER' : description.trim() === usedDraft.trim() ? 'AI_DRAFT' : 'AI_EDITED',
+      };
+      if (location!.accuracy) fields.accuracy = String(Math.round(location!.accuracy));
+      if (categoryCode) fields.categoryCode = categoryCode;
+      // No connection: keep it on the device; it is sent automatically when the network is back.
+      const keep = async () => { await queueReport(user!.id, fields, photos.map((p) => p.file)); return { queued: true as const }; };
+      if (!navigator.onLine) return keep();
       const fd = new FormData();
-      fd.set('description', description.trim());
-      fd.set('latitude', String(location!.latitude));
-      fd.set('longitude', String(location!.longitude));
-      if (location!.accuracy) fd.set('accuracy', String(Math.round(location!.accuracy)));
-      fd.set('observedAt', new Date(observedAt).toISOString());
-      if (categoryCode) fd.set('categoryCode', categoryCode);
-      fd.set('descriptionOrigin', !usedDraft ? 'USER' : description.trim() === usedDraft.trim() ? 'AI_DRAFT' : 'AI_EDITED');
+      for (const [k, v] of Object.entries(fields)) fd.set(k, v);
       photos.forEach((p) => fd.append('images', p.file));
-      return api<{ report: Report }>('/reports', { method: 'POST', body: fd });
+      try {
+        return await api<{ report: Report }>('/reports', { method: 'POST', body: fd });
+      } catch (err) {
+        if (isOffline(err)) return keep();
+        throw err;
+      }
     },
-    onSuccess: ({ report }) => navigate(`/app/reports/${report.id}?created=1`, { replace: true }),
+    // TanStack Query pauses mutations while offline by default; this one must run to save the report locally.
+    networkMode: 'always',
+    onSuccess: (r) => navigate('report' in r ? `/app/reports/${r.report.id}?created=1` : '/app/reports?queued=1', { replace: true }),
   });
 
   function next() {

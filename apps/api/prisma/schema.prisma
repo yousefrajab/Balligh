@@ -103,6 +103,8 @@ model User {
   lastLoginAt     DateTime?
   /// Sessions issued before this moment are no longer accepted (set on password change or reset).
   passwordChangedAt DateTime?
+  /// Which notification groups the user gets in the app and by email (missing = defaults).
+  notificationPrefs Json?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -116,6 +118,7 @@ model User {
   tokens        UserToken[]
   invitationsSent OrganizationInvitation[]
   messagesSent    ReportMessage[]
+  briefings       Briefing[]
 
   @@map("users")
 }
@@ -154,6 +157,7 @@ model Organization {
   members     OrganizationMember[]
   areas       Area[]
   invitations OrganizationInvitation[]
+  briefings   Briefing[]
 
   @@map("organizations")
 }
@@ -592,4 +596,24 @@ enum DescriptionOrigin {
   USER
   AI_DRAFT
   AI_EDITED
+}
+
+/// Weekly AI briefing for an organization (or the whole platform when organizationId is null).
+/// `facts` are the numbers the text was written from, kept so every sentence can be checked.
+model Briefing {
+  id             Int           @id @default(autoincrement())
+  organizationId Int?
+  periodStart    DateTime
+  periodEnd      DateTime
+  facts          Json
+  content        Json
+  model          String        @db.VarChar(80)
+  createdById    Int?
+  createdAt      DateTime      @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("briefings")
 }

@@ -1,0 +1,23 @@
+{
+  "name": "بلّغ — رصد المشكلات في الأحياء ومواقع النزوح",
+  "short_name": "بلّغ",
+  "description": "صوّر المشكلة، حدّد مكانها، وتابعها حتى تُحل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/app?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f1ea",
+  "theme_color": "#1c4f39",
+  "categories": ["utilities", "social"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "بلاغ جديد", "url": "/app/reports/new?source=pwa", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "بلاغاتي", "url": "/app/reports?source=pwa", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -3,9 +3,12 @@ import {
   LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../auth/session';
 import { cx, Logo, ThemeToggle } from '../components/ui';
+import { PageOutlet } from '../components/PageOutlet';
+import { OutboxBanner } from '../components/outbox';
+import { InstallAppButton } from '../components/install';
 import { t } from '../i18n';
 import { NotificationBell } from '../pages/app/NotificationsPage';
 import { useChatUnread, unreadLabel } from '../components/chat';
@@ -149,6 +152,7 @@ export function AppLayout() {
           <Home className="size-5" />
         </Link>
         <div className="ms-auto flex items-center gap-1">
+          <InstallAppButton />
           <NotificationBell />
           <ThemeToggle />
           <button
@@ -159,9 +163,10 @@ export function AppLayout() {
           </button>
         </div>
       </header>
+      <OutboxBanner />
 
       <main id="main" className="mx-auto max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
-        <Outlet />
+        <PageOutlet />
       </main>
 
       <BottomNav chatUnread={chatUnread.data?.total ?? 0} />

@@ -63,3 +63,12 @@ export function ListSkeleton({ variant = 'rows', count = 5 }: { variant?: 'rows'
     </div>
   );
 }
+
+/** The page area while a page's code is downloading: a thin top bar, so the layout stays put. */
+export function PageLoading() {
+  return (
+    <div role="status" aria-label="جارٍ التحميل" className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-brand-100 dark:bg-brand-900">
+      <span className="block h-full w-1/3 animate-[page-load_1.1s_ease-in-out_infinite] bg-brand-600" />
+    </div>
+  );
+}

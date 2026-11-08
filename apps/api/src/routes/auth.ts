@@ -1,7 +1,9 @@
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   forgotPasswordSchema,
   loginSchema,
+  notificationPrefsSchema,
   registerSchema,
   resetPasswordSchema,
   tokenSchema,
@@ -153,5 +155,34 @@ authRouter.post('/change-password', requireAuth, async (req, res) => {
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(input.newPassword), passwordChangedAt: new Date() } });
   setSessionCookie(res, user.id, true);
   await audit(req, 'auth.passwordChanged', 'User', user.id);
+  res.json({ ok: true });
+});
+
+authRouter.put('/notification-prefs', requireAuth, async (req, res) => {
+  const prefs = notificationPrefsSchema.parse(req.body);
+  await prisma.user.update({ where: { id: req.user!.id }, data: { notificationPrefs: prefs } });
+  res.json({ user: await loadSessionUser(req.user!.id) });
+});
+
+/**
+ * Deletes the account (SPEC page 23). Personal data goes; reports stay as anonymous records, since an
+ * organization may already be acting on them. Refused for platform admins and for the last manager of an
+ * organization, who would leave it without anyone able to run it.
+ */
+authRouter.post('/delete-account', requireAuth, async (req, res) => {
+  const { password } = deleteAccountSchema.parse(req.body);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!(await verifyPassword(password, user.passwordHash))) throw HttpError.badRequest('auth.wrongCurrentPassword');
+  if (user.role === 'ADMIN') throw HttpError.conflict('auth.adminCannotDelete');
+  const managed = await prisma.organizationMember.findMany({ where: { userId: user.id, role: 'ORG_ADMIN', status: 'ACTIVE' }, select: { organizationId: true } });
+  for (const { organizationId } of managed) {
+    const others = await prisma.organizationMember.count({ where: { organizationId, role: 'ORG_ADMIN', status: 'ACTIVE', userId: { not: user.id } } });
+    if (others === 0) throw HttpError.conflict('auth.lastOrgAdmin');
+  }
+  await audit(req, 'auth.accountDeleted', 'User', user.id);
+  // Reports, notes and messages keep their content with the author set to null (onDelete: SetNull);
+  // tokens, memberships, notifications and confirmations are removed with the user (onDelete: Cascade).
+  await prisma.user.delete({ where: { id: user.id } });
+  clearSessionCookie(res);
   res.json({ ok: true });
 });

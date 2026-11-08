@@ -1,8 +1,9 @@
 import { Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { buttonClass, cx, Logo, ThemeToggle } from '../components/ui';
+import { PageOutlet } from '../components/PageOutlet';
 import { t } from '../i18n';
 
 const links = [
@@ -65,7 +66,7 @@ export function PublicLayout() {
       </header>
 
       <main id="main" className="flex-1">
-        <Outlet />
+        <PageOutlet />
       </main>
 
       <footer className="border-t border-line bg-surface">

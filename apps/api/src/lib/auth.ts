@@ -1,3 +1,4 @@
+import { resolveNotificationPrefs, type NotificationPrefs } from '@balligh/shared';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
@@ -17,6 +18,9 @@ export type SessionUser = {
   email: string;
   role: UserRole;
   emailVerified: boolean;
+  phone: string | null;
+  locale: string;
+  notificationPrefs: NotificationPrefs;
   memberships: { organizationId: number; organizationName: string; role: OrgRole }[];
 };
 
@@ -70,6 +74,9 @@ export async function loadSessionUser(userId: number, issuedAt?: number): Promis
     email: user.email,
     role: user.role,
     emailVerified: !!user.emailVerifiedAt,
+    phone: user.phone,
+    locale: user.locale,
+    notificationPrefs: resolveNotificationPrefs(user.notificationPrefs),
     memberships: user.memberships
       .filter((m) => m.status === 'ACTIVE' && m.organization.status === 'ACTIVE')
       .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role })),

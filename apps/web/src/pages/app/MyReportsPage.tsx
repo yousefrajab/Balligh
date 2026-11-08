@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ReportCard } from '../../components/report';
 import { Alert, Button, buttonClass, cx, PageHeader } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
+import { QueuedReports } from '../../components/outbox';
 import { get } from '../../lib/api';
 import type { Report } from '../../lib/reports';
 import { errorText, numberFormat, t } from '../../i18n';
@@ -41,6 +42,10 @@ export function MyReportsPage() {
     <>
       <PageHeader title="بلاغاتي" subtitle="كل البلاغات التي أرسلتها وحالتها."
         actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" /> بلاغ جديد</Link>} />
+      {params.get('queued') && (
+        <div className="mb-4"><Alert tone="info">لا يوجد اتصال بالإنترنت الآن، فحُفظ بلاغك على هذا الجهاز. سيُرسل تلقائياً فور عودة الاتصال، ولن يضيع إن أغلقت التطبيق.</Alert></div>
+      )}
+      <QueuedReports />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2" role="tablist">

@@ -1,6 +1,7 @@
+import type { NotificationPrefs } from '@balligh/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
-import { get, post } from '../lib/api';
+import { ApiError, get, post } from '../lib/api';
 
 export type SessionUser = {
   id: number;
@@ -8,6 +9,9 @@ export type SessionUser = {
   email: string;
   role: 'USER' | 'ADMIN';
   emailVerified: boolean;
+  phone: string | null;
+  locale: string;
+  notificationPrefs: NotificationPrefs;
   memberships: { organizationId: number; organizationName: string; role: 'REVIEWER' | 'ORG_ADMIN' }[];
 };
 
@@ -25,19 +29,47 @@ type Session = {
 
 const SessionContext = createContext<Session | null>(null);
 const ME = ['auth', 'me'];
+const LAST_USER = 'balligh:last-user';
+
+/**
+ * Asks the server who is signed in. Offline (no network at all), the last known user is used instead,
+ * so the installed app still opens and a report can be written and kept for later.
+ */
+async function loadMe(): Promise<{ user: SessionUser | null; offline?: boolean }> {
+  try {
+    const res = await get<{ user: SessionUser | null }>('/auth/me');
+    try {
+      if (res.user) localStorage.setItem(LAST_USER, JSON.stringify(res.user));
+      else localStorage.removeItem(LAST_USER);
+    } catch { /* storage blocked: offline start just won't remember the user */ }
+    return res;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0) {
+      try {
+        const saved = localStorage.getItem(LAST_USER);
+        if (saved) return { user: JSON.parse(saved) as SessionUser, offline: true };
+      } catch { /* ignore */ }
+    }
+    throw err;
+  }
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const me = useQuery({
     queryKey: ME,
-    queryFn: () => get<{ user: SessionUser | null }>('/auth/me'),
+    queryFn: loadMe,
     staleTime: 5 * 60_000,
   });
   const user = me.data?.user ?? null;
 
-  const setUser = useCallback((u: SessionUser | null) => qc.setQueryData(ME, { user: u }), [qc]);
+  const setUser = useCallback((u: SessionUser | null) => {
+    try { if (u) localStorage.setItem(LAST_USER, JSON.stringify(u)); else localStorage.removeItem(LAST_USER); } catch { /* ignore */ }
+    qc.setQueryData(ME, { user: u });
+  }, [qc]);
   const logout = useCallback(async () => {
     await post('/auth/logout');
+    try { localStorage.removeItem(LAST_USER); } catch { /* ignore */ }
     qc.clear();
     qc.setQueryData(ME, { user: null });
   }, [qc]);

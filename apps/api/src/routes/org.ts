@@ -10,6 +10,7 @@ import { HttpError } from '../lib/errors.ts';
 import { sendMail } from '../lib/mailer.ts';
 import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analytics.ts';
 import { boxOf, checkPolygon, reassignReports } from '../services/areas.ts';
+import { createBriefing, latestBriefing } from '../services/briefing.ts';
 import { notify } from '../services/notifications.ts';
 import { recomputePriority } from '../services/reports.ts';
 
@@ -253,6 +254,18 @@ orgRouter.delete('/areas/:areaId', async (req, res) => {
   const moved = await reassignReports([boxOf(area)]);
   await audit(req, 'area.delete', 'Area', area.id, { name: area.name, type: area.type }, null);
   res.json({ reportsReassigned: moved });
+});
+
+// ───────── Weekly AI briefing ─────────
+orgRouter.get('/briefing', async (req, res) => {
+  res.json({ briefing: await latestBriefing(orgId(req)) });
+});
+
+orgRouter.post('/briefing', async (req, res) => {
+  const id = orgId(req);
+  const org = await prisma.organization.findUnique({ where: { id }, select: { name: true } });
+  if (!org) throw HttpError.notFound();
+  res.status(201).json({ briefing: await createBriefing(id, orgReports(id), org.name, req.user!.id) });
 });
 
 // ───────── Reports & export (page 32) ─────────
