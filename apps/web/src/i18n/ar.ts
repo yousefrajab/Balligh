@@ -93,7 +93,7 @@ export const ar = {
     'organization.create': 'إنشاء منظمة', 'organization.update': 'تعديل منظمة', 'organization.suspend': 'إيقاف منظمة', 'organization.activate': 'تفعيل منظمة',
     'export.csv': 'تصدير CSV', 'experiment.create': 'إنشاء تجربة', 'experiment.import': 'استيراد عينات', 'experiment.run': 'تشغيل تجربة',
     'experiment.delete': 'حذف تجربة', 'report.aiDraft': 'مسودة آلية لبلاغ', 'chat.aiSuggest': 'رد مقترح آلياً', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
-    'auth.login': 'تسجيل دخول', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
+    'auth.login': 'تسجيل دخول', 'auth.logout': 'تسجيل خروج', 'auth.logoutAll': 'خروج من كل الأجهزة', 'auth.accountDeleted': 'حذف حساب', 'report.create': 'إرسال بلاغ', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
   },
   experiments: {
     noSamples: 'أضف عينات قبل التشغيل.', running: 'التجربة قيد التشغيل بالفعل.',
@@ -147,6 +147,7 @@ export const ar = {
     icon: 'اسم أيقونة غير صالح.', color: 'اختر لوناً صحيحاً.', polygonPoints: 'ارسم ثلاث نقاط على الأقل.', polygonClosed: 'يجب إغلاق حدود المنطقة.',
     weightsZero: 'يجب أن يكون أحد الأوزان أكبر من صفر.', dateOrder: 'تاريخ البداية بعد تاريخ النهاية.', futureDate: 'لا يمكن أن يكون التاريخ في المستقبل.',
   },
+  briefing: { tooSoon: 'كُتب ملخص قبل دقائق. انتظر قليلاً قبل كتابة ملخص جديد (حصة Gemini المجانية محدودة).' },
   push: {
     failed: 'تعذّر تفعيل الإشعارات في هذا المتصفح. إن كنت في نافذة تصفّح خاص فافتح الموقع في نافذة عادية وحاول مجدداً.',
     disabled: 'الإشعارات على الأجهزة غير مفعّلة على الخادم.',

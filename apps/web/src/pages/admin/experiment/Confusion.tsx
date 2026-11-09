@@ -4,6 +4,7 @@ import { cx } from '../../../components/ui';
 import {
   type MethodResult } from '../../../lib/experiments';
 import type { } from '../../../lib/reports';
+import { tr } from '../../../i18n';
 
 /** Heat map in one hue (light → dark = share of the row): magnitude, not identity. */
 export function Confusion({ m, name }: { m: MethodResult; name: (code: string) => string }): ReactNode {
@@ -14,7 +15,7 @@ export function Confusion({ m, name }: { m: MethodResult; name: (code: string) =
       <table className="border-separate border-spacing-0.5 text-xs">
         <thead>
           <tr>
-            <th className="p-1 text-start text-muted">الصحيح ↓ / المتوقع ←</th>
+            <th className="p-1 text-start text-muted">{tr('الصحيح ↓ / المتوقع ←')}</th>
             {labels.map((l) => <th key={l} className="w-14 p-1 align-bottom font-medium text-ink-2"><span className="block max-w-14 truncate" title={name(l)}>{name(l)}</span></th>)}
           </tr>
         </thead>

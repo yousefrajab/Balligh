@@ -1,11 +1,11 @@
 /** Types for the research experiment pages. */
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 export type Method = 'IMAGE' | 'IMAGE_TEXT' | 'TEXT';
 export type Condition = 'NORMAL' | 'UNCLEAR_IMAGE' | 'MISLEADING_TEXT';
 
-export const METHOD_LABEL: Record<Method, string> = { IMAGE: 'الصورة وحدها', IMAGE_TEXT: 'الصورة مع الوصف', TEXT: 'الوصف وحده' };
-export const CONDITION_LABEL: Record<Condition, string> = { NORMAL: 'عادية', UNCLEAR_IMAGE: 'صورة غير واضحة', MISLEADING_TEXT: 'وصف مضلّل' };
-export const STATUS_LABEL = { DRAFT: 'مسودة', RUNNING: 'قيد التشغيل', DONE: 'مكتملة', FAILED: 'متوقفة' } as const;
+export const METHOD_LABEL: Record<Method, string> = { IMAGE: tr('الصورة وحدها'), IMAGE_TEXT: tr('الصورة مع الوصف'), TEXT: tr('الوصف وحده') };
+export const CONDITION_LABEL: Record<Condition, string> = { NORMAL: tr('عادية'), UNCLEAR_IMAGE: tr('صورة غير واضحة'), MISLEADING_TEXT: tr('وصف مضلّل') };
+export const STATUS_LABEL = { DRAFT: tr('مسودة'), RUNNING: tr('قيد التشغيل'), DONE: tr('مكتملة'), FAILED: tr('متوقفة') } as const;
 
 export type Progress = { total: number; done: number; failed: number; running: boolean };
 

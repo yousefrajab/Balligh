@@ -1,13 +1,13 @@
 import { Camera, Map, ScanSearch, ShieldCheck } from 'lucide-react';
-import { Logo, ThemeToggle } from '../components/ui';
+import { Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { PageOutlet } from '../components/PageOutlet';
-import { t } from '../i18n';
+import { t, tr } from '../i18n';
 
 const points = [
-  { Icon: Camera, text: 'صوّر المشكلة وصِفها بكلماتك' },
-  { Icon: ScanSearch, text: 'يُصنَّف البلاغ ويراجعه مختص من المنظمة المسؤولة' },
-  { Icon: Map, text: 'يظهر البلاغ على الخريطة لتتابعه المنظمات' },
-  { Icon: ShieldCheck, text: 'هويتك وموقعك الدقيق لا يظهران للعامة' },
+  { Icon: Camera, text: tr('صوّر المشكلة وصِفها بكلماتك') },
+  { Icon: ScanSearch, text: tr('يُصنَّف البلاغ ويراجعه مختص من المنظمة المسؤولة') },
+  { Icon: Map, text: tr('يظهر البلاغ على الخريطة لتتابعه المنظمات') },
+  { Icon: ShieldCheck, text: tr('هويتك وموقعك الدقيق لا يظهران للعامة') },
 ];
 
 /** Sign-in, sign-up and password pages: brand panel + form. */
@@ -32,7 +32,7 @@ export function AuthLayout() {
       <main className="flex flex-col p-4 sm:p-8">
         <div className="flex items-center justify-between">
           <div className="lg:hidden"><Logo /></div>
-          <div className="ms-auto"><ThemeToggle /></div>
+          <div className="ms-auto flex items-center gap-1"><LanguageToggle /><ThemeToggle /></div>
         </div>
         <div className="mx-auto my-auto w-full max-w-md py-10">
           <PageOutlet />

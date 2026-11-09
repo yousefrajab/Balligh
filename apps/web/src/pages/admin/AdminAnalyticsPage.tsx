@@ -4,7 +4,7 @@ import { AnalyticsView, ExportButtons, PrintHeading, RangePicker, useRange, type
 import { Alert, cx, PageHeader, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import type { AdminOrganization } from '../../lib/admin';
-import { errorText } from '../../i18n';
+import { errorText, tr } from '../../i18n';
 
 /** SPEC page 40: platform-wide (or per-organization) statistics with CSV and PDF export. */
 export function AdminAnalyticsPage() {
@@ -22,11 +22,11 @@ export function AdminAnalyticsPage() {
   };
   return (
     <>
-      <div className="no-print"><PageHeader title="التقارير والإحصاءات" subtitle="أداء المنصة كلها أو منظمة واحدة، مع التصدير." /></div>
+      <div className="no-print"><PageHeader title={tr('التقارير والإحصاءات')} subtitle={tr('أداء المنصة كلها أو منظمة واحدة، مع التصدير.')} /></div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="no-print flex flex-wrap items-center gap-2">
-          <select aria-label="المنظمة" value={orgId} onChange={(e) => pickOrg(e.target.value)} className="h-9 rounded-lg border border-line bg-surface px-2 text-sm">
-            <option value="">كل المنظمات</option>
+          <select aria-label={tr('المنظمة')} value={orgId} onChange={(e) => pickOrg(e.target.value)} className="h-9 rounded-lg border border-line bg-surface px-2 text-sm">
+            <option value="">{tr('كل المنظمات')}</option>
             {orgs.data?.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
           <RangePicker range={range} />
@@ -37,7 +37,7 @@ export function AdminAnalyticsPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <div className={cx(q.isFetching && 'opacity-70')}>
-          <PrintHeading title={orgName ? `تقرير ${orgName}` : 'تقرير منصة بلّغ'} data={q.data} />
+          <PrintHeading title={orgName ? tr('تقرير {0}', orgName) : tr('تقرير منصة بلّغ')} data={q.data} />
           <AnalyticsView data={q.data} staff showOrganization={!orgId} />
         </div>
       )}

@@ -6,7 +6,7 @@ import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
 import { get, patch } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
-import { dateFormat, errorText, numberFormat, t } from '../../i18n';
+import { dateFormat, errorText, numberFormat, t, tr } from '../../i18n';
 
 type User = {
   id: number; name: string; email: string; phone: string | null; role: 'USER' | 'ADMIN'; status: 'ACTIVE' | 'SUSPENDED';
@@ -44,20 +44,20 @@ export function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader title="المستخدمون" subtitle="الأدوار في المنظمات تُدار من صفحة كل منظمة؛ هنا الحساب نفسه وصلاحية مدير النظام." />
+      <PageHeader title={tr('المستخدمون')} subtitle={tr('الأدوار في المنظمات تُدار من صفحة كل منظمة؛ هنا الحساب نفسه وصلاحية مدير النظام.')} />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <label className="relative block flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <span className="sr-only">بحث</span>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="الاسم أو البريد أو الهاتف"
+          <span className="sr-only">{tr('بحث')}</span>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('الاسم أو البريد أو الهاتف')}
             className="h-10 w-full rounded-xl border border-line bg-surface ps-9 pe-3 text-sm focus:border-brand-500 focus:outline-none" />
         </label>
-        <select aria-label="الدور" value={role} onChange={(e) => update({ role: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
-          <option value="">كل الأدوار</option>
+        <select aria-label={tr('الدور')} value={role} onChange={(e) => update({ role: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+          <option value="">{tr('كل الأدوار')}</option>
           {['USER', 'REVIEWER', 'ORG_ADMIN', 'ADMIN'].map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
         </select>
-        <select aria-label="الحالة" value={status} onChange={(e) => update({ status: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
-          <option value="">كل الحالات</option>
+        <select aria-label={tr('الحالة')} value={status} onChange={(e) => update({ status: e.target.value || null, page: null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+          <option value="">{tr('كل الحالات')}</option>
           <option value="ACTIVE">{t('common.active')}</option>
           <option value="SUSPENDED">{t('common.suspended')}</option>
         </select>
@@ -72,22 +72,22 @@ export function AdminUsersPage() {
             <table className="w-full min-w-[760px] text-sm">
               <thead className="bg-surface-2 text-xs text-muted">
                 <tr>
-                  <th className="px-4 py-3 text-start font-medium">المستخدم</th>
-                  <th className="px-4 py-3 text-start font-medium">الأدوار</th>
-                  <th className="px-4 py-3 text-start font-medium">البلاغات</th>
-                  <th className="px-4 py-3 text-start font-medium">آخر دخول</th>
-                  <th className="px-4 py-3"><span className="sr-only">إجراءات</span></th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('المستخدم')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الأدوار')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('البلاغات')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('آخر دخول')}</th>
+                  <th className="px-4 py-3"><span className="sr-only">{tr('إجراءات')}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {q.data.users.map((u) => (
                   <tr key={u.id} className={cx(u.status === 'SUSPENDED' && 'bg-red-50/40 dark:bg-red-950/10')}>
                     <td className="px-4 py-3">
-                      <p className="font-medium">{u.name} {u.isMe && <span className="text-xs text-brand-700">(أنت)</span>}</p>
+                      <p className="font-medium">{u.name} {u.isMe && <span className="text-xs text-brand-700">{tr('(أنت)')}</span>}</p>
                       <p className="flex items-center gap-1 text-xs text-muted" dir="ltr">
-                        {u.email} {u.emailVerifiedAt && <MailCheck className="size-3.5 text-emerald-600" aria-label="بريد مؤكد" />}
+                        {u.email} {u.emailVerifiedAt && <MailCheck className="size-3.5 text-emerald-600" aria-label={tr('بريد مؤكد')} />}
                       </p>
-                      <p className="text-xs text-muted">منذ {dateFormat.format(new Date(u.createdAt))}{u.status === 'SUSPENDED' && <b className="text-red-600"> · موقوف</b>}</p>
+                      <p className="text-xs text-muted">{tr('منذ')}{' '}{dateFormat.format(new Date(u.createdAt))}{u.status === 'SUSPENDED' && <b className="text-red-600">{' '}{tr('· موقوف')}</b>}</p>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
@@ -106,11 +106,11 @@ export function AdminUsersPage() {
                       {!u.isMe && (
                         <div className="flex justify-end gap-1">
                           {u.role === 'ADMIN'
-                            ? <Button size="sm" variant="ghost" title="إلغاء صلاحية مدير النظام" onClick={() => confirm(`إلغاء صلاحية مدير النظام عن ${u.name}؟`) && change.mutate({ id: u.id, role: 'USER' })}><ShieldOff className="size-4" /></Button>
-                            : <Button size="sm" variant="ghost" title="جعله مدير نظام" onClick={() => confirm(`منح ${u.name} صلاحية مدير النظام الكاملة؟`) && change.mutate({ id: u.id, role: 'ADMIN' })}><ShieldCheck className="size-4" /></Button>}
+                            ? <Button size="sm" variant="ghost" title={tr('إلغاء صلاحية مدير النظام')} onClick={() => confirm(tr('إلغاء صلاحية مدير النظام عن {0}؟', u.name)) && change.mutate({ id: u.id, role: 'USER' })}><ShieldOff className="size-4" /></Button>
+                            : <Button size="sm" variant="ghost" title={tr('جعله مدير نظام')} onClick={() => confirm(tr('منح {0} صلاحية مدير النظام الكاملة؟', u.name)) && change.mutate({ id: u.id, role: 'ADMIN' })}><ShieldCheck className="size-4" /></Button>}
                           {u.status === 'ACTIVE'
-                            ? <Button size="sm" variant="ghost" title="إيقاف الحساب" className="hover:text-red-600" onClick={() => confirm(`إيقاف حساب ${u.name}؟ سيُسجَّل خروجه فوراً.`) && change.mutate({ id: u.id, status: 'SUSPENDED' })}><UserX className="size-4" /></Button>
-                            : <Button size="sm" variant="ghost" title="إعادة تفعيل" onClick={() => change.mutate({ id: u.id, status: 'ACTIVE' })}><UserCheck className="size-4" /></Button>}
+                            ? <Button size="sm" variant="ghost" title={tr('إيقاف الحساب')} className="hover:text-red-600" onClick={() => confirm(tr('إيقاف حساب {0}؟ سيُسجَّل خروجه فوراً.', u.name)) && change.mutate({ id: u.id, status: 'SUSPENDED' })}><UserX className="size-4" /></Button>
+                            : <Button size="sm" variant="ghost" title={tr('إعادة تفعيل')} onClick={() => change.mutate({ id: u.id, status: 'ACTIVE' })}><UserCheck className="size-4" /></Button>}
                         </div>
                       )}
                     </td>
@@ -122,10 +122,10 @@ export function AdminUsersPage() {
         </Card>
       )}
       {pages > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)} · {numberFormat.format(q.data!.total)} مستخدم</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>التالي</Button>
+        <nav className="mt-6 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))} · {numberFormat.format(q.data!.total)}{' '}{tr('مستخدم')}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
     </>

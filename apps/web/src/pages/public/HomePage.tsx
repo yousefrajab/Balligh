@@ -11,7 +11,7 @@ import { accuracyQuality, BaseMap, usePreciseLocation, type PickedLocation } fro
 import { cx } from '../../components/ui';
 import { get } from '../../lib/api';
 import { DEFAULT_CENTER, distanceMeters, formatDistance, timeAgo, type PublicReport } from '../../lib/reports';
-import { numberFormat, LOCALE } from '../../i18n';
+import { numberFormat, LOCALE, tr, categoryName } from '../../i18n';
 
 type Summary = { reports: number; verified: number; closed: number; organizations: number; areas: number };
 
@@ -83,10 +83,10 @@ export function HomePage() {
                 <Marker key={r.reference} position={[r.latitude, r.longitude]} icon={r.status === 'CLOSED' ? solvedIcon : openIcon}>
                   <Popup>
                     <div dir="rtl" className="w-52 font-sans">
-                      <p className="!m-0 font-semibold">{r.category?.nameAr ?? 'مشكلة'}</p>
+                      <p className="!m-0 font-semibold">{categoryName(r.category) ?? tr('مشكلة')}</p>
                       <p className="!my-1 text-sm">{r.summary}</p>
-                      <p className="!m-0 text-xs text-muted">{r.status === 'CLOSED' ? 'تم حلّها' : 'قائمة'} · {timeAgo(r.createdAt)}</p>
-                      <Link to={`/reports/${r.reference}`} className="mt-1 inline-block text-sm font-semibold !text-brand-700">التفاصيل</Link>
+                      <p className="!m-0 text-xs text-muted">{r.status === 'CLOSED' ? tr('تم حلّها') : tr('قائمة')} · {timeAgo(r.createdAt)}</p>
+                      <Link to={`/reports/${r.reference}`} className="mt-1 inline-block text-sm font-semibold !text-brand-700">{tr('التفاصيل')}</Link>
                     </div>
                   </Popup>
                 </Marker>
@@ -102,7 +102,7 @@ export function HomePage() {
           </BaseMap>
 
           {/* Locate me, under Leaflet's zoom buttons */}
-          <button type="button" onClick={gps.state === 'locating' ? () => gps.stop() : gps.start} aria-label="حدّد موقعي" title="حدّد موقعي"
+          <button type="button" onClick={gps.state === 'locating' ? () => gps.stop() : gps.start} aria-label={tr('حدّد موقعي')} title={tr('حدّد موقعي')}
             className="absolute top-24 left-2.5 z-[500] flex size-11 items-center justify-center rounded-xl bg-surface text-brand-700 shadow-md ring-1 ring-line dark:text-brand-300">
             {gps.state === 'locating' ? <Loader2 className="size-5 animate-spin" /> : <LocateFixed className="size-5" />}
           </button>
@@ -111,28 +111,28 @@ export function HomePage() {
         {/* The sheet: one action, and what is around you */}
         <aside id="home-sheet" className="absolute inset-x-0 bottom-0 z-[600] max-h-[70%] overflow-y-auto rounded-t-3xl bg-surface p-4 shadow-[0_-8px_24px_rgba(0,0,0,.14)] sm:p-5 lg:static lg:max-h-none lg:w-[400px] lg:shrink-0 lg:rounded-none lg:border-s lg:border-line lg:shadow-none">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line lg:hidden" aria-hidden />
-          <h1 className="text-lg font-bold lg:text-2xl">شاهدت مشكلة في حيّك أو مخيمك؟</h1>
-          <p className="mt-1 hidden text-ink-2 lg:block">صوّرها وحدّد مكانها بدقة، وتصل إلى المنظمة المسؤولة عن المنطقة لتراجعها وتتابعها.</p>
+          <h1 className="text-lg font-bold lg:text-2xl">{tr('شاهدت مشكلة في حيّك أو مخيمك؟')}</h1>
+          <p className="mt-1 hidden text-ink-2 lg:block">{tr('صوّرها وحدّد مكانها بدقة، وتصل إلى المنظمة المسؤولة عن المنطقة لتراجعها وتتابعها.')}</p>
 
           <button type="button" onClick={reportHere}
             className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-lg font-bold text-white hover:bg-brand-800 active:scale-[.99] dark:bg-brand-500 dark:hover:bg-brand-400">
-            <Plus className="size-6" /> {me ? 'بلّغ عن مشكلة هنا' : 'بلّغ عن مشكلة'}
+            <Plus className="size-6" /> {me ? tr('بلّغ عن مشكلة هنا') : tr('بلّغ عن مشكلة')}
           </button>
 
           <div className="mt-3 min-h-6 text-sm" aria-live="polite">
             {gps.state === 'locating' && (
               <p className="flex items-center gap-2 text-ink-2"><Loader2 className="size-4 animate-spin" />
-                جارٍ تحديد موقعك{gps.best !== null ? <> · <bdi dir="ltr">±{numberFormat.format(Math.round(gps.best))}</bdi> م</> : '…'}</p>
+                {tr('جارٍ تحديد موقعك')}{gps.best !== null ? <> · <bdi dir="ltr">±{numberFormat.format(Math.round(gps.best))}</bdi>{' '}{tr('م')}</> : '…'}</p>
             )}
             {gps.state !== 'locating' && me && quality && (
               <p className={cx('flex flex-wrap items-center gap-x-2', quality.tone)}><MapPin className="size-4" />
-                موقعك بدقة {quality.label} · <bdi dir="ltr">±{numberFormat.format(Math.round(me.accuracy!))}</bdi> م
-                {around && <span className="text-ink-2">· {around.within500 ? `${numberFormat.format(around.within500)} مشكلة قائمة ضمن 500 م` : 'لا مشكلات منشورة قربك'}</span>}
+                {tr('موقعك بدقة')}{' '}{quality.label} · <bdi dir="ltr">±{numberFormat.format(Math.round(me.accuracy!))}</bdi>{' '}{tr('م')}
+                {around && <span className="text-ink-2">· {around.within500 ? tr('{0} مشكلة قائمة ضمن 500 م', numberFormat.format(around.within500)) : tr('لا مشكلات منشورة قربك')}</span>}
               </p>
             )}
             {!me && gps.state !== 'locating' && (
               <button type="button" onClick={gps.start} className="flex items-center gap-2 font-semibold text-brand-700 dark:text-brand-300">
-                <Crosshair className="size-4" /> أظهر المشكلات القريبة مني
+                <Crosshair className="size-4" />{' '}{tr('أظهر المشكلات القريبة مني')}
               </button>
             )}
             {gps.error && <p className="mt-1 text-red-600 dark:text-red-400">{gps.error}</p>}
@@ -145,7 +145,7 @@ export function HomePage() {
                   <Link to={`/reports/${r.reference}`} className="flex items-center gap-3 rounded-xl bg-surface-2 p-2.5 hover:bg-brand-50 dark:hover:bg-brand-900/30">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: OPEN }} aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{r.category?.nameAr ?? 'مشكلة'}</span>
+                      <span className="block truncate text-sm font-semibold">{categoryName(r.category) ?? tr('مشكلة')}</span>
                       <span className="block truncate text-xs text-muted">{r.summary}</span>
                     </span>
                     <span className="shrink-0 text-xs font-semibold text-ink-2">{formatDistance(d)}</span>
@@ -156,16 +156,16 @@ export function HomePage() {
           )}
 
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: OPEN }} /> مشكلة قائمة</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: SOLVED }} /> تم حلّها</span>
-            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: ME }} /> أنت</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: OPEN }} />{' '}{tr('مشكلة قائمة')}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: SOLVED }} />{' '}{tr('تم حلّها')}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: ME }} />{' '}{tr('أنت')}</span>
           </div>
 
           {summary.data && (
             <dl className="mt-5 hidden grid-cols-3 gap-2 border-t border-line pt-4 text-center lg:grid">
-              <Fact label="مشكلة موثّقة" value={summary.data.verified} />
-              <Fact label="تم حلّها" value={summary.data.closed} />
-              <Fact label="منظمة تتابع" value={summary.data.organizations} />
+              <Fact label={tr('مشكلة موثّقة')} value={summary.data.verified} />
+              <Fact label={tr('تم حلّها')} value={summary.data.closed} />
+              <Fact label={tr('منظمة تتابع')} value={summary.data.organizations} />
             </dl>
           )}
         </aside>
@@ -175,16 +175,16 @@ export function HomePage() {
       <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-[1fr_1.4fr]">
           <div>
-            <h2 className="text-2xl font-bold">كيف يصل بلاغك؟</h2>
-            <p className="mt-2 text-ink-2">لا يُنشر شيء دون مراجعة، ولا يظهر اسمك ولا موقعك الدقيق لأحد غير المراجعين.</p>
-            <Link to="/how-it-works" className="mt-4 inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300">التفاصيل <ArrowLeft className="size-4" /></Link>
+            <h2 className="text-2xl font-bold">{tr('كيف يصل بلاغك؟')}</h2>
+            <p className="mt-2 text-ink-2">{tr('لا يُنشر شيء دون مراجعة، ولا يظهر اسمك ولا موقعك الدقيق لأحد غير المراجعين.')}</p>
+            <Link to="/how-it-works" className="mt-4 inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300">{tr('التفاصيل')}{' '}<ArrowLeft className="flip-ltr size-4" /></Link>
           </div>
           <ol className="space-y-5">
             {[
-              ['صوّر وحدّد المكان', 'صورة واحدة ووصف قصير، والموقع من GPS جوالك بدقة أمتار.'],
-              ['يُصنَّف ويُرتَّب', 'يُقترح نوع المشكلة وخطورتها، ويُجمع ما يتكرر عن المكان نفسه.'],
-              ['تراجعه المنظمة المسؤولة', 'بلدية أو جمعية أو لجنة المخيم، فتوثّقه وتتابعه حتى الإغلاق.'],
-              ['تصلك كل خطوة', 'إشعار عند المراجعة والتوثيق والحل.'],
+              [tr('صوّر وحدّد المكان'), tr('صورة واحدة ووصف قصير، والموقع من GPS جوالك بدقة أمتار.')],
+              [tr('يُصنَّف ويُرتَّب'), tr('يُقترح نوع المشكلة وخطورتها، ويُجمع ما يتكرر عن المكان نفسه.')],
+              [tr('تراجعه المنظمة المسؤولة'), tr('بلدية أو جمعية أو لجنة المخيم، فتوثّقه وتتابعه حتى الإغلاق.')],
+              [tr('تصلك كل خطوة'), tr('إشعار عند المراجعة والتوثيق والحل.')],
             ].map(([title, text], i) => (
               <li key={title} className="flex gap-4">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 font-bold text-white dark:bg-brand-500">{numberFormat.format(i + 1)}</span>
@@ -195,8 +195,8 @@ export function HomePage() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-ink-2"><b className="text-ink">بلدية أو جمعية أو لجنة مخيم؟</b> استقبل بلاغات مناطقك مرتبة حسب الأولوية.</p>
-          <Link to="/contact" className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold hover:bg-surface-2">انضم كمنظمة</Link>
+          <p className="text-ink-2"><b className="text-ink">{tr('بلدية أو جمعية أو لجنة مخيم؟')}</b>{' '}{tr('استقبل بلاغات مناطقك مرتبة حسب الأولوية.')}</p>
+          <Link to="/contact" className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold hover:bg-surface-2">{tr('انضم كمنظمة')}</Link>
         </div>
       </section>
     </>

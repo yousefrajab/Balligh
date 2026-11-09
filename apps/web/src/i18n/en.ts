@@ -1,0 +1,163 @@
+import type { ar } from './ar';
+
+/** Same shape as the Arabic dictionary, every value a string: a missing key is a type error. */
+type Dict<T> = { [K in keyof T]: T[K] extends string ? string : Dict<T[K]> };
+
+/** English UI text (same keys as ar.ts). */
+export const en: Dict<typeof ar> = {
+  app: {
+    name: 'Balligh',
+    tagline: 'A platform to report and document problems in neighbourhoods and displacement sites',
+  },
+  nav: {
+    home: 'Home', about: 'About', how: 'How it works', organizations: 'Organizations', faq: 'FAQ',
+    contact: 'Contact us', privacy: 'Privacy', terms: 'Terms of use', login: 'Sign in', register: 'Create account',
+    report: 'Report a problem', dashboard: 'My dashboard', profile: 'Profile', logout: 'Sign out', menu: 'Menu',
+    theme: 'Toggle dark mode', skip: 'Skip to content', map: 'Map', stats: 'Statistics', newReport: 'New report', myReports: 'My reports',
+  },
+  roles: { USER: 'Reporter', ADMIN: 'System administrator', REVIEWER: 'Reviewer', ORG_ADMIN: 'Organization manager' },
+  orgTypes: { MUNICIPALITY: 'Municipality', NGO: 'NGO / community organization', CAMP_COMMITTEE: 'Camp committee', OTHER: 'Other' },
+  areaTypes: { NEIGHBORHOOD: 'Neighbourhood', CAMP: 'Camp', DISPLACEMENT_SITE: 'Displacement site' },
+  common: {
+    loading: 'Loading…', save: 'Save', saving: 'Saving…', send: 'Send', sending: 'Sending…', cancel: 'Cancel',
+    back: 'Back', retry: 'Try again', soon: 'Soon', optional: 'optional', learnMore: 'Learn more', yes: 'Yes', no: 'No',
+    close: 'Close', edit: 'Edit', delete: 'Delete', add: 'Add', create: 'Create', active: 'Active', suspended: 'Suspended',
+    showPassword: 'Show password', hidePassword: 'Hide password', or: 'or', home: 'Back to home',
+  },
+  auth: {
+    loginTitle: 'Welcome back', loginSubtitle: 'Sign in to follow your reports.', email: 'Email', password: 'Password',
+    remember: 'Remember me', forgot: 'Forgot your password?', submitLogin: 'Sign in', noAccount: 'No account yet?',
+    registerTitle: 'Create your account', registerSubtitle: 'One account to send reports and follow them.', name: 'Full name', phone: 'Phone number',
+    passwordHint: 'At least 8 characters, with a letter and a number.', submitRegister: 'Create account', haveAccount: 'Already have an account?',
+    agree: 'By creating an account you agree to the', and: 'and',
+    forgotTitle: 'Forgot your password?', forgotSubtitle: 'Enter your email and we will send you a link to set a new password.', sendLink: 'Send the link',
+    forgotSent: 'If this email is registered, a message will arrive within minutes. Check your inbox and spam folder.',
+    resetTitle: 'New password', resetSubtitle: 'Choose a new password for your account.', newPassword: 'New password',
+    submitReset: 'Save password', resetDone: 'Your password was changed. You can sign in now.',
+    verifyTitle: 'Email confirmation', verifying: 'Confirming your email…', verified: 'Your email is confirmed. Thank you!',
+    verifyBanner: 'You have not confirmed your email yet.', resend: 'Resend the confirmation link', resent: 'We sent a new link to your email.',
+    backToLogin: 'Back to sign in', missingToken: 'The link is incomplete. Open it directly from the email.',
+    devAccounts: 'Demo accounts',
+    invalidCredentials: 'Wrong email or password.',
+    emailTaken: 'This email is already registered. Try signing in.',
+    suspended: 'This account is suspended. Contact the platform administrators.',
+    invalidToken: 'The link is invalid or has expired. Ask for a new one.',
+    wrongCurrentPassword: 'The current password is not correct.',
+    adminCannotDelete: 'A system administrator account cannot be deleted. Hand the role to another administrator first.',
+    lastOrgAdmin: 'You are the only manager of an organization. Appoint another manager before deleting your account.',
+  },
+  status: { NEW: 'New', UNDER_REVIEW: 'Under review', VERIFIED: 'Verified', IN_PROGRESS: 'In progress', CLOSED: 'Resolved', REJECTED: 'Rejected', DUPLICATE: 'Duplicate' },
+  severity: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', CRITICAL: 'Critical' },
+  priority: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', URGENT: 'Urgent' },
+  reports: {
+    imageRequired: 'Add at least one photo of the problem.', invalidImage: 'The file is not a valid image (JPG, PNG, WEBP or HEIC).',
+    imageTooLarge: 'The image is larger than 8 MB.', tooManyImages: 'You can add up to 4 photos.',
+    tooManyReports: 'You sent many reports within an hour. Please try later.', guestsDisabled: 'Reporting without an account is switched off for now. Sign in or create an account to send the report.', unknownCategory: 'Unknown category.',
+    notFound: 'The report does not exist or you cannot view it.', alreadyReviewed: 'It can no longer be edited: the review has started.',
+    cannotConfirmOwn: 'You cannot confirm your own report.', analysisRunning: 'The analysis is already running.',
+  },
+  review: {
+    invalidTransition: 'The report cannot move to this status from its current one.',
+    reasonRequired: 'Write a reason for this action; the reporter will see it.',
+    action: {
+      UNDER_REVIEW: 'Start review', VERIFIED: 'Verify and publish', IN_PROGRESS: 'Start work', REJECTED: 'Reject', CLOSED: 'Close (resolved)', NEW: 'Back to new',
+    },
+    actionHint: {
+      UNDER_REVIEW: 'The reporter sees that the report is being reviewed.',
+      VERIFIED: 'The report appears on the public map at an approximate position, without the reporter’s name.',
+      IN_PROGRESS: 'The team started fixing the problem. The report stays public and the reporter sees that work is under way.',
+      REJECTED: 'The report is hidden from the public and the reason is sent to the reporter.',
+      CLOSED: 'The problem was fixed. The report stays visible as resolved.',
+      NEW: 'The report goes back to the waiting list.',
+    },
+  },
+  org: {
+    alreadyMember: 'This person is already a member of the organization.', userSuspended: 'This account was suspended by the system administrators.',
+    notYourself: 'You cannot change your own permissions. Ask another manager.', lastAdmin: 'The organization must keep at least one active manager.',
+  },
+  invitations: {
+    invalid: 'The invitation link is invalid or was cancelled.', used: 'This invitation was already used.', expired: 'The invitation has expired. Ask for a new one.',
+    wrongAccount: 'This invitation is for another email. Sign in with the account that received it.',
+  },
+  areas: {
+    selfIntersecting: 'The area outline crosses itself. Draw the points in order around the edge.',
+    badSize: 'The area size is not realistic (too small or too large).',
+  },
+  admin: {
+    notYourself: 'You cannot change your own account here.', lastAdmin: 'At least one active system administrator is required.',
+    codeTaken: 'This code is used by another category.', otherRequired: 'The “Other” category is always required and cannot be switched off.',
+  },
+  audit: {
+    'report.status': 'Report status changed', 'report.edit': 'Report classification/priority edited', 'duplicate.merge': 'Duplicate merged', 'duplicate.reject': 'Marked “not duplicates”',
+    'member.add': 'Member added', 'member.invite': 'Member invited', 'member.inviteRevoke': 'Invitation cancelled', 'member.join': 'Invitation accepted', 'member.update': 'Member edited', 'member.remove': 'Member removed',
+    'area.create': 'Area created', 'area.update': 'Area edited', 'area.delete': 'Area deleted',
+    'organization.create': 'Organization created', 'organization.update': 'Organization edited', 'organization.suspend': 'Organization suspended', 'organization.activate': 'Organization activated',
+    'export.csv': 'CSV export', 'experiment.create': 'Experiment created', 'experiment.import': 'Samples imported', 'experiment.run': 'Experiment run',
+    'experiment.delete': 'Experiment deleted', 'report.aiDraft': 'AI draft for a report', 'chat.aiSuggest': 'AI-suggested reply', 'user.update': 'User edited', 'category.create': 'Category added', 'category.update': 'Category edited', 'settings.update': 'Settings changed',
+    'auth.login': 'Sign in', 'auth.logout': 'Sign out', 'auth.logoutAll': 'Signed out of all devices', 'auth.accountDeleted': 'Account deleted', 'report.create': 'Report sent', 'auth.register': 'Account created', 'auth.passwordReset': 'Password recovered', 'auth.passwordChanged': 'Password changed',
+  },
+  experiments: {
+    noSamples: 'Add samples before running.', running: 'The experiment is already running.',
+    locked: 'Settings and samples cannot change once the experiment has run; the results depend on them. Create a new experiment.',
+  },
+  duplicates: {
+    alreadyDecided: 'This pair was already decided.', originalClosed: 'The original report is closed or rejected; nothing can be merged into it.',
+    alreadyDuplicate: 'This report is already marked as a duplicate.',
+  },
+  notifications: {
+    chatMessage: 'New message from {team} about your report {reference}.',
+    orgAdded: 'You were added to “{organization}” as {role}. The review tools are in the side menu.',
+    statusChanged: 'Your report {reference} is now “{to}”.',
+    categoryChanged: 'A reviewer corrected the category of your report {reference} to “{category}”.',
+    confirmed: 'Someone else confirmed your report {reference}. Confirmations: {count}.',
+    analysisDone: 'The automatic classification of your report {reference} is done.',
+    markedDuplicate: 'Your report {reference} is about the same problem as {original}, so it was added to it as a confirmation. Thank you.',
+    analysisDoneWithCategory: 'The automatic classification of your report {reference} is done: it looks like “{category}”.',
+  },
+  profile: {
+    title: 'Profile', subtitle: 'Your details, password and notifications.', details: 'Personal details', saved: 'Changes saved.',
+    passwordTitle: 'Change password', currentPassword: 'Current password', changePassword: 'Change password',
+    passwordChanged: 'Your password was changed.', memberships: 'My organizations', noMemberships: 'You are not a member of any organization.',
+    notifTitle: 'Notifications', notifSubtitle: 'Choose what reaches you in the platform, by email and on your device.', inApp: 'In the app', byEmail: 'By email', onDevice: 'On device',
+    notifSaved: 'Notification preferences saved.',
+    groups: {
+      reportUpdates: 'Updates on my reports', reportUpdatesHint: 'Status or category changes, analysis finished, linked to a duplicate.',
+      confirmations: 'Confirmations by others', confirmationsHint: 'When someone confirms the problem you reported.',
+      messages: 'Messages from the responsible team', messagesHint: 'Replies in the report conversation.',
+      organization: 'Organizations', organizationHint: 'When you are added to an organization.',
+    },
+    dangerTitle: 'Delete account',
+    dangerText: 'Your personal data is deleted for good (name, email, phone, notifications). Your reports stay, without your name, because teams may already be working on them.',
+    deleteButton: 'Delete my account', deleteConfirmTitle: 'Delete the account for good?', deleteConfirmText: 'This cannot be undone. Enter your password to confirm.',
+    deleteUnderstand: 'I understand that deletion is permanent', deleteFinal: 'Delete the account',
+  },
+  dashboard: {
+    hello: 'Hello, {name}', citizenSubtitle: 'Send reports and follow their status from here.',
+    reviewerSubtitle: 'Reports waiting for your review in your organization’s areas.', adminSubtitle: 'An overview of the platform.',
+    nextStep: 'Next step', nextStepText: 'Reports with photos and location, analysed by AI, are being built now.',
+  },
+  contact: {
+    title: 'Contact us', subtitle: 'A question, a suggestion, or your organization wants to join? Write to us.', name: 'Name', email: 'Email',
+    subject: 'Subject', body: 'Message', sent: 'Your message arrived, thank you. We will reply soon.',
+  },
+  validation: {
+    required: 'This field is required.', email: 'Enter a valid email address.', nameMin: 'The name is too short.', nameMax: 'The name is too long.',
+    passwordMin: 'The password needs at least 8 characters.', passwordMax: 'The password is too long.', passwordLetter: 'The password must contain a letter.',
+    passwordDigit: 'The password must contain a number.', messageMin: 'The message is too short.', descriptionMin: 'Write a clearer description (at least 10 characters).',
+    descriptionMax: 'The description is too long.', messageMax: 'The message is too long.', url: 'Enter a valid link starting with https://', code: 'Use capital English letters, digits and _ only.',
+    icon: 'Invalid icon name.', color: 'Choose a valid colour.', polygonPoints: 'Draw at least three points.', polygonClosed: 'The area outline must be closed.',
+    weightsZero: 'At least one weight must be above zero.', dateOrder: 'The start date is after the end date.', futureDate: 'The date cannot be in the future.',
+  },
+  briefing: { tooSoon: 'A summary was written a few minutes ago. Wait a little before writing a new one (the free Gemini quota is limited).' },
+  push: {
+    failed: 'Notifications could not be switched on in this browser. In a private window, open the site in a normal window and try again.',
+    disabled: 'Device notifications are not enabled on the server.',
+  },
+  errors: {
+    network: 'Could not reach the server. Check your connection and try again.', server: 'Something went wrong. Please try again.',
+    validation: 'Check the highlighted fields.', unauthorized: 'Sign in to continue.', forbidden: 'You do not have permission for this action.',
+    notFound: 'We could not find what you are looking for.', routeNotFound: 'We could not find what you are looking for.', conflict: 'The data conflicts.', badRequest: 'Invalid request.',
+    tooManyRequests: 'Too many attempts. Wait a little and try again.',
+    pageNotFound: 'Page not found', pageNotFoundText: 'The link may have changed or the page was removed.',
+  },
+};

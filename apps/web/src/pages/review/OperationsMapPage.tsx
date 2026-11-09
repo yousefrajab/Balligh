@@ -15,14 +15,14 @@ import { Alert, cx, PageHeader } from '../../components/ui';
 import { get } from '../../lib/api';
 import { PRIORITY_COLOR, timeAgo, type Category } from '../../lib/reports';
 import type { MapPoint, ReviewArea } from '../../lib/review';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr, categoryName } from '../../i18n';
 
 const DEFAULT_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'];
 const PERIODS = [
-  { value: '', label: 'كل الفترات' },
-  { value: '7', label: 'آخر 7 أيام' },
-  { value: '30', label: 'آخر 30 يوماً' },
-  { value: '90', label: 'آخر 90 يوماً' },
+  { value: '', label: tr('كل الفترات') },
+  { value: '7', label: tr('آخر 7 أيام') },
+  { value: '30', label: tr('آخر 30 يوماً') },
+  { value: '90', label: tr('آخر 90 يوماً') },
 ];
 const SIZE: Record<PriorityLevel, number> = { LOW: 16, MEDIUM: 20, HIGH: 24, URGENT: 28 };
 
@@ -67,13 +67,13 @@ export function OperationsMapPage() {
 
   return (
     <>
-      <PageHeader title="خريطة العمليات" subtitle="البلاغات في مناطقك بمواقعها الدقيقة. الخريطة الحرارية تُظهر أين تتركز المشكلات." />
+      <PageHeader title={tr('خريطة العمليات')} subtitle={tr('البلاغات في مناطقك بمواقعها الدقيقة. الخريطة الحرارية تُظهر أين تتركز المشكلات.')} />
 
       <div className="mb-4 flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="me-2 inline-flex rounded-xl bg-surface-2 p-1" role="tablist" aria-label="نوع العرض">
-            <ViewTab active={view === 'pins'} onClick={() => update({ view: null })} Icon={MapPin} label="نقاط" />
-            <ViewTab active={view === 'heat'} onClick={() => update({ view: 'heat' })} Icon={Flame} label="حرارية" />
+          <div className="me-2 inline-flex rounded-xl bg-surface-2 p-1" role="tablist" aria-label={tr('نوع العرض')}>
+            <ViewTab active={view === 'pins'} onClick={() => update({ view: null })} Icon={MapPin} label={tr('نقاط')} />
+            <ViewTab active={view === 'heat'} onClick={() => update({ view: 'heat' })} Icon={Flame} label={tr('حرارية')} />
           </div>
           {REPORT_STATUSES.map((s) => (
             <button key={s} type="button" aria-pressed={statuses.includes(s)} onClick={() => toggleStatus(s)}
@@ -83,22 +83,22 @@ export function OperationsMapPage() {
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
-          <select aria-label="الفئة" value={category} onChange={(e) => update({ category: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
-            <option value="">كل الفئات</option>
-            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{c.nameAr}</option>)}
+          <select aria-label={tr('الفئة')} value={category} onChange={(e) => update({ category: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+            <option value="">{tr('كل الفئات')}</option>
+            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{categoryName(c)}</option>)}
           </select>
-          <select aria-label="الأولوية" value={priority} onChange={(e) => update({ priority: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
-            <option value="">كل مستويات الأولوية</option>
+          <select aria-label={tr('الأولوية')} value={priority} onChange={(e) => update({ priority: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+            <option value="">{tr('كل مستويات الأولوية')}</option>
             {[...PRIORITY_LEVELS].reverse().map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}
           </select>
-          <select aria-label="الفترة" value={days} onChange={(e) => update({ days: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
+          <select aria-label={tr('الفترة')} value={days} onChange={(e) => update({ days: e.target.value || null })} className="h-10 rounded-xl border border-line bg-surface px-3 text-sm">
             {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
         </div>
       </div>
 
       {q.isError && <div className="mb-4"><Alert tone="error">{errorText(q.error)}</Alert></div>}
-      {q.data?.truncated && <div className="mb-4"><Alert tone="info">تُعرض أحدث 3000 بلاغ فقط. ضيّق التصفية لرؤية الباقي.</Alert></div>}
+      {q.data?.truncated && <div className="mb-4"><Alert tone="info">{tr('تُعرض أحدث 3000 بلاغ فقط. ضيّق التصفية لرؤية الباقي.')}</Alert></div>}
 
       <div className="relative">
         <BaseMap className={cx('h-[65vh] min-h-[420px]', q.isFetching && 'opacity-80')}>
@@ -112,7 +112,7 @@ export function OperationsMapPage() {
         </BaseMap>
 
         <div className="pointer-events-none absolute bottom-3 start-3 z-[500] rounded-xl bg-surface/95 p-3 text-xs shadow-md ring-1 ring-line">
-          <p className="mb-1.5 font-semibold">{numberFormat.format(points.length)} بلاغ</p>
+          <p className="mb-1.5 font-semibold">{tr('{0} بلاغ', numberFormat.format(points.length))}</p>
           {view === 'pins' ? (
             <ul className="space-y-1">
               {[...PRIORITY_LEVELS].reverse().map((p) => (
@@ -125,7 +125,7 @@ export function OperationsMapPage() {
           ) : (
             <div>
               <div className="h-2 w-36 rounded-full" style={{ background: 'linear-gradient(to left, #3b82f6, #22c55e, #eab308, #f97316, #dc2626)' }} />
-              <div className="mt-1 flex justify-between text-muted"><span>أقل</span><span>أكثر وأخطر</span></div>
+              <div className="mt-1 flex justify-between text-muted"><span>{tr('أقل')}</span><span>{tr('أكثر وأخطر')}</span></div>
             </div>
           )}
         </div>
@@ -159,7 +159,7 @@ function Pins({ points }: { points: MapPoint[] }) {
                 {p.confirmationsCount > 0 && <span className="inline-flex items-center gap-1"><Users className="size-3" /> {numberFormat.format(p.confirmationsCount)}</span>}
                 <span dir="ltr">{p.reference}</span>
               </p>
-              <Link to={`/app/review/${p.id}`} className="inline-block text-sm font-semibold !text-brand-700">فتح للمراجعة ←</Link>
+              <Link to={`/app/review/${p.id}`} className="inline-block text-sm font-semibold !text-brand-700">{tr('فتح للمراجعة ←')}</Link>
             </div>
           </Popup>
         </Marker>

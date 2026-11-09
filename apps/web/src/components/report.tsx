@@ -2,7 +2,7 @@
 import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
 import { Clock, ImageOff, MapPin, Users } from 'lucide-react';
 import { Link } from 'react-router';
-import { dateTimeFormat, numberFormat, t } from '../i18n';
+import { dateTimeFormat, numberFormat, t, tr, categoryName } from '../i18n';
 import { PRIORITY_COLOR, SEVERITY_STYLE, STATUS_STYLE, timeAgo, type Category, type HistoryEntry, type Report } from '../lib/reports';
 import { cx } from './ui';
 
@@ -11,24 +11,24 @@ export function StatusBadge({ status }: { status: ReportStatus }) {
 }
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', SEVERITY_STYLE[severity])}>خطورة {t(`severity.${severity}`)}</span>;
+  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', SEVERITY_STYLE[severity])}>{tr('خطورة')}{' '}{t(`severity.${severity}`)}</span>;
 }
 
 export function PriorityBadge({ level, score }: { level: PriorityLevel; score?: number }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold" title="درجة الأولوية">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold" title={tr('درجة الأولوية')}>
       <span className="size-2 rounded-full" style={{ background: PRIORITY_COLOR[level] }} aria-hidden />
-      أولوية {t(`priority.${level}`)}{score !== undefined && ` · ${numberFormat.format(score)}`}
+      {tr('أولوية')}{' '}{t(`priority.${level}`)}{score !== undefined && ` · ${numberFormat.format(score)}`}
     </span>
   );
 }
 
-export function CategoryChip({ category }: { category: Pick<Category, 'nameAr' | 'color'> | null }) {
-  if (!category) return <span className="text-sm text-muted">بانتظار التصنيف</span>;
+export function CategoryChip({ category }: { category: (Pick<Category, 'nameAr' | 'color'> & { nameEn?: string | null }) | null }) {
+  if (!category) return <span className="text-sm text-muted">{tr('بانتظار التصنيف')}</span>;
   return (
     <span className="inline-flex items-center gap-1.5 text-sm font-medium">
       <span className="size-2.5 rounded-full" style={{ background: category.color }} aria-hidden />
-      {category.nameAr}
+      {categoryName(category)}
     </span>
   );
 }
@@ -68,8 +68,8 @@ export function Timeline({ history }: { history: HistoryEntry[] }) {
             <time className="text-xs text-muted">{dateTimeFormat.format(new Date(h.createdAt))}</time>
           </div>
           <p className="mt-1 text-sm text-ink-2">
-            {h.fromStatus ? `${t(`status.${h.fromStatus}`)} ← ${t(`status.${h.toStatus}`)}` : 'أُرسل البلاغ'}
-            {h.by ? ` · ${h.by}` : h.fromStatus ? ' · مراجع' : ''}
+            {h.fromStatus ? `${t(`status.${h.fromStatus}`)} ← ${t(`status.${h.toStatus}`)}` : tr('أُرسل البلاغ')}
+            {h.by ? ` · ${h.by}` : h.fromStatus ? tr(' · مراجع') : ''}
           </p>
           {h.reason && <p className="mt-1 rounded-lg bg-surface-2 p-2 text-sm">{h.reason}</p>}
         </li>

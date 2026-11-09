@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { Crosshair, Hand, Loader2, Satellite, Square } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Circle, LayersControl, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { numberFormat } from '../i18n';
+import { numberFormat, tr } from '../i18n';
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '../lib/reports';
 import { cx } from './ui';
 
@@ -29,8 +29,8 @@ export function BaseMap({ center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, classNam
       <MapContainer center={center} zoom={zoom} maxZoom={MAX_ZOOM} scrollWheelZoom className="size-full" attributionControl>
         {satellite ? (
           <LayersControl position="topright">
-            <LayersControl.BaseLayer checked={!startOnSatellite} name="خريطة">{STREETS}</LayersControl.BaseLayer>
-            <LayersControl.BaseLayer checked={startOnSatellite} name="قمر صناعي">{SATELLITE}</LayersControl.BaseLayer>
+            <LayersControl.BaseLayer checked={!startOnSatellite} name={tr('خريطة')}>{STREETS}</LayersControl.BaseLayer>
+            <LayersControl.BaseLayer checked={startOnSatellite} name={tr('قمر صناعي')}>{SATELLITE}</LayersControl.BaseLayer>
           </LayersControl>
         ) : STREETS}
         {children}
@@ -74,10 +74,10 @@ const TARGET_METERS = 10;
 const TIMEOUT_MS = 30_000;
 
 export function accuracyQuality(m: number) {
-  if (m <= 10) return { label: 'ممتازة', tone: 'text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500' };
-  if (m <= 25) return { label: 'جيدة', tone: 'text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500' };
-  if (m <= 60) return { label: 'مقبولة', tone: 'text-amber-700 dark:text-amber-300', bar: 'bg-amber-500' };
-  return { label: 'ضعيفة', tone: 'text-red-700 dark:text-red-300', bar: 'bg-red-500' };
+  if (m <= 10) return { label: tr('ممتازة'), tone: 'text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500' };
+  if (m <= 25) return { label: tr('جيدة'), tone: 'text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500' };
+  if (m <= 60) return { label: tr('مقبولة'), tone: 'text-amber-700 dark:text-amber-300', bar: 'bg-amber-500' };
+  return { label: tr('ضعيفة'), tone: 'text-red-700 dark:text-red-300', bar: 'bg-red-500' };
 }
 
 const zoomFor = (accuracy?: number) => (accuracy === undefined || accuracy <= 15 ? 19 : accuracy <= 50 ? 18 : accuracy <= 150 ? 17 : 16);
@@ -105,11 +105,11 @@ export function usePreciseLocation(onFix: (v: PickedLocation) => void) {
   function start() {
     setError(null);
     if (!window.isSecureContext) {
-      setError('المتصفح يمنع تحديد الموقع لأن الصفحة غير آمنة (HTTP). افتح الموقع عبر HTTPS، أو حدّد المكان على الخريطة.');
+      setError(tr('المتصفح يمنع تحديد الموقع لأن الصفحة غير آمنة (HTTP). افتح الموقع عبر HTTPS، أو حدّد المكان على الخريطة.'));
       setState('error');
       return;
     }
-    if (!navigator.geolocation) { setError('هذا المتصفح لا يدعم تحديد الموقع. حدّد المكان على الخريطة.'); setState('error'); return; }
+    if (!navigator.geolocation) { setError(tr('هذا المتصفح لا يدعم تحديد الموقع. حدّد المكان على الخريطة.')); setState('error'); return; }
     bestRef.current = null;
     setBest(null);
     setReadings(0);
@@ -137,8 +137,8 @@ export function usePreciseLocation(onFix: (v: PickedLocation) => void) {
       (err) => {
         if (bestRef.current !== null) return stop(); // keep what we already have
         setError(err.code === err.PERMISSION_DENIED
-          ? 'لم تسمح للموقع بالوصول إلى موقعك. فعّله من إعدادات المتصفح، أو حدّد المكان على الخريطة.'
-          : 'تعذّر الحصول على إشارة الموقع. جرّب في مكان مكشوف، أو حدّد المكان على الخريطة.');
+          ? tr('لم تسمح للموقع بالوصول إلى موقعك. فعّله من إعدادات المتصفح، أو حدّد المكان على الخريطة.')
+          : tr('تعذّر الحصول على إشارة الموقع. جرّب في مكان مكشوف، أو حدّد المكان على الخريطة.'));
         stop('error');
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: TIMEOUT_MS },
@@ -187,22 +187,22 @@ export function LocationPicker({ value, onChange, className }: { value: PickedLo
         {gps.state === 'locating' ? (
           <button type="button" onClick={() => gps.stop()}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white">
-            <Loader2 className="size-4 animate-spin" /> جارٍ تحسين الدقة… <Square className="size-3.5" /> إيقاف
+            <Loader2 className="size-4 animate-spin" />{' '}{tr('جارٍ تحسين الدقة…')}{' '}<Square className="size-3.5" />{' '}{tr('أوقف')}
           </button>
         ) : (
           <button type="button" onClick={gps.start}
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold hover:bg-surface-2">
-            <Crosshair className="size-4 text-brand-600" /> {value?.source === 'gps' ? 'أعد تحديد موقعي' : 'حدّد موقعي بدقة'}
+            <Crosshair className="size-4 text-brand-600" /> {value?.source === 'gps' ? tr('أعد تحديد موقعي') : tr('حدّد موقعي بدقة')}
           </button>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Hand className="size-4" /> أو انقر على الخريطة واسحب الدبوس إلى المكان الصحيح.</span>
+        <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Hand className="size-4" />{' '}{tr('أو انقر على الخريطة واسحب الدبوس إلى المكان الصحيح.')}</span>
       </div>
 
       {gps.state === 'locating' && (
         <p className="text-sm text-ink-2" role="status">
-          ابقَ في مكانك قليلاً، والأفضل في مكان مكشوف. {gps.best !== null
-            ? <>أفضل دقة حتى الآن <b><bdi dir="ltr">±{numberFormat.format(Math.round(gps.best))}</bdi> م</b> من {numberFormat.format(gps.readings)} قراءة.</>
-            : 'ننتظر إشارة الموقع…'}
+          {tr('ابقَ في مكانك قليلاً، والأفضل في مكان مكشوف.')}{' '}{gps.best !== null
+            ? <>{tr('أفضل دقة حتى الآن')}{' '}<b><bdi dir="ltr">±{numberFormat.format(Math.round(gps.best))}</bdi>{' '}{tr('م')}</b>{' '}{tr('من')}{' '}{numberFormat.format(gps.readings)}{' '}{tr('قراءة.')}</>
+            : tr('ننتظر إشارة الموقع…')}
         </p>
       )}
       {gps.error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{gps.error}</p>}
@@ -223,9 +223,9 @@ export function LocationPicker({ value, onChange, className }: { value: PickedLo
       {value && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {q ? (
-            <span className={cx('font-semibold', q.tone)}>دقة {q.label} <bdi dir="ltr">±{numberFormat.format(Math.round(value.accuracy!))}</bdi> م</span>
+            <span className={cx('font-semibold', q.tone)}>{tr('دقة')}{' '}{q.label} <bdi dir="ltr">±{numberFormat.format(Math.round(value.accuracy!))}</bdi>{' '}{tr('م')}</span>
           ) : (
-            <span className="font-semibold text-brand-700 dark:text-brand-300">حُدّد يدوياً على الخريطة</span>
+            <span className="font-semibold text-brand-700 dark:text-brand-300">{tr('حُدّد يدوياً على الخريطة')}</span>
           )}
           <span className="text-muted" dir="ltr">{value.latitude.toFixed(6)}, {value.longitude.toFixed(6)}</span>
         </div>
@@ -233,8 +233,7 @@ export function LocationPicker({ value, onChange, className }: { value: PickedLo
       {weak && (
         <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           <Satellite className="mt-0.5 size-4 shrink-0" />
-          الدقة محدودة (الحاسوب بلا GPS يقدّر موقعه من شبكة الواي فاي). افتح عرض «قمر صناعي» من زر الطبقات أعلى الخريطة،
-          ثم اسحب الدبوس إلى مكان المشكلة بالضبط.
+          {tr('الدقة محدودة (الحاسوب بلا GPS يقدّر موقعه من شبكة الواي فاي). افتح عرض «قمر صناعي» من زر الطبقات أعلى الخريطة، ثم اسحب الدبوس إلى مكان المشكلة بالضبط.')}
         </p>
       )}
     </div>

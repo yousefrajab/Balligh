@@ -5,7 +5,7 @@ import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
-import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
+import { dateTimeFormat, errorText, numberFormat, tr } from '../../i18n';
 
 type Message = { id: number; name: string; email: string; subject: string; body: string; readAt: string | null; createdAt: string };
 
@@ -25,18 +25,18 @@ export function AdminMessagesPage() {
 
   return (
     <>
-      <PageHeader title="رسائل التواصل" subtitle="ما يصل من نموذج «تواصل معنا» في الموقع العام." />
+      <PageHeader title={tr('رسائل التواصل')} subtitle={tr('ما يصل من نموذج «تواصل معنا» في الموقع العام.')} />
       <div className="mb-4 flex gap-2" role="tablist">
         {[false, true].map((v) => (
           <button key={String(v)} role="tab" aria-selected={unreadOnly === v} onClick={() => { setUnreadOnly(v); setPage(1); }}
             className={cx('rounded-full px-4 py-1.5 text-sm font-medium', unreadOnly === v ? 'bg-brand-600 text-white' : 'bg-surface text-ink-2 ring-1 ring-line')}>
-            {v ? `غير المقروءة (${numberFormat.format(q.data?.unread ?? 0)})` : 'الكل'}
+            {v ? tr('غير المقروءة ({0})', numberFormat.format(q.data?.unread ?? 0)) : tr('الكل')}
           </button>
         ))}
       </div>
       {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
-      {q.data?.messages.length === 0 && <Card className="text-center text-muted">لا رسائل.</Card>}
+      {q.data?.messages.length === 0 && <Card className="text-center text-muted">{tr('لا رسائل.')}</Card>}
       {!!q.data?.messages.length && (
         <Card className="p-0">
           <ul className="divide-y divide-line">
@@ -54,8 +54,8 @@ export function AdminMessagesPage() {
                 {open === m.id && (
                   <div className="px-12 pb-4">
                     <p className="whitespace-pre-line leading-7 text-ink-2">{m.body}</p>
-                    <a href={`mailto:${m.email}?subject=${encodeURIComponent(`رد: ${m.subject}`)}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300">
-                      <Reply className="size-4" /> الرد بالبريد
+                    <a href={`mailto:${m.email}?subject=${encodeURIComponent(tr('رد: {0}', m.subject))}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300">
+                      <Reply className="size-4" />{' '}{tr('الرد بالبريد')}
                     </a>
                   </div>
                 )}
@@ -65,10 +65,10 @@ export function AdminMessagesPage() {
         </Card>
       )}
       {pages > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)}</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>التالي</Button>
+        <nav className="mt-6 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>{tr('التالي')}</Button>
         </nav>
       )}
     </>

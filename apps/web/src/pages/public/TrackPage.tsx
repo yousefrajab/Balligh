@@ -8,7 +8,7 @@ import { CategoryChip, StatusBadge, Timeline } from '../../components/report';
 import { Alert, Button, buttonClass, Card } from '../../components/ui';
 import { get } from '../../lib/api';
 import type { Category, HistoryEntry } from '../../lib/reports';
-import { dateTimeFormat, errorText } from '../../i18n';
+import { dateTimeFormat, errorText, tr } from '../../i18n';
 
 type Tracked = {
   reference: string; status: ReportStatus; description: string; summary: string | null; category: Category | null;
@@ -39,17 +39,17 @@ export function TrackPage() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       {params.get('created') && (
         <div className="mb-5">
-          <Alert tone="success">وصل بلاغك برقم <b dir="ltr">{reference}</b>. شكراً لك! سيصل إلى الجهة المسؤولة عن المنطقة لمراجعته.</Alert>
+          <Alert tone="success">{tr('وصل بلاغك برقم')}{' '}<b dir="ltr">{reference}</b>{tr('. شكراً لك! سيصل إلى الجهة المسؤولة عن المنطقة لمراجعته.')}</Alert>
         </div>
       )}
-      {!key && <Alert tone="error">الرابط غير مكتمل. افتح رابط المتابعة كما حصلت عليه بعد إرسال البلاغ.</Alert>}
+      {!key && <Alert tone="error">{tr('الرابط غير مكتمل. افتح رابط المتابعة كما حصلت عليه بعد إرسال البلاغ.')}</Alert>}
       {q.isLoading && <ListSkeleton count={2} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
 
       {r && (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold">متابعة البلاغ <span dir="ltr">{r.reference}</span></h1>
+            <h1 className="text-2xl font-bold">{tr('متابعة البلاغ')}{' '}<span dir="ltr">{r.reference}</span></h1>
             <StatusBadge status={r.status} />
           </div>
 
@@ -57,23 +57,23 @@ export function TrackPage() {
 
           <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr]">
             <Card>
-              <h2 className="mb-3 text-lg font-semibold">ما أرسلته</h2>
+              <h2 className="mb-3 text-lg font-semibold">{tr('ما أرسلته')}</h2>
               <div className="mb-2 flex flex-wrap items-center gap-2"><CategoryChip category={r.category} />{r.area && <span className="text-sm text-muted">{r.area.name}</span>}</div>
               <p className="whitespace-pre-line leading-7 text-ink-2">{r.description}</p>
-              <p className="mt-3 text-xs text-muted">أُرسل {dateTimeFormat.format(new Date(r.createdAt))}</p>
-              {r.closeReason && <p className="mt-3 rounded-lg bg-surface-2 p-3 text-sm"><b>النتيجة:</b> {r.closeReason}</p>}
-              {r.isPubliclyVisible && <Link to={`/reports/${r.reference}`} className="mt-3 inline-block text-sm font-medium text-brand-700 dark:text-brand-300">صفحته العامة على الخريطة ←</Link>}
+              <p className="mt-3 text-xs text-muted">{tr('أُرسل')}{' '}{dateTimeFormat.format(new Date(r.createdAt))}</p>
+              {r.closeReason && <p className="mt-3 rounded-lg bg-surface-2 p-3 text-sm"><b>{tr('النتيجة:')}</b> {r.closeReason}</p>}
+              {r.isPubliclyVisible && <Link to={`/reports/${r.reference}`} className="mt-3 inline-block text-sm font-medium text-brand-700 dark:text-brand-300">{tr('صفحته العامة على الخريطة ←')}</Link>}
             </Card>
             <Card>
-              <h2 className="mb-4 text-lg font-semibold">مراحل البلاغ</h2>
+              <h2 className="mb-4 text-lg font-semibold">{tr('مراحل البلاغ')}</h2>
               <Timeline history={history} />
             </Card>
           </div>
 
           <Card className="mt-5 flex flex-wrap items-center gap-4">
             <UserPlus className="size-6 text-brand-600" aria-hidden />
-            <p className="min-w-60 flex-1 text-sm text-ink-2">بحساب مجاني تتابع كل بلاغاتك في مكان واحد، وتصلك الإشعارات، وتتحدث مع الجهة المختصة مباشرة.</p>
-            <Link to="/register" className={buttonClass('secondary', 'sm')}>أنشئ حساباً</Link>
+            <p className="min-w-60 flex-1 text-sm text-ink-2">{tr('بحساب مجاني تتابع كل بلاغاتك في مكان واحد، وتصلك الإشعارات، وتتحدث مع الجهة المختصة مباشرة.')}</p>
+            <Link to="/register" className={buttonClass('secondary', 'sm')}>{tr('أنشئ حساباً')}</Link>
           </Card>
         </>
       )}
@@ -87,11 +87,11 @@ function SaveLinkCard() {
   return (
     <Card className="flex flex-wrap items-center gap-3 border-amber-300 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/20">
       <Link2 className="size-5 text-amber-700 dark:text-amber-300" aria-hidden />
-      <p className="min-w-60 flex-1 text-sm">احفظ رابط هذه الصفحة: هو الطريقة الوحيدة لمتابعة بلاغك دون حساب. حُفظ أيضاً على هذا الجهاز.</p>
+      <p className="min-w-60 flex-1 text-sm">{tr('احفظ رابط هذه الصفحة: هو الطريقة الوحيدة لمتابعة بلاغك دون حساب. حُفظ أيضاً على هذا الجهاز.')}</p>
       <Button size="sm" variant="secondary" onClick={async () => {
         try { await navigator.clipboard.writeText(window.location.href.replace(/[?&]created=1/, '')); setCopied(true); } catch { /* no clipboard */ }
       }}>
-        {copied ? <><Check className="size-4" /> نُسخ</> : <><Copy className="size-4" /> نسخ الرابط</>}
+        {copied ? <><Check className="size-4" />{' '}{tr('نُسخ')}</> : <><Copy className="size-4" />{' '}{tr('نسخ الرابط')}</>}
       </Button>
     </Card>
   );

@@ -9,7 +9,7 @@ import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import type { ReviewDetails } from '../../lib/review';
-import { dateTimeFormat, errorText, t } from '../../i18n';
+import { dateTimeFormat, errorText, t, tr, categoryName } from '../../i18n';
 import { ChatPanel } from '../../components/chat';
 import { Gallery } from '../app/ReportDetailsPage';
 import { ACTION_VARIANT, StatusDialog } from './report/StatusDialog';
@@ -43,7 +43,7 @@ export function ReviewReportPage() {
   return (
     <>
       <Link to="/app/review" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink">
-        <ArrowRight className="size-4" /> قائمة المراجعة
+        <ArrowRight className="flip-ltr size-4" />{' '}{tr('قائمة المراجعة')}
       </Link>
 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
@@ -53,17 +53,17 @@ export function ReviewReportPage() {
             {report.severity && <SeverityBadge severity={report.severity} />}
             <PriorityBadge level={report.priorityLevel} score={report.priorityScore} />
             <span className={cx('inline-flex items-center gap-1 text-xs font-medium', report.isPubliclyVisible ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted')}>
-              {report.isPubliclyVisible ? <><Eye className="size-3.5" /> منشور على الخريطة</> : <><EyeOff className="size-3.5" /> غير منشور</>}
+              {report.isPubliclyVisible ? <><Eye className="size-3.5" />{' '}{tr('منشور على الخريطة')}</> : <><EyeOff className="size-3.5" />{' '}{tr('غير منشور')}</>}
             </span>
           </div>
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{report.category?.nameAr ?? 'بلاغ بانتظار التصنيف'}</h1>
+          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{categoryName(report.category) ?? tr('بلاغ بانتظار التصنيف')}</h1>
           <p className="mt-1 text-sm text-muted"><span dir="ltr">{report.reference}</span> · {dateTimeFormat.format(new Date(report.createdAt))} ({timeAgo(report.createdAt)})</p>
         </div>
       </div>
 
       {/* Actions allowed from the current status */}
       <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
-        <span className="text-sm font-medium text-ink-2">الإجراء:</span>
+        <span className="text-sm font-medium text-ink-2">{tr('الإجراء:')}</span>
         {d.allowedTransitions.map((s) => {
           const Icon = ACTION_ICON[s];
           return (
@@ -72,7 +72,7 @@ export function ReviewReportPage() {
             </Button>
           );
         })}
-        {report.closeReason && <span className="text-sm text-muted">السبب المسجّل: {report.closeReason}</span>}
+        {report.closeReason && <span className="text-sm text-muted">{tr('السبب المسجّل:')}{' '}{report.closeReason}</span>}
       </Card>
       <DuplicateBanner d={d} />
       {action && <StatusDialog reportId={report.id} status={action} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}
@@ -81,15 +81,15 @@ export function ReviewReportPage() {
         <div className="space-y-6">
           <Gallery report={report} />
           <Card>
-            <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">وصف المُبلّغ
+            <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">{tr('وصف المُبلّغ')}
               {report.descriptionOrigin && report.descriptionOrigin !== 'USER' && (
-                <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2" title="بدأ المُبلّغ من مسودة كتبها الذكاء الاصطناعي من الصورة">
-                  {report.descriptionOrigin === 'AI_DRAFT' ? 'مسودة آلية قبلها كما هي' : 'مسودة آلية عدّلها المُبلّغ'}
+                <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2" title={tr('بدأ المُبلّغ من مسودة كتبها الذكاء الاصطناعي من الصورة')}>
+                  {report.descriptionOrigin === 'AI_DRAFT' ? tr('مسودة آلية قبلها كما هي') : tr('مسودة آلية عدّلها المُبلّغ')}
                 </span>
               )}
             </h2>
             <p className="whitespace-pre-line leading-7 text-ink-2">{report.description}</p>
-            <p className="mt-3 text-sm text-muted">لوحظت: {dateTimeFormat.format(new Date(report.observedAt))}</p>
+            <p className="mt-3 text-sm text-muted">{tr('لوحظت:')}{' '}{dateTimeFormat.format(new Date(report.observedAt))}</p>
           </Card>
           <LocationCard d={d} />
           <ChatPanel reportId={report.id} />
@@ -102,7 +102,7 @@ export function ReviewReportPage() {
           <AiCard d={d} />
           <AuthorCard d={d} />
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">سجل الحالة</h2>
+            <h2 className="mb-4 text-lg font-semibold">{tr('سجل الحالة')}</h2>
             <Timeline history={d.history} />
           </Card>
         </div>

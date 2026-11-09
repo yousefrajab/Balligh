@@ -1,6 +1,6 @@
 /** Report types and display helpers shared by the report pages. */
 import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 
 export type Category = { id: number; code: string; nameAr: string; nameEn: string; color: string; icon: string; descriptionAr?: string | null };
 export type ReportImage = { url: string; thumbUrl: string; width: number; height: number };
@@ -99,5 +99,5 @@ export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: n
 
 /** "40 م" / "1.2 كم" */
 export function formatDistance(m: number) {
-  return m < 1000 ? `${new Intl.NumberFormat(LOCALE).format(Math.round(m / 10) * 10)} م` : `${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(m / 1000)} كم`;
+  return m < 1000 ? tr('{0} م', new Intl.NumberFormat(LOCALE).format(Math.round(m / 10) * 10)) : tr('{0} كم', new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(m / 1000));
 }

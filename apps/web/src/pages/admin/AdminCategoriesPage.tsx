@@ -7,7 +7,7 @@ import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch, post } from '../../lib/api';
 import type { AdminCategory } from '../../lib/admin';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr } from '../../i18n';
 
 /**
  * SPEC page 36: problem categories. Gemini chooses among the active ones, and the default severity
@@ -21,8 +21,8 @@ export function AdminCategoriesPage() {
 
   return (
     <>
-      <PageHeader title="فئات المشكلات" subtitle="يختار Gemini من الفئات المفعّلة، ووزن الخطورة يدخل في حساب الأولوية."
-        actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" /> فئة جديدة</Button>} />
+      <PageHeader title={tr('فئات المشكلات')} subtitle={tr('يختار Gemini من الفئات المفعّلة، ووزن الخطورة يدخل في حساب الأولوية.')}
+        actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" />{' '}{tr('فئة جديدة')}</Button>} />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
@@ -32,12 +32,12 @@ export function AdminCategoriesPage() {
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-surface-2 text-xs text-muted">
                 <tr>
-                  <th className="px-4 py-3 text-start font-medium">الفئة</th>
-                  <th className="px-4 py-3 text-start font-medium">الرمز</th>
-                  <th className="px-4 py-3 text-start font-medium">وزن الخطورة</th>
-                  <th className="px-4 py-3 text-start font-medium">البلاغات</th>
-                  <th className="px-4 py-3 text-start font-medium">الحالة</th>
-                  <th className="px-4 py-3"><span className="sr-only">تعديل</span></th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الفئة')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الرمز')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('وزن الخطورة')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('البلاغات')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الحالة')}</th>
+                  <th className="px-4 py-3"><span className="sr-only">{tr('تعديل')}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -57,8 +57,8 @@ export function AdminCategoriesPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 tabular-nums">{numberFormat.format(c.reportsCount)}</td>
-                    <td className="px-4 py-3 text-xs">{c.isActive ? t('common.active') : 'موقوفة'}</td>
-                    <td className="px-4 py-3 text-end"><Button size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`تعديل ${c.nameAr}`}><Pencil className="size-4" /></Button></td>
+                    <td className="px-4 py-3 text-xs">{c.isActive ? t('common.active') : tr('موقوفة')}</td>
+                    <td className="px-4 py-3 text-end"><Button size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={tr('تعديل {0}', c.nameAr)}><Pencil className="size-4" /></Button></td>
                   </tr>
                 ))}
               </tbody>
@@ -88,39 +88,39 @@ function CategoryModal({ category, onClose, onSaved }: { category: AdminCategory
     },
     onSuccess: (r) => {
       const n = (r as { reportsRecomputed?: number }).reportsRecomputed;
-      onSaved(category ? `حُفظت الفئة.${n ? ` أُعيد حساب أولوية ${numberFormat.format(n)} بلاغ مفتوح.` : ''}` : 'أُضيفت الفئة. سيبدأ Gemini باستخدامها في البلاغات الجديدة.');
+      onSaved(category ? tr('حُفظت الفئة.{0}', n ? tr(' أُعيد حساب أولوية {0} بلاغ مفتوح.', numberFormat.format(n)) : '') : tr('أُضيفت الفئة. سيبدأ Gemini باستخدامها في البلاغات الجديدة.'));
     },
     onError: errors.fromApi,
   });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <Modal title={category ? `تعديل «${category.nameAr}»` : 'فئة جديدة'} onClose={onClose} wide>
+    <Modal title={category ? tr('تعديل «{0}»', category.nameAr) : tr('فئة جديدة')} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (errors.validate(categorySchema, form)) save.mutate(); }}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="الرمز" dir="ltr" value={form.code} onChange={set('code')} error={errors.fields.code} disabled={!!category}
-            hint={category ? 'لا يتغير بعد الإنشاء' : 'مثل SHELTER_DAMAGE'} />
-          <TextField label="الاسم بالعربية" value={form.nameAr} onChange={set('nameAr')} error={errors.fields.nameAr} />
-          <TextField label="الاسم بالإنجليزية" dir="ltr" value={form.nameEn} onChange={set('nameEn')} error={errors.fields.nameEn} />
+          <TextField label={tr('الرمز')} dir="ltr" value={form.code} onChange={set('code')} error={errors.fields.code} disabled={!!category}
+            hint={category ? tr('لا يتغير بعد الإنشاء') : tr('مثل SHELTER_DAMAGE')} />
+          <TextField label={tr('الاسم بالعربية')} value={form.nameAr} onChange={set('nameAr')} error={errors.fields.nameAr} />
+          <TextField label={tr('الاسم بالإنجليزية')} dir="ltr" value={form.nameEn} onChange={set('nameEn')} error={errors.fields.nameEn} />
         </div>
-        <TextArea label="الوصف" optional value={form.descriptionAr} onChange={set('descriptionAr')} className="min-h-20"
-          hint="يُرسل إلى Gemini ليفهم الفئة؛ اكتب ما يميزها عن غيرها." />
+        <TextArea label={tr('الوصف')} optional value={form.descriptionAr} onChange={set('descriptionAr')} className="min-h-20"
+          hint={tr('يُرسل إلى Gemini ليفهم الفئة؛ اكتب ما يميزها عن غيرها.')} />
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block space-y-1.5">
-            <span className="block text-sm font-medium text-ink-2">اللون</span>
+            <span className="block text-sm font-medium text-ink-2">{tr('اللون')}</span>
             <input type="color" value={form.color} onChange={set('color')} className="h-11 w-full cursor-pointer rounded-xl border border-line bg-surface p-1" />
           </label>
           <label className="block space-y-1.5 sm:col-span-2">
-            <span className="flex justify-between text-sm font-medium text-ink-2"><span>وزن الخطورة الافتراضي</span><b className="text-ink">{numberFormat.format(form.severityWeight)}</b></span>
+            <span className="flex justify-between text-sm font-medium text-ink-2"><span>{tr('وزن الخطورة الافتراضي')}</span><b className="text-ink">{numberFormat.format(form.severityWeight)}</b></span>
             <input type="range" min={0} max={1} step={0.05} value={form.severityWeight} onChange={(e) => setForm({ ...form, severityWeight: Number(e.target.value) })} className="w-full accent-brand-600" />
-            <span className="block text-xs text-muted">كم تُعد هذه المشكلة خطيرة عادةً (0 بسيطة، 1 خطر داهم).</span>
+            <span className="block text-xs text-muted">{tr('كم تُعد هذه المشكلة خطيرة عادةً (0 بسيطة، 1 خطر داهم).')}</span>
           </label>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="الترتيب" type="number" min={0} max={999} value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} />
-          <TextField label="الأيقونة (Lucide)" dir="ltr" value={form.icon} onChange={set('icon')} error={errors.fields.icon} />
+          <TextField label={tr('الترتيب')} type="number" min={0} max={999} value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} />
+          <TextField label={tr('الأيقونة (Lucide)')} dir="ltr" value={form.icon} onChange={set('icon')} error={errors.fields.icon} />
         </div>
-        <Checkbox label="مفعّلة (يقترحها Gemini ويختارها المُبلّغون)" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
+        <Checkbox label={tr('مفعّلة (يقترحها Gemini ويختارها المُبلّغون)')} checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>

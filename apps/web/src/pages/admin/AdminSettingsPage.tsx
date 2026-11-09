@@ -3,7 +3,7 @@ import { Bot, Copy, Gauge, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Alert, Button, Card, PageHeader, Spinner } from '../../components/ui';
 import { get, put } from '../../lib/api';
-import { errorText, numberFormat } from '../../i18n';
+import { errorText, numberFormat, tr } from '../../i18n';
 
 type Settings = {
   'duplicates.radiusMeters': number; 'duplicates.windowDays': number; 'duplicates.threshold': number;
@@ -13,8 +13,8 @@ type Settings = {
 };
 type Response = { settings: Settings; defaults: Settings; environment: { aiMode: 'live' | 'mock'; geminiModel: string } };
 
-const DUP_LABELS = { distance: 'المسافة', time: 'الزمن', category: 'الفئة', text: 'النص', image: 'الصورة' } as const;
-const PRI_LABELS = { severity: 'الخطورة', category: 'وزن الفئة', confirmations: 'التأكيدات', recency: 'الحداثة', location: 'حساسية الموقع' } as const;
+const DUP_LABELS = { distance: tr('المسافة'), time: tr('الزمن'), category: tr('الفئة'), text: tr('النص'), image: tr('الصورة') } as const;
+const PRI_LABELS = { severity: tr('الخطورة'), category: tr('وزن الفئة'), confirmations: tr('التأكيدات'), recency: tr('الحداثة'), location: tr('حساسية الموقع') } as const;
 
 /** SPEC page 39: the tunable numbers behind duplicates, priority, privacy and the AI. */
 export function AdminSettingsPage() {
@@ -29,7 +29,7 @@ export function AdminSettingsPage() {
     mutationFn: () => put<{ changed: string[]; reportsRecomputed: number; settings: Settings }>('/admin/settings', form),
     onSuccess: (r) => {
       setForm(r.settings);
-      setNotice(r.changed.length ? `حُفظ ${numberFormat.format(r.changed.length)} إعداد.${r.reportsRecomputed ? ` أُعيد حساب أولوية ${numberFormat.format(r.reportsRecomputed)} بلاغ مفتوح.` : ''}` : 'لا تغييرات.');
+      setNotice(r.changed.length ? tr('حُفظ {0} إعداد.{1}', numberFormat.format(r.changed.length), r.reportsRecomputed ? tr(' أُعيد حساب أولوية {0} بلاغ مفتوح.', numberFormat.format(r.reportsRecomputed)) : '') : tr('لا تغييرات.'));
       qc.invalidateQueries({ queryKey: ['admin', 'settings'] });
     },
   });
@@ -42,56 +42,56 @@ export function AdminSettingsPage() {
 
   return (
     <>
-      <PageHeader title="الإعدادات" subtitle="تُطبَّق فوراً على البلاغات الجديدة، وتُسجَّل كل تغييرات في سجل العمليات."
+      <PageHeader title={tr('الإعدادات')} subtitle={tr('تُطبَّق فوراً على البلاغات الجديدة، وتُسجَّل كل تغييرات في سجل العمليات.')}
         actions={<>
-          <Button variant="ghost" onClick={() => { setForm(q.data!.defaults); setNotice(null); }}><RotateCcw className="size-4" /> القيم الافتراضية</Button>
-          <Button loading={save.isPending} onClick={() => save.mutate()}>حفظ الإعدادات</Button>
+          <Button variant="ghost" onClick={() => { setForm(q.data!.defaults); setNotice(null); }}><RotateCcw className="size-4" />{' '}{tr('القيم الافتراضية')}</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate()}>{tr('حفظ الإعدادات')}</Button>
         </>} />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {save.isError && <div className="mb-4"><Alert tone="error">{errorText(save.error)}</Alert></div>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section Icon={Copy} title="اكتشاف التكرار" text="متى يُعرض بلاغان على المراجع كاحتمال تكرار.">
-          <NumberRow label="نصف قطر البحث" unit="م" min={20} max={1000} step={10} value={form['duplicates.radiusMeters']} onChange={(v) => set('duplicates.radiusMeters', v)} />
-          <NumberRow label="نافذة الزمن" unit="يوم" min={1} max={90} value={form['duplicates.windowDays']} onChange={(v) => set('duplicates.windowDays', v)} />
-          <Slider label="عتبة التشابه" min={0.3} max={0.99} step={0.01} value={form['duplicates.threshold']} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set('duplicates.threshold', v)} />
-          <p className="pt-2 text-sm font-medium">أوزان عناصر التشابه</p>
+        <Section Icon={Copy} title={tr('اكتشاف التكرار')} text={tr('متى يُعرض بلاغان على المراجع كاحتمال تكرار.')}>
+          <NumberRow label={tr('نصف قطر البحث')} unit={tr('م')} min={20} max={1000} step={10} value={form['duplicates.radiusMeters']} onChange={(v) => set('duplicates.radiusMeters', v)} />
+          <NumberRow label={tr('نافذة الزمن')} unit={tr('يوم')} min={1} max={90} value={form['duplicates.windowDays']} onChange={(v) => set('duplicates.windowDays', v)} />
+          <Slider label={tr('عتبة التشابه')} min={0.3} max={0.99} step={0.01} value={form['duplicates.threshold']} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set('duplicates.threshold', v)} />
+          <p className="pt-2 text-sm font-medium">{tr('أوزان عناصر التشابه')}</p>
           {(Object.keys(DUP_LABELS) as (keyof typeof DUP_LABELS)[]).map((k) => (
             <Slider key={k} label={DUP_LABELS[k]} min={0} max={1} step={0.05} value={form['duplicates.weights'][k]}
               format={(v) => `${Math.round((v / dupSum) * 100)}%`} onChange={(v) => set('duplicates.weights', { ...form['duplicates.weights'], [k]: v })} />
           ))}
         </Section>
 
-        <Section Icon={Gauge} title="أولوية المتابعة" text="الأوزان نسبية: تُعرض حصة كل عنصر من الدرجة الكلية.">
+        <Section Icon={Gauge} title={tr('أولوية المتابعة')} text={tr('الأوزان نسبية: تُعرض حصة كل عنصر من الدرجة الكلية.')}>
           {(Object.keys(PRI_LABELS) as (keyof typeof PRI_LABELS)[]).map((k) => (
             <Slider key={k} label={PRI_LABELS[k]} min={0} max={100} step={5} value={form['priority.weights'][k]}
               format={(v) => `${Math.round((v / priSum) * 100)}%`} onChange={(v) => set('priority.weights', { ...form['priority.weights'], [k]: v })} />
           ))}
-          <NumberRow label="تتلاشى الحداثة خلال" unit="يوم" min={1} max={365} value={form['priority.recencyDays']} onChange={(v) => set('priority.recencyDays', v)} />
+          <NumberRow label={tr('تتلاشى الحداثة خلال')} unit={tr('يوم')} min={1} max={365} value={form['priority.recencyDays']} onChange={(v) => set('priority.recencyDays', v)} />
         </Section>
 
-        <Section Icon={ShieldCheck} title="الخصوصية والحماية">
-          <NumberRow label="تقريب الموقع العام" unit="م" min={50} max={1000} step={10} value={form['privacy.publicRoundingMeters']} onChange={(v) => set('privacy.publicRoundingMeters', v)} />
-          <NumberRow label="حد البلاغات لكل مستخدم في الساعة" min={1} max={100} value={form['reports.maxPerHour']} onChange={(v) => set('reports.maxPerHour', v)} />
+        <Section Icon={ShieldCheck} title={tr('الخصوصية والحماية')}>
+          <NumberRow label={tr('تقريب الموقع العام')} unit={tr('م')} min={50} max={1000} step={10} value={form['privacy.publicRoundingMeters']} onChange={(v) => set('privacy.publicRoundingMeters', v)} />
+          <NumberRow label={tr('حد البلاغات لكل مستخدم في الساعة')} min={1} max={100} value={form['reports.maxPerHour']} onChange={(v) => set('reports.maxPerHour', v)} />
           <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
             <input id="allow-guests" type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={form['reports.allowGuests']} onChange={(e) => set('reports.allowGuests', e.target.checked)}
               aria-describedby="allow-guests-hint" />
             <div>
-              <label htmlFor="allow-guests" className="font-medium">السماح بالإبلاغ دون حساب</label>
-              <p id="allow-guests-hint" className="text-muted">يرسل الزائر بلاغه ويتابعه برابط خاص. محدود بخمسة بلاغات في الساعة لكل شبكة.</p>
+              <label htmlFor="allow-guests" className="font-medium">{tr('السماح بالإبلاغ دون حساب')}</label>
+              <p id="allow-guests-hint" className="text-muted">{tr('يرسل الزائر بلاغه ويتابعه برابط خاص. محدود بخمسة بلاغات في الساعة لكل شبكة.')}</p>
             </div>
           </div>
         </Section>
 
-        <Section Icon={Bot} title="الذكاء الاصطناعي">
-          <Slider label="أدنى ثقة لاعتماد اقتراح الفئة تلقائياً" min={0} max={1} step={0.05} value={form['ai.minConfidence']} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set('ai.minConfidence', v)} />
+        <Section Icon={Bot} title={tr('الذكاء الاصطناعي')}>
+          <Slider label={tr('أدنى ثقة لاعتماد اقتراح الفئة تلقائياً')} min={0} max={1} step={0.05} value={form['ai.minConfidence']} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set('ai.minConfidence', v)} />
           <div className="rounded-xl bg-surface-2 p-3 text-sm">
-            <p>الوضع: <b>{env.aiMode === 'live' ? 'Gemini مفعّل' : 'تجريبي (دون اتصال)'}</b></p>
-            <p>النموذج: <b dir="ltr">{env.geminiModel}</b></p>
-            <p className="mt-1 text-xs text-muted">يُضبطان من ملف إعدادات الخادم (.env) لأن المفتاح سري ولا يُخزَّن في قاعدة البيانات.</p>
+            <p>{tr('الوضع:')}{' '}<b>{env.aiMode === 'live' ? tr('Gemini مفعّل') : tr('تجريبي (دون اتصال)')}</b></p>
+            <p>{tr('النموذج:')}{' '}<b dir="ltr">{env.geminiModel}</b></p>
+            <p className="mt-1 text-xs text-muted">{tr('يُضبطان من ملف إعدادات الخادم (.env) لأن المفتاح سري ولا يُخزَّن في قاعدة البيانات.')}</p>
           </div>
-          <NumberRow label="طلبات التجربة البحثية في الدقيقة" min={1} max={1000} value={form['experiments.requestsPerMinute']} onChange={(v) => set('experiments.requestsPerMinute', v)} />
-          <p className="text-xs text-muted">الحصة المجانية لـ Gemini 5 طلبات في الدقيقة. ارفعها إن كان المفتاح مدفوعاً.</p>
+          <NumberRow label={tr('طلبات التجربة البحثية في الدقيقة')} min={1} max={1000} value={form['experiments.requestsPerMinute']} onChange={(v) => set('experiments.requestsPerMinute', v)} />
+          <p className="text-xs text-muted">{tr('الحصة المجانية لـ Gemini 5 طلبات في الدقيقة. ارفعها إن كان المفتاح مدفوعاً.')}</p>
         </Section>
       </div>
     </>

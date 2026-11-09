@@ -8,7 +8,7 @@ import { Alert, Button, buttonClass, Card, cx, PageHeader } from '../../componen
 import { get, post } from '../../lib/api';
 import { timeAgo, type Report } from '../../lib/reports';
 import type { QueuePage, ReviewStats } from '../../lib/review';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr } from '../../i18n';
 
 type Mine = { reports: Report[]; total: number; countsByStatus: Partial<Record<ReportStatus, number>> };
 
@@ -26,27 +26,27 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={t('dashboard.hello', { name: user.name })} subtitle={subtitle}
-        actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" /> بلاغ جديد</Link>} />
+        actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" />{' '}{tr('بلاغ جديد')}</Link>} />
       {!user.emailVerified && <div className="mb-6"><VerifyBanner /></div>}
       {session.isReviewer && <ReviewerPanel />}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat Icon={FileText} label="كل بلاغاتي" value={mine.data?.total} to="/app/reports" />
-        <Stat Icon={Hourglass} label="قيد المتابعة" value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
-        <Stat Icon={CheckCircle2} label="موثّقة أو قيد المعالجة أو مغلقة" value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
+        <Stat Icon={FileText} label={tr('كل بلاغاتي')} value={mine.data?.total} to="/app/reports" />
+        <Stat Icon={Hourglass} label={tr('قيد المتابعة')} value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
+        <Stat Icon={CheckCircle2} label={tr('موثّقة أو قيد المعالجة أو مغلقة')} value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
       </div>
 
       <div className="mt-8 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">آخر بلاغاتي</h2>
-        {!!mine.data?.total && <Link to="/app/reports" className="text-sm font-medium text-brand-700 dark:text-brand-300">عرض الكل</Link>}
+        <h2 className="text-xl font-semibold">{tr('آخر بلاغاتي')}</h2>
+        {!!mine.data?.total && <Link to="/app/reports" className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('عرض الكل')}</Link>}
       </div>
       {mine.isError && <Alert tone="error">{errorText(mine.error)}</Alert>}
       {mine.data && mine.data.total === 0 ? (
         <Card className="mt-4 flex flex-col items-center py-12 text-center">
           <Camera className="size-12 text-brand-600" />
-          <p className="mt-4 text-lg font-semibold">شاهدت مشكلة في حيّك؟</p>
-          <p className="mt-1 text-ink-2">صوّرها وحدّد مكانها، ونحن نتكفّل بالباقي.</p>
-          <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>أرسل بلاغك الأول</Link>
+          <p className="mt-4 text-lg font-semibold">{tr('شاهدت مشكلة في حيّك؟')}</p>
+          <p className="mt-1 text-ink-2">{tr('صوّرها وحدّد مكانها، ونحن نتكفّل بالباقي.')}</p>
+          <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>{tr('أرسل بلاغك الأول')}</Link>
         </Card>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -55,8 +55,8 @@ export function DashboardPage() {
       )}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <Shortcut to="/map" Icon={Map} title="الخريطة العامة" text="شاهد البلاغات الموثّقة في منطقتك." />
-        {session.isReviewer && <Shortcut to="/app/review" Icon={ClipboardCheck} title="قائمة المراجعة" text="كل بلاغات مناطقك مرتبة حسب الأولوية." />}
+        <Shortcut to="/map" Icon={Map} title={tr('الخريطة العامة')} text={tr('شاهد البلاغات الموثّقة في منطقتك.')} />
+        {session.isReviewer && <Shortcut to="/app/review" Icon={ClipboardCheck} title={tr('قائمة المراجعة')} text={tr('كل بلاغات مناطقك مرتبة حسب الأولوية.')} />}
       </div>
     </>
   );
@@ -70,19 +70,19 @@ function ReviewerPanel() {
   const waiting = s ? (s.countsByStatus.NEW ?? 0) + (s.countsByStatus.UNDER_REVIEW ?? 0) : undefined;
   return (
     <section className="mb-10" aria-labelledby="review-panel">
-      <h2 id="review-panel" className="mb-4 text-xl font-semibold">المراجعة</h2>
+      <h2 id="review-panel" className="mb-4 text-xl font-semibold">{tr('المراجعة')}</h2>
       {stats.isError && <Alert tone="error">{errorText(stats.error)}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat Icon={Inbox} label="بانتظار المراجعة" value={waiting} to="/app/review" />
-        <Stat Icon={AlertTriangle} label="عالية أو عاجلة" value={s?.urgentOpen} to="/app/review" tone="red" />
-        <Stat Icon={Activity} label="إجراءاتي اليوم" value={s?.myActionsToday} to="/app/review?status=all" tone="emerald" />
-        <Stat Icon={Timer} label="متوسط زمن المراجعة (ساعة)" value={s?.avgHoursToReview ?? undefined} to="/app/review?status=VERIFIED" tone="amber" />
+        <Stat Icon={Inbox} label={tr('بانتظار المراجعة')} value={waiting} to="/app/review" />
+        <Stat Icon={AlertTriangle} label={tr('عالية أو عاجلة')} value={s?.urgentOpen} to="/app/review" tone="red" />
+        <Stat Icon={Activity} label={tr('إجراءاتي اليوم')} value={s?.myActionsToday} to="/app/review?status=all" tone="emerald" />
+        <Stat Icon={Timer} label={tr('متوسط زمن المراجعة (ساعة)')} value={s?.avgHoursToReview ?? undefined} to="/app/review?status=VERIFIED" tone="amber" />
       </div>
       {!!top.data?.reports.length && (
         <Card className="mt-4 p-0">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <span className="font-semibold">الأعلى أولوية الآن</span>
-            <Link to="/app/review" className="text-sm font-medium text-brand-700 dark:text-brand-300">فتح القائمة</Link>
+            <span className="font-semibold">{tr('الأعلى أولوية الآن')}</span>
+            <Link to="/app/review" className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('فتح القائمة')}</Link>
           </div>
           <ul className="divide-y divide-line">
             {top.data.reports.map((r) => (
@@ -101,8 +101,8 @@ function ReviewerPanel() {
       )}
       {s && (
         <p className="mt-3 text-sm text-muted">
-          وصل اليوم {numberFormat.format(s.newToday)} بلاغ جديد إلى مناطقك.
-          {s.pendingDuplicates > 0 && <> · <Link to="/app/review/duplicates" className="font-medium text-brand-700 dark:text-brand-300">{numberFormat.format(s.pendingDuplicates)} زوج محتمل التكرار بانتظار قرارك</Link></>}
+          {tr('وصل اليوم')}{' '}{numberFormat.format(s.newToday)}{' '}{tr('بلاغ جديد إلى مناطقك.')}
+          {s.pendingDuplicates > 0 && <> · <Link to="/app/review/duplicates" className="font-medium text-brand-700 dark:text-brand-300">{numberFormat.format(s.pendingDuplicates)}{' '}{tr('زوج محتمل التكرار بانتظار قرارك')}</Link></>}
         </p>
       )}
     </section>

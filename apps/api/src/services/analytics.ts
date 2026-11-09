@@ -82,7 +82,7 @@ export async function analytics(scope: Prisma.ReportWhereInput, range: Range, op
     where: { AND: [scope, { createdAt: { gte: range.from, lte: range.to } }] },
     select: {
       id: true, status: true, severity: true, createdAt: true, reviewedAt: true, closedAt: true, confirmationsCount: true, aiStatus: true,
-      category: { select: { id: true, code: true, nameAr: true, color: true } },
+      category: { select: { id: true, code: true, nameAr: true, nameEn: true, color: true } },
       area: { select: { id: true, name: true, type: true, organization: { select: { id: true, name: true } } } },
     },
   });
@@ -108,10 +108,10 @@ export async function analytics(scope: Prisma.ReportWhereInput, range: Range, op
     }
   }
 
-  const byCategory = new Map<string, { code: string; nameAr: string; color: string; count: number; open: number; closed: number }>();
+  const byCategory = new Map<string, { code: string; nameAr: string; nameEn: string | null; color: string; count: number; open: number; closed: number }>();
   for (const r of reports) {
-    const c = r.category ?? { code: 'UNCLASSIFIED', nameAr: 'بانتظار التصنيف', color: '#94a3b8' };
-    const row = byCategory.get(c.code) ?? { code: c.code, nameAr: c.nameAr, color: c.color, count: 0, open: 0, closed: 0 };
+    const c = r.category ?? { code: 'UNCLASSIFIED', nameAr: 'بانتظار التصنيف', nameEn: 'Awaiting classification', color: '#94a3b8' };
+    const row = byCategory.get(c.code) ?? { code: c.code, nameAr: c.nameAr, nameEn: c.nameEn, color: c.color, count: 0, open: 0, closed: 0 };
     row.count++;
     if (OPEN.includes(r.status)) row.open++;
     if (r.status === 'CLOSED') row.closed++;

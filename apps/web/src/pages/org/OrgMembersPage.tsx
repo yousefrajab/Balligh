@@ -7,7 +7,7 @@ import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { del, get, patch, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
-import { dateFormat, errorText, t } from '../../i18n';
+import { dateFormat, errorText, t, tr } from '../../i18n';
 import { OrgTabs, useOrgId } from './OrgTabs';
 
 type Member = {
@@ -37,8 +37,8 @@ export function OrgMembersPage() {
     <>
       <OrgTabs />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">المراجعون يراجعون بلاغات مناطق المنظمة. المديرون يديرون الأعضاء والمناطق أيضاً.</p>
-        <Button onClick={() => setInviting(true)}><MailPlus className="size-5" /> دعوة عضو</Button>
+        <p className="text-ink-2">{tr('المراجعون يراجعون بلاغات مناطق المنظمة. المديرون يديرون الأعضاء والمناطق أيضاً.')}</p>
+        <Button onClick={() => setInviting(true)}><MailPlus className="size-5" />{' '}{tr('دعوة عضو')}</Button>
       </div>
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {failure && <div className="mb-4"><Alert tone="error">{errorText(failure)}</Alert></div>}
@@ -51,22 +51,22 @@ export function OrgMembersPage() {
             <table className="w-full min-w-[640px] text-sm">
               <thead className="bg-surface-2 text-start text-xs text-muted">
                 <tr>
-                  <th className="px-4 py-3 text-start font-medium">العضو</th>
-                  <th className="px-4 py-3 text-start font-medium">الدور</th>
-                  <th className="px-4 py-3 text-start font-medium">الحالة</th>
-                  <th className="px-4 py-3 text-start font-medium">آخر دخول</th>
-                  <th className="px-4 py-3"><span className="sr-only">إجراءات</span></th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('العضو')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الدور')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('الحالة')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{tr('آخر دخول')}</th>
+                  <th className="px-4 py-3"><span className="sr-only">{tr('إجراءات')}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {q.data.members.map((m) => (
                   <tr key={m.id} className={cx(m.status === 'SUSPENDED' && 'opacity-60')}>
                     <td className="px-4 py-3">
-                      <p className="font-medium">{m.user.name} {m.isMe && <span className="text-xs text-brand-700 dark:text-brand-300">(أنت)</span>}</p>
+                      <p className="font-medium">{m.user.name} {m.isMe && <span className="text-xs text-brand-700 dark:text-brand-300">{tr('(أنت)')}</span>}</p>
                       <p className="text-xs text-muted" dir="ltr">{m.user.email}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <select aria-label={`دور ${m.user.name}`} value={m.role} disabled={m.isMe || update.isPending}
+                      <select aria-label={tr('دور {0}', m.user.name)} value={m.role} disabled={m.isMe || update.isPending}
                         onChange={(e) => update.mutate({ id: m.id, role: e.target.value as OrgRole })}
                         className="h-9 rounded-lg border border-line bg-surface px-2 text-sm disabled:opacity-70">
                         {ORG_ROLES.map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
@@ -77,17 +77,17 @@ export function OrgMembersPage() {
                         m.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200')}>
                         {m.status === 'ACTIVE' ? t('common.active') : t('common.suspended')}
                       </span>
-                      <p className="mt-0.5 text-xs text-muted">منذ {dateFormat.format(new Date(m.joinedAt))}</p>
+                      <p className="mt-0.5 text-xs text-muted">{tr('منذ')}{' '}{dateFormat.format(new Date(m.joinedAt))}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted">{m.user.lastLoginAt ? timeAgo(m.user.lastLoginAt) : 'لم يدخل بعد'}</td>
+                    <td className="px-4 py-3 text-xs text-muted">{m.user.lastLoginAt ? timeAgo(m.user.lastLoginAt) : tr('لم يدخل بعد')}</td>
                     <td className="px-4 py-3">
                       {!m.isMe && (
                         <div className="flex justify-end gap-1">
                           {m.status === 'ACTIVE'
-                            ? <IconAction label="إيقاف" Icon={UserMinus} onClick={() => update.mutate({ id: m.id, status: 'SUSPENDED' })} />
-                            : <IconAction label="إعادة تفعيل" Icon={UserCheck} onClick={() => update.mutate({ id: m.id, status: 'ACTIVE' })} />}
-                          <IconAction label="إزالة من المنظمة" Icon={Trash2} danger onClick={() => {
-                            if (confirm(`إزالة ${m.user.name} من المنظمة؟ يبقى سجل إجراءاته محفوظاً.`)) remove.mutate(m.id);
+                            ? <IconAction label={tr('إيقاف')} Icon={UserMinus} onClick={() => update.mutate({ id: m.id, status: 'SUSPENDED' })} />
+                            : <IconAction label={tr('إعادة تفعيل')} Icon={UserCheck} onClick={() => update.mutate({ id: m.id, status: 'ACTIVE' })} />}
+                          <IconAction label={tr('إزالة من المنظمة')} Icon={Trash2} danger onClick={() => {
+                            if (confirm(tr('إزالة {0} من المنظمة؟ يبقى سجل إجراءاته محفوظاً.', m.user.name))) remove.mutate(m.id);
                           }} />
                         </div>
                       )}
@@ -102,17 +102,17 @@ export function OrgMembersPage() {
 
       {!!q.data?.invitations.length && (
         <Card className="mt-6">
-          <h2 className="mb-3 text-lg font-semibold">دعوات لم تُقبل بعد</h2>
+          <h2 className="mb-3 text-lg font-semibold">{tr('دعوات لم تُقبل بعد')}</h2>
           <ul className="divide-y divide-line text-sm">
             {q.data.invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 py-2.5">
                 <span className="font-medium" dir="ltr">{i.email}</span>
                 <span className="text-muted">{t(`roles.${i.role}`)}</span>
                 <span className={cx('inline-flex items-center gap-1 text-xs', i.expired ? 'text-red-600' : 'text-muted')}>
-                  <Clock className="size-3.5" /> {i.expired ? 'انتهت صلاحيتها' : `تنتهي ${timeAgo(i.expiresAt)}`}
+                  <Clock className="size-3.5" /> {i.expired ? tr('انتهت صلاحيتها') : tr('تنتهي {0}', timeAgo(i.expiresAt))}
                 </span>
-                {i.invitedBy && <span className="text-xs text-muted">من {i.invitedBy}</span>}
-                <Button size="sm" variant="ghost" className="ms-auto" onClick={() => revoke.mutate(i.id)}><Ban className="size-4" /> إلغاء</Button>
+                {i.invitedBy && <span className="text-xs text-muted">{tr('من')}{' '}{i.invitedBy}</span>}
+                <Button size="sm" variant="ghost" className="ms-auto" onClick={() => revoke.mutate(i.id)}><Ban className="size-4" />{' '}{tr('إلغاء')}</Button>
               </li>
             ))}
           </ul>
@@ -140,23 +140,23 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: (messag
   const invite = useMutation({
     mutationFn: () => post<{ added: boolean }>(`/org/${orgId}/invitations`, form),
     onSuccess: (r) => onDone(r.added
-      ? `أُضيف ${form.email} إلى المنظمة مباشرة (لديه حساب)، ووصله إشعار.`
-      : `أُرسلت دعوة إلى ${form.email}. الرابط صالح 7 أيام.`),
+      ? tr('أُضيف {0} إلى المنظمة مباشرة (لديه حساب)، ووصله إشعار.', form.email)
+      : tr('أُرسلت دعوة إلى {0}. الرابط صالح 7 أيام.', form.email)),
     onError: errors.fromApi,
   });
   return (
-    <Modal title="دعوة عضو" onClose={onClose}>
+    <Modal title={tr('دعوة عضو')} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (errors.validate(inviteSchema, form)) invite.mutate(); }}>
-        <TextField label="البريد الإلكتروني" type="email" dir="ltr" autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.fields.email}
-          hint="إن كان لديه حساب يُضاف فوراً، وإلا تصله دعوة بالبريد." />
-        <SelectField label="الدور" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as OrgRole })}>
-          <option value="REVIEWER">مراجع: يراجع البلاغات ويوثّقها</option>
-          <option value="ORG_ADMIN">مدير منظمة: كل ما سبق + الأعضاء والمناطق</option>
+        <TextField label={tr('البريد الإلكتروني')} type="email" dir="ltr" autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.fields.email}
+          hint={tr('إن كان لديه حساب يُضاف فوراً، وإلا تصله دعوة بالبريد.')} />
+        <SelectField label={tr('الدور')} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as OrgRole })}>
+          <option value="REVIEWER">{tr('مراجع: يراجع البلاغات ويوثّقها')}</option>
+          <option value="ORG_ADMIN">{tr('مدير منظمة: كل ما سبق + الأعضاء والمناطق')}</option>
         </SelectField>
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" loading={invite.isPending}><CheckCircle2 className="size-4" /> إرسال</Button>
+          <Button type="submit" loading={invite.isPending}><CheckCircle2 className="size-4" />{' '}{tr('إرسال')}</Button>
         </div>
       </form>
     </Modal>

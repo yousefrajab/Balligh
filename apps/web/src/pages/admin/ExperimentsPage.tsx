@@ -6,7 +6,7 @@ import { Alert, Button, Card, cx, Modal, PageHeader, SelectField, TextArea, Text
 import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { METHOD_LABEL, STATUS_LABEL, type Experiment, type Method, type Progress } from '../../lib/experiments';
-import { dateFormat, errorText, numberFormat, t } from '../../i18n';
+import { dateFormat, errorText, numberFormat, t, tr } from '../../i18n';
 
 type Row = Experiment & { samplesCount: number; runsCount: number; progress: Progress };
 
@@ -16,16 +16,16 @@ export function ExperimentsPage() {
   const q = useQuery({ queryKey: ['experiments'], queryFn: () => get<{ experiments: Row[] }>('/admin/experiments') });
   return (
     <>
-      <PageHeader title="التجربة البحثية"
-        subtitle="هل يحسّن إضافة الوصف النصي إلى الصورة دقة تصنيف Gemini؟ عيّنات مصنّفة مسبقاً، تُشغَّل بكل طريقة، وتُقارن النتائج إحصائياً."
-        actions={<Button onClick={() => setCreating(true)}><Plus className="size-5" /> تجربة جديدة</Button>} />
+      <PageHeader title={tr('التجربة البحثية')}
+        subtitle={tr('هل يحسّن إضافة الوصف النصي إلى الصورة دقة تصنيف Gemini؟ عيّنات مصنّفة مسبقاً، تُشغَّل بكل طريقة، وتُقارن النتائج إحصائياً.')}
+        actions={<Button onClick={() => setCreating(true)}><Plus className="size-5" />{' '}{tr('تجربة جديدة')}</Button>} />
       {q.isLoading && <ListSkeleton variant="cards" count={6} />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.experiments.length === 0 && (
         <Card className="flex flex-col items-center py-12 text-center">
           <FlaskConical className="size-12 text-brand-600" />
-          <p className="mt-4 font-semibold">لا تجارب بعد</p>
-          <p className="mt-1 max-w-md text-sm text-ink-2">أنشئ تجربة، أضف عينات (صورة + وصف + الفئة الصحيحة) أو استوردها من البلاغات الموثّقة، ثم شغّلها.</p>
+          <p className="mt-4 font-semibold">{tr('لا تجارب بعد')}</p>
+          <p className="mt-1 max-w-md text-sm text-ink-2">{tr('أنشئ تجربة، أضف عينات (صورة + وصف + الفئة الصحيحة) أو استوردها من البلاغات الموثّقة، ثم شغّلها.')}</p>
         </Card>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -42,7 +42,7 @@ export function ExperimentsPage() {
             </div>
             <p className="mt-1 text-sm text-ink-2">{e.methods.map((m) => METHOD_LABEL[m]).join(' · ')}</p>
             <p className="mt-2 text-xs text-muted">
-              {numberFormat.format(e.samplesCount)} عينة · {numberFormat.format(e.repeats)} تكرار · <span dir="ltr">{e.model}</span>{e.thinking === 'low' ? ' (تفكير منخفض)' : ''} · {dateFormat.format(new Date(e.createdAt))}
+              {numberFormat.format(e.samplesCount)}{' '}{tr('عينة ·')}{' '}{numberFormat.format(e.repeats)}{' '}{tr('تكرار ·')}{' '}<span dir="ltr">{e.model}</span>{e.thinking === 'low' ? tr(' (تفكير منخفض)') : ''} · {dateFormat.format(new Date(e.createdAt))}
             </p>
             {e.progress.total > 0 && (
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -67,12 +67,12 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   });
   const toggle = (m: Method) => setForm({ ...form, methods: form.methods.includes(m) ? form.methods.filter((x) => x !== m) : [...form.methods, m] });
   return (
-    <Modal title="تجربة جديدة" onClose={onClose} wide>
+    <Modal title={tr('تجربة جديدة')} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-        <TextField label="الاسم" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="مثال: الصورة مقابل الصورة والوصف — نوفمبر 2026" autoFocus />
-        <TextArea label="الوصف" optional value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="min-h-20" />
+        <TextField label={tr('الاسم')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr('مثال: الصورة مقابل الصورة والوصف — نوفمبر 2026')} autoFocus />
+        <TextArea label={tr('الوصف')} optional value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="min-h-20" />
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-ink-2">الطرق المقارنة (اثنتان على الأقل)</legend>
+          <legend className="mb-2 text-sm font-medium text-ink-2">{tr('الطرق المقارنة (اثنتان على الأقل)')}</legend>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(METHOD_LABEL) as Method[]).map((m) => (
               <button key={m} type="button" aria-pressed={form.methods.includes(m)} onClick={() => toggle(m)}
@@ -83,17 +83,17 @@ function CreateModal({ onClose }: { onClose: () => void }) {
           </div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="النموذج" dir="ltr" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
-          <SelectField label="التكرار (للاتساق)" value={form.repeats} onChange={(e) => setForm({ ...form, repeats: Number(e.target.value) })}>
+          <TextField label={tr('النموذج')} dir="ltr" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
+          <SelectField label={tr('التكرار (للاتساق)')} value={form.repeats} onChange={(e) => setForm({ ...form, repeats: Number(e.target.value) })}>
             {[1, 2, 3].map((n) => <option key={n} value={n}>{numberFormat.format(n)}</option>)}
           </SelectField>
-          <SelectField label="مستوى التفكير" value={form.thinking} onChange={(e) => setForm({ ...form, thinking: e.target.value as 'default' | 'low' })}
-            hint="المنخفض أسرع بكثير؛ سجّله في التقرير.">
-            <option value="default">افتراضي</option>
-            <option value="low">منخفض</option>
+          <SelectField label={tr('مستوى التفكير')} value={form.thinking} onChange={(e) => setForm({ ...form, thinking: e.target.value as 'default' | 'low' })}
+            hint={tr('المنخفض أسرع بكثير؛ سجّله في التقرير.')}>
+            <option value="default">{tr('افتراضي')}</option>
+            <option value="low">{tr('منخفض')}</option>
           </SelectField>
         </div>
-        <p className="text-xs text-muted">درجة الحرارة 0 لكل الطرق، والتعليمات نفسها، حتى يكون الفرق الوحيد هو المدخلات.</p>
+        <p className="text-xs text-muted">{tr('درجة الحرارة 0 لكل الطرق، والتعليمات نفسها، حتى يكون الفرق الوحيد هو المدخلات.')}</p>
         {create.isError && <Alert tone="error">{errorText(create.error)}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>

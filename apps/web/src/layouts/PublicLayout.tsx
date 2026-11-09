@@ -2,7 +2,7 @@ import { Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
-import { buttonClass, cx, Logo, ThemeToggle } from '../components/ui';
+import { buttonClass, cx, Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { PageOutlet } from '../components/PageOutlet';
 import { t } from '../i18n';
 
@@ -40,7 +40,8 @@ export function PublicLayout() {
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            <ThemeToggle />
+            <LanguageToggle />
+          <ThemeToggle />
             {user ? (
               <Link to="/app" className={buttonClass('primary', 'sm')}>{t('nav.dashboard')}</Link>
             ) : (

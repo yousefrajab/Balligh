@@ -10,15 +10,15 @@ import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import type { DuplicatePair, QueueReport } from '../../lib/review';
-import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
+import { dateTimeFormat, errorText, numberFormat, tr } from '../../i18n';
 
 type Page = { candidates: DuplicatePair[]; total: number; pending: number; page: number; pageSize: number };
 type Decision = DuplicatePair['decision'];
 
 const TABS: { value: Decision; label: string }[] = [
-  { value: 'PENDING', label: 'بانتظار القرار' },
-  { value: 'CONFIRMED', label: 'دُمجت' },
-  { value: 'REJECTED', label: 'ليست مكررة' },
+  { value: 'PENDING', label: tr('بانتظار القرار') },
+  { value: 'CONFIRMED', label: tr('دُمجت') },
+  { value: 'REJECTED', label: tr('ليست مكررة') },
 ];
 
 /**
@@ -35,7 +35,7 @@ export function DuplicatesPage() {
 
   return (
     <>
-      <PageHeader title="البلاغات المحتمل تكرارها" subtitle="أزواج متشابهة اكتشفها النظام. قارن واحسم: الدمج يضيف البلاغ المكرر كتأكيد للأصلي." />
+      <PageHeader title={tr('البلاغات المحتمل تكرارها')} subtitle={tr('أزواج متشابهة اكتشفها النظام. قارن واحسم: الدمج يضيف البلاغ المكرر كتأكيد للأصلي.')} />
       <div className="mb-5 flex flex-wrap gap-2" role="tablist">
         {TABS.map((tab) => (
           <button key={tab.value} role="tab" aria-selected={decision === tab.value} onClick={() => setParams(tab.value === 'PENDING' ? {} : { decision: tab.value }, { replace: true })}
@@ -51,7 +51,7 @@ export function DuplicatesPage() {
       {q.data?.candidates.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
           <Copy className="size-12 text-muted" />
-          <p className="mt-4 text-lg font-semibold">{decision === 'PENDING' ? 'لا توجد بلاغات مشتبه بتكرارها الآن' : 'لا شيء هنا بعد'}</p>
+          <p className="mt-4 text-lg font-semibold">{decision === 'PENDING' ? tr('لا توجد بلاغات مشتبه بتكرارها الآن') : tr('لا شيء هنا بعد')}</p>
         </div>
       )}
       <div className={cx('space-y-6', q.isFetching && !q.isLoading && 'opacity-60')}>
@@ -59,10 +59,10 @@ export function DuplicatesPage() {
       </div>
 
       {pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setParams({ decision, page: String(page - 1) })}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)}</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setParams({ decision, page: String(page + 1) })}>التالي</Button>
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setParams({ decision, page: String(page - 1) })}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setParams({ decision, page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
     </>
@@ -86,36 +86,36 @@ function PairCard({ pair }: { pair: DuplicatePair }) {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line p-4">
         <ScoreRing value={pair.totalScore} />
         <div className="grid flex-1 grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-5">
-          <Signal label="المسافة" value={`${numberFormat.format(Math.round(pair.distanceMeters))} م`} />
-          <Signal label="الفارق الزمني" value={pair.hoursApart < 1 ? 'أقل من ساعة' : pair.hoursApart < 48 ? `${numberFormat.format(Math.round(pair.hoursApart))} ساعة` : `${numberFormat.format(Math.round(pair.hoursApart / 24))} يوم`} />
-          <Signal label="الفئة" value={pair.categoryScore === 1 ? 'متطابقة' : 'مختلفة'} good={pair.categoryScore === 1} />
-          <Signal label="تشابه النص" value={pair.textScore === null ? '—' : `${numberFormat.format(Math.round(pair.textScore * 100))}%`} />
-          <Signal label="تشابه الصورة" value={pair.imageScore === null ? '—' : `${numberFormat.format(Math.round(pair.imageScore * 100))}%`} />
+          <Signal label={tr('المسافة')} value={tr('{0} م', numberFormat.format(Math.round(pair.distanceMeters)))} />
+          <Signal label={tr('الفارق الزمني')} value={pair.hoursApart < 1 ? tr('أقل من ساعة') : pair.hoursApart < 48 ? tr('{0} ساعة', numberFormat.format(Math.round(pair.hoursApart))) : tr('{0} يوم', numberFormat.format(Math.round(pair.hoursApart / 24)))} />
+          <Signal label={tr('الفئة')} value={pair.categoryScore === 1 ? tr('متطابقة') : tr('مختلفة')} good={pair.categoryScore === 1} />
+          <Signal label={tr('تشابه النص')} value={pair.textScore === null ? '—' : `${numberFormat.format(Math.round(pair.textScore * 100))}%`} />
+          <Signal label={tr('تشابه الصورة')} value={pair.imageScore === null ? '—' : `${numberFormat.format(Math.round(pair.imageScore * 100))}%`} />
         </div>
       </div>
 
       <div className="grid gap-4 p-4 lg:grid-cols-[1fr_1fr_0.9fr]">
-        <Side report={original} label="الأصلي (يبقى)" tone="brand" />
-        <Side report={copy} label={pending ? 'المكرر (يُدمج فيه)' : 'المكرر'} tone="violet" />
+        <Side report={original} label={tr('الأصلي (يبقى)')} tone="brand" />
+        <Side report={copy} label={pending ? tr('المكرر (يُدمج فيه)') : tr('المكرر')} tone="violet" />
         <PairMap a={original} b={copy} />
       </div>
 
       {pending ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
           <Button size="sm" loading={decide.isPending && decide.variables === 'CONFIRMED'} onClick={() => decide.mutate('CONFIRMED')}>
-            <GitMerge className="size-4" /> دمج كمكرر
+            <GitMerge className="size-4" />{' '}{tr('دمج كمكرر')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setOriginalId(originalId === pair.matchId ? pair.reportId : pair.matchId)}>
-            <ArrowLeftRight className="size-4" /> تبديل الأصلي
+            <ArrowLeftRight className="size-4" />{' '}{tr('تبديل الأصلي')}
           </Button>
           <Button size="sm" variant="ghost" loading={decide.isPending && decide.variables === 'REJECTED'} onClick={() => decide.mutate('REJECTED')}>
-            <Split className="size-4" /> ليسا مكررين
+            <Split className="size-4" />{' '}{tr('ليسا مكررين')}
           </Button>
           {decide.isError && <span className="text-sm text-red-600">{errorText(decide.error)}</span>}
         </div>
       ) : (
         <p className="border-t border-line p-4 text-sm text-muted">
-          {pair.decision === 'CONFIRMED' ? 'دُمج' : 'حُسم كغير مكرر'}{pair.decidedAt ? ` · ${dateTimeFormat.format(new Date(pair.decidedAt))}` : ''}
+          {pair.decision === 'CONFIRMED' ? tr('دُمج') : tr('حُسم كغير مكرر')}{pair.decidedAt ? ` · ${dateTimeFormat.format(new Date(pair.decidedAt))}` : ''}
         </p>
       )}
     </Card>
@@ -129,7 +129,7 @@ function ScoreRing({ value }: { value: number }) {
       <div className="relative size-14 rounded-full" style={{ background: `conic-gradient(var(--color-brand-600) ${pct * 3.6}deg, var(--color-surface-2) 0)` }}>
         <span className="absolute inset-1.5 flex items-center justify-center rounded-full bg-surface text-sm font-bold tabular-nums">{numberFormat.format(pct)}%</span>
       </div>
-      <span className="text-sm text-ink-2">درجة<br />التشابه</span>
+      <span className="text-sm text-ink-2">{tr('درجة')}<br />{tr('التشابه')}</span>
     </div>
   );
 }
@@ -160,7 +160,7 @@ function Side({ report, label, tone }: { report: QueueReport; label: string; ton
         <p className="text-sm leading-6 text-ink-2">{report.description}</p>
         <p className="mt-auto pt-1 text-xs text-muted">{timeAgo(report.createdAt)}{report.authorName ? ` · ${report.authorName}` : ''}</p>
         <Link to={`/app/review/${report.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-300">
-          فتح البلاغ <ExternalLink className="size-3.5" />
+          {tr('فتح البلاغ')}{' '}<ExternalLink className="size-3.5" />
         </Link>
       </div>
     </div>
@@ -173,7 +173,7 @@ function PairMap({ a, b }: { a: QueueReport; b: QueueReport }) {
   const center: [number, number] = [(a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2];
   return (
     <BaseMap center={center} zoom={18} className="h-64 lg:h-auto lg:min-h-64">
-      <Marker position={[a.latitude, a.longitude]} icon={iconA}><Tooltip>{a.reference} (الأصلي)</Tooltip></Marker>
+      <Marker position={[a.latitude, a.longitude]} icon={iconA}><Tooltip>{a.reference}{' '}{tr('(الأصلي)')}</Tooltip></Marker>
       <Marker position={[b.latitude, b.longitude]} icon={iconB}><Tooltip>{b.reference}</Tooltip></Marker>
     </BaseMap>
   );

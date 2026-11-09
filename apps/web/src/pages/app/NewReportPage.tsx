@@ -10,7 +10,7 @@ import { useSession } from '../../auth/session';
 import { isOffline, queueReport } from '../../lib/outbox';
 import { rememberGuestReport } from '../../lib/guestReports';
 import type { Category, Report } from '../../lib/reports';
-import { errorText, t } from '../../i18n';
+import { errorText, t, tr } from '../../i18n';
 import { type Photo, toLocalInput, type Draft } from './new-report/types';
 import { Stepper } from './new-report/Stepper';
 import { PhotosStep } from './new-report/PhotosStep';
@@ -106,7 +106,7 @@ export function NewReportPage() {
 
   function next() {
     setStepError(null);
-    if (step === 0 && photos.length === 0) return setStepError('أضف صورة واحدة على الأقل.');
+    if (step === 0 && photos.length === 0) return setStepError(tr('أضف صورة واحدة على الأقل.'));
     if (step === 0) {
       const key = photos.map((p) => p.preview).join('|');
       if (key !== draftFor) { setDraftFor(key); draft.mutate(); }
@@ -115,19 +115,19 @@ export function NewReportPage() {
       const check = createReportSchema.shape.description.safeParse(description);
       if (!check.success) return setStepError(t(check.error.issues[0].message));
     }
-    if (step === 2 && !location) return setStepError('حدّد موقع المشكلة على الخريطة.');
+    if (step === 2 && !location) return setStepError(tr('حدّد موقع المشكلة على الخريطة.'));
     setStep((s) => s + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
     <>
-      <PageHeader title="بلاغ جديد" subtitle="صوّر المشكلة، صِفها، وحدّد مكانها. يستغرق ذلك دقيقة واحدة." />
+      <PageHeader title={tr('بلاغ جديد')} subtitle={tr('صوّر المشكلة، صِفها، وحدّد مكانها. يستغرق ذلك دقيقة واحدة.')} />
       {guest && (
         <div className="mb-4">
           <Alert tone="info">
-            تبلّغ دون حساب: بعد الإرسال تحصل على رابط خاص تتابع منه حالة بلاغك. لمتابعة كل بلاغاتك والتحدث مع الجهة المختصة{' '}
-            <Link to="/login" className="font-semibold underline">سجّل الدخول</Link> أو <Link to="/register" className="font-semibold underline">أنشئ حساباً</Link>.
+            {tr('تبلّغ دون حساب: بعد الإرسال تحصل على رابط خاص تتابع منه حالة بلاغك. لمتابعة كل بلاغاتك والتحدث مع الجهة المختصة')}{' '}
+            <Link to="/login" className="font-semibold underline">{tr('سجّل الدخول')}</Link>{' '}{tr('أو')}{' '}<Link to="/register" className="font-semibold underline">{tr('أنشئ حساباً')}</Link>.
           </Alert>
         </div>
       )}
@@ -152,7 +152,7 @@ export function NewReportPage() {
         {step === 2 && <LocationStep location={location} setLocation={setLocation} guest={guest} />}
         {step === 3 && (
           <ReviewStep photos={photos} description={description} observedAt={observedAt} location={location!}
-            aiOrigin={!usedDraft ? null : description.trim() === usedDraft.trim() ? 'كما اقترحه الذكاء الاصطناعي' : 'مقترح آلياً وعدّلته'}
+            aiOrigin={!usedDraft ? null : description.trim() === usedDraft.trim() ? tr('كما اقترحه الذكاء الاصطناعي') : tr('مقترح آلياً وعدّلته')}
             category={categories.data?.categories.find((c) => c.code === categoryCode) ?? null} onEdit={setStep} />
         )}
 
@@ -161,14 +161,14 @@ export function NewReportPage() {
         <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
           {step > 0 ? (
             <Button variant="secondary" onClick={() => { setStepError(null); setStep((s) => s - 1); }} disabled={submit.isPending}>
-              <ChevronRight className="size-4" /> {t('common.back')}
+              <ChevronRight className="flip-ltr size-4" /> {t('common.back')}
             </Button>
           ) : <span />}
           {step < 3 ? (
-            <Button onClick={next}>التالي <ChevronLeft className="size-4" /></Button>
+            <Button onClick={next}>{tr('التالي')}{' '}<ChevronLeft className="flip-ltr size-4" /></Button>
           ) : (
             <Button size="lg" onClick={() => submit.mutate()} loading={submit.isPending}>
-              {submit.isPending ? 'جارٍ الإرسال والتحليل…' : 'أرسل البلاغ'}
+              {submit.isPending ? tr('جارٍ الإرسال والتحليل…') : tr('أرسل البلاغ')}
             </Button>
           )}
         </div>

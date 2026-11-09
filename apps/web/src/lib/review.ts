@@ -1,6 +1,6 @@
 /** Types for the reviewer workspace and notifications. */
-import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
-import { t } from '../i18n';
+import { DEFAULT_CATEGORIES, type PriorityLevel, type ReportStatus, type Severity } from '@balligh/shared';
+import { t, lang } from '../i18n';
 import type { Analysis, Category, HistoryEntry, Report } from './reports';
 
 export type QueueReport = Report & { authorName: string | null };
@@ -63,10 +63,13 @@ export type ReviewArea = { id: number; name: string; type: string; polygon?: Geo
 
 export type Notification = { id: number; type: string; data: Record<string, unknown>; readAt: string | null; createdAt: string };
 
-/** Arabic sentence for a notification (texts live in the dictionary, so old notifications follow wording changes). */
+/** The sentence for a notification (texts live in the dictionary, so old notifications follow wording changes). */
 export function notificationText(n: Notification): string {
   const d = n.data as Record<string, string | number | null>;
-  const vars = { reference: String(d.reference ?? ''), category: String(d.category ?? ''), count: String(d.count ?? ''), to: d.to ? t(`status.${d.to}`) : '' };
+  // Notifications store the category's Arabic name; show the English one for the built-in categories.
+  const category = String(d.category ?? '');
+  const shown = lang === 'en' ? (DEFAULT_CATEGORIES.find((c) => c.nameAr === category)?.nameEn ?? category) : category;
+  const vars = { reference: String(d.reference ?? ''), category: shown, count: String(d.count ?? ''), to: d.to ? t(`status.${d.to}`) : '' };
   switch (n.type) {
     case 'report.statusChanged': return t('notifications.statusChanged', vars);
     case 'report.categoryChanged': return t('notifications.categoryChanged', vars);

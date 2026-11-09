@@ -9,7 +9,7 @@ import { ListSkeleton } from '../../components/brand';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch, post } from '../../lib/api';
 import type { AdminOrganization } from '../../lib/admin';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr } from '../../i18n';
 
 /** SPEC page 35: all organizations — create (with a first admin), edit, suspend, open their workspace. */
 export function AdminOrganizationsPage() {
@@ -24,8 +24,8 @@ export function AdminOrganizationsPage() {
 
   return (
     <>
-      <PageHeader title="المنظمات" subtitle="البلديات والجمعيات ولجان المخيمات التي تراجع البلاغات في مناطقها."
-        actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" /> منظمة جديدة</Button>} />
+      <PageHeader title={tr('المنظمات')} subtitle={tr('البلديات والجمعيات ولجان المخيمات التي تراجع البلاغات في مناطقها.')}
+        actions={<Button onClick={() => setEditing('new')}><Plus className="size-5" />{' '}{tr('منظمة جديدة')}</Button>} />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {toggle.isError && <div className="mb-4"><Alert tone="error">{errorText(toggle.error)}</Alert></div>}
       {q.isLoading && <ListSkeleton variant="cards" count={6} />}
@@ -40,26 +40,26 @@ export function AdminOrganizationsPage() {
                 <h2 className="font-semibold">{o.name}</h2>
                 <p className="text-xs text-muted">
                   {t(`orgTypes.${o.type}`)}
-                  {o.status === 'SUSPENDED' ? <b className="text-red-600"> · موقوفة</b> : !o.isPublic && ' · مخفية من الدليل العام'}
+                  {o.status === 'SUSPENDED' ? <b className="text-red-600">{' '}{tr('· موقوفة')}</b> : !o.isPublic && tr(' · مخفية من الدليل العام')}
                 </p>
               </div>
-              {o.isPublic ? <Eye className="size-4 text-muted" aria-label="ظاهرة في الدليل العام" /> : <EyeOff className="size-4 text-muted" aria-label="مخفية" />}
+              {o.isPublic ? <Eye className="size-4 text-muted" aria-label={tr('ظاهرة في الدليل العام')} /> : <EyeOff className="size-4 text-muted" aria-label={tr('مخفية')} />}
             </div>
             {o.description && <p className="mt-3 line-clamp-2 text-sm text-ink-2">{o.description}</p>}
             <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">أعضاء</dt><dd className="font-semibold">{numberFormat.format(o.membersCount)}</dd></div>
-              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">مناطق</dt><dd className="font-semibold">{numberFormat.format(o.areasCount)}</dd></div>
-              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">مفتوحة</dt><dd className="font-semibold">{numberFormat.format(o.openReports)}</dd></div>
+              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">{tr('أعضاء')}</dt><dd className="font-semibold">{numberFormat.format(o.membersCount)}</dd></div>
+              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">{tr('مناطق')}</dt><dd className="font-semibold">{numberFormat.format(o.areasCount)}</dd></div>
+              <div className="rounded-lg bg-surface-2 p-2"><dt className="text-xs text-muted">{tr('مفتوحة')}</dt><dd className="font-semibold">{numberFormat.format(o.openReports)}</dd></div>
             </dl>
-            <p className="mt-3 text-xs text-muted">{o.admins.length ? `المديرون: ${o.admins.join('، ')}` : 'لا مدير بعد — ادعُ مديراً من صفحة الأعضاء.'}</p>
+            <p className="mt-3 text-xs text-muted">{o.admins.length ? tr('المديرون: {0}', o.admins.join(tr('، '))) : tr('لا مدير بعد — ادعُ مديراً من صفحة الأعضاء.')}</p>
             <div className="mt-auto flex flex-wrap gap-2 pt-4">
-              <Link to={`/app/org/${o.id}`} className={buttonClass('secondary', 'sm')}><Settings2 className="size-4" /> إدارة</Link>
-              <Link to={`/app/org/${o.id}/members`} className={buttonClass('ghost', 'sm')} aria-label="الأعضاء"><Users className="size-4" /></Link>
-              <Link to={`/app/org/${o.id}/areas`} className={buttonClass('ghost', 'sm')} aria-label="المناطق"><Map className="size-4" /></Link>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(o)} aria-label="تعديل"><Pencil className="size-4" /></Button>
+              <Link to={`/app/org/${o.id}`} className={buttonClass('secondary', 'sm')}><Settings2 className="size-4" />{' '}{tr('إدارة')}</Link>
+              <Link to={`/app/org/${o.id}/members`} className={buttonClass('ghost', 'sm')} aria-label={tr('الأعضاء')}><Users className="size-4" /></Link>
+              <Link to={`/app/org/${o.id}/areas`} className={buttonClass('ghost', 'sm')} aria-label={tr('المناطق')}><Map className="size-4" /></Link>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(o)} aria-label={tr('تعديل')}><Pencil className="size-4" /></Button>
               <Button size="sm" variant="ghost" className={cx('ms-auto', o.status === 'ACTIVE' && 'hover:text-red-600')}
-                onClick={() => (o.status === 'ACTIVE' ? confirm(`إيقاف «${o.name}»؟ يفقد أعضاؤها صلاحية المراجعة وتختفي من الدليل العام.`) : true) && toggle.mutate(o)}>
-                {o.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
+                onClick={() => (o.status === 'ACTIVE' ? confirm(tr('إيقاف «{0}»؟ يفقد أعضاؤها صلاحية المراجعة وتختفي من الدليل العام.', o.name)) : true) && toggle.mutate(o)}>
+                {o.status === 'ACTIVE' ? tr('إيقاف') : tr('تفعيل')}
               </Button>
             </div>
           </Card>
@@ -89,31 +89,31 @@ function OrgModal({ org, onClose, onSaved }: { org: AdminOrganization | null; on
     },
     onSuccess: (r) => {
       const first = (r as { firstAdmin?: string | null }).firstAdmin;
-      onSaved(org ? 'حُفظت التعديلات.' : `أُنشئت «${form.name}».${first === 'added' ? ' أُضيف المدير مباشرة (لديه حساب).' : first === 'invited' ? ' أُرسلت دعوة إلى المدير.' : ''}`);
+      onSaved(org ? tr('حُفظت التعديلات.') : tr('أُنشئت «{0}».{1}', form.name, first === 'added' ? tr(' أُضيف المدير مباشرة (لديه حساب).') : first === 'invited' ? tr(' أُرسلت دعوة إلى المدير.') : ''));
     },
     onError: errors.fromApi,
   });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <Modal title={org ? `تعديل «${org.name}»` : 'منظمة جديدة'} onClose={onClose} wide>
+    <Modal title={org ? tr('تعديل «{0}»', org.name) : tr('منظمة جديدة')} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (errors.validate(org ? organizationSchema : createSchema, form)) save.mutate(); }}>
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-          <TextField label="الاسم" value={form.name} onChange={set('name')} error={errors.fields.name} autoFocus />
-          <SelectField label="النوع" value={form.type} onChange={set('type')}>
+          <TextField label={tr('الاسم')} value={form.name} onChange={set('name')} error={errors.fields.name} autoFocus />
+          <SelectField label={tr('النوع')} value={form.type} onChange={set('type')}>
             {ORG_TYPES.map((ty) => <option key={ty} value={ty}>{t(`orgTypes.${ty}`)}</option>)}
           </SelectField>
         </div>
-        <TextArea label="الوصف" optional value={form.description} onChange={set('description')} error={errors.fields.description} className="min-h-20" />
+        <TextArea label={tr('الوصف')} optional value={form.description} onChange={set('description')} error={errors.fields.description} className="min-h-20" />
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="البريد" optional type="email" dir="ltr" value={form.email} onChange={set('email')} error={errors.fields.email} />
-          <TextField label="الهاتف" optional dir="ltr" value={form.phone} onChange={set('phone')} error={errors.fields.phone} />
-          <TextField label="الموقع" optional dir="ltr" placeholder="https://" value={form.website} onChange={set('website')} error={errors.fields.website} />
+          <TextField label={tr('البريد')} optional type="email" dir="ltr" value={form.email} onChange={set('email')} error={errors.fields.email} />
+          <TextField label={tr('الهاتف')} optional dir="ltr" value={form.phone} onChange={set('phone')} error={errors.fields.phone} />
+          <TextField label={tr('الموقع الإلكتروني')} optional dir="ltr" placeholder="https://" value={form.website} onChange={set('website')} error={errors.fields.website} />
         </div>
-        <Checkbox label="تظهر في دليل المنظمات العام" checked={form.isPublic} onChange={(e) => setForm({ ...form, isPublic: e.target.checked })} />
+        <Checkbox label={tr('تظهر في دليل المنظمات العام')} checked={form.isPublic} onChange={(e) => setForm({ ...form, isPublic: e.target.checked })} />
         {!org && (
-          <TextField label="بريد مدير المنظمة" optional type="email" dir="ltr" value={form.adminEmail} onChange={set('adminEmail')} error={errors.fields.adminEmail}
-            hint="إن كان لديه حساب يصبح مديراً فوراً، وإلا تصله دعوة بالبريد." />
+          <TextField label={tr('بريد مدير المنظمة')} optional type="email" dir="ltr" value={form.adminEmail} onChange={set('adminEmail')} error={errors.fields.adminEmail}
+            hint={tr('إن كان لديه حساب يصبح مديراً فوراً، وإلا تصله دعوة بالبريد.')} />
         )}
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <div className="flex justify-end gap-2">

@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, TextArea, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { post } from '../../lib/api';
-import { t } from '../../i18n';
+import { t, tr } from '../../i18n';
 
 const empty: ContactInput = { name: '', email: '', subject: '', body: '' };
 
@@ -34,9 +34,9 @@ export function ContactPage() {
           <p className="mt-3 text-lg text-ink-2">{t('contact.subtitle')}</p>
         </div>
         {[
-          { Icon: Building2, title: 'انضمام منظمة', text: 'أخبرنا باسم المنظمة ونوعها والمناطق التي تعمل فيها.' },
-          { Icon: MessageSquare, title: 'اقتراح أو ملاحظة', text: 'كل ملاحظة تساعدنا على تحسين المنصة.' },
-          { Icon: Mail, title: 'استفسار عن بياناتك', text: 'اسأل عن بياناتك أو اطلب نسخة منها أو حذفها.' },
+          { Icon: Building2, title: tr('انضمام منظمة'), text: tr('أخبرنا باسم المنظمة ونوعها والمناطق التي تعمل فيها.') },
+          { Icon: MessageSquare, title: tr('اقتراح أو ملاحظة'), text: tr('كل ملاحظة تساعدنا على تحسين المنصة.') },
+          { Icon: Mail, title: tr('استفسار عن بياناتك'), text: tr('اسأل عن بياناتك أو اطلب نسخة منها أو حذفها.') },
         ].map(({ Icon, title, text }) => (
           <div key={title} className="flex gap-4">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">

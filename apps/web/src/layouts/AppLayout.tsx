@@ -3,13 +3,13 @@ import {
   LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
-import { cx, Logo, ThemeToggle } from '../components/ui';
+import { cx, Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { PageOutlet } from '../components/PageOutlet';
 import { OutboxBanner } from '../components/outbox';
 import { InstallAppButton } from '../components/install';
-import { t } from '../i18n';
+import { t, tr } from '../i18n';
 import { NotificationBell } from '../pages/app/NotificationsPage';
 import { useChatUnread, unreadLabel } from '../components/chat';
 import { useLiveEvents } from '../lib/chat';
@@ -20,7 +20,6 @@ type Group = { title: string; items: Item[] };
 /** Signed-in area: sidebar with the sections each role can use (items not built yet are shown as "soon"). */
 export function AppLayout() {
   const session = useSession();
-  const navigate = useNavigate();
   const location = useLocation();
   // The menu belongs to the page it was opened on: navigating closes it without an effect.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -31,53 +30,53 @@ export function AppLayout() {
 
   const groups: Group[] = [
     {
-      title: 'حسابي',
+      title: tr('حسابي'),
       items: [
-        { to: '/app', label: 'لوحتي', Icon: LayoutDashboard, ready: true },
-        { to: '/app/reports/new', label: 'بلاغ جديد', Icon: PlusCircle, ready: true },
-        { to: '/app/reports', label: 'بلاغاتي', Icon: FileText, ready: true },
-        { to: '/map', label: 'الخريطة العامة', Icon: Map, ready: true },
-        { to: '/app/messages', label: 'المحادثات', Icon: MessagesSquare, ready: true, badge: chatUnread.data?.total },
-        { to: '/app/notifications', label: 'الإشعارات', Icon: Bell, ready: true },
-        { to: '/app/profile', label: 'الملف الشخصي', Icon: User, ready: true },
+        { to: '/app', label: tr('لوحتي'), Icon: LayoutDashboard, ready: true },
+        { to: '/app/reports/new', label: tr('بلاغ جديد'), Icon: PlusCircle, ready: true },
+        { to: '/app/reports', label: tr('بلاغاتي'), Icon: FileText, ready: true },
+        { to: '/map', label: tr('الخريطة العامة'), Icon: Map, ready: true },
+        { to: '/app/messages', label: tr('المحادثات'), Icon: MessagesSquare, ready: true, badge: chatUnread.data?.total },
+        { to: '/app/notifications', label: tr('الإشعارات'), Icon: Bell, ready: true },
+        { to: '/app/profile', label: tr('الملف الشخصي'), Icon: User, ready: true },
       ],
     },
   ];
   if (session.isReviewer) {
     groups.push({
-      title: 'المراجعة',
+      title: tr('المراجعة'),
       items: [
-        { to: '/app/review', label: 'قائمة المراجعة', Icon: ClipboardCheck, ready: true },
-        { to: '/app/review/duplicates', label: 'البلاغات المكررة', Icon: Copy, ready: true },
-        { to: '/app/review/map', label: 'خريطة العمليات', Icon: Map, ready: true },
+        { to: '/app/review', label: tr('قائمة المراجعة'), Icon: ClipboardCheck, ready: true },
+        { to: '/app/review/duplicates', label: tr('البلاغات المكررة'), Icon: Copy, ready: true },
+        { to: '/app/review/map', label: tr('خريطة العمليات'), Icon: Map, ready: true },
       ],
     });
   }
   for (const org of session.adminOrgs) {
     groups.push({
-      title: session.adminOrgs.length > 1 ? org.organizationName : 'المنظمة',
+      title: session.adminOrgs.length > 1 ? org.organizationName : tr('المنظمة'),
       items: [
-        { to: `/app/org/${org.organizationId}`, label: 'لوحة المنظمة', Icon: Building2, ready: true },
-        { to: `/app/org/${org.organizationId}/members`, label: 'الأعضاء', Icon: Users, ready: true },
-        { to: `/app/org/${org.organizationId}/areas`, label: 'المناطق', Icon: Map, ready: true },
-        { to: `/app/org/${org.organizationId}/reports`, label: 'تقارير المنظمة', Icon: BarChart3, ready: true },
+        { to: `/app/org/${org.organizationId}`, label: tr('لوحة المنظمة'), Icon: Building2, ready: true },
+        { to: `/app/org/${org.organizationId}/members`, label: tr('الأعضاء'), Icon: Users, ready: true },
+        { to: `/app/org/${org.organizationId}/areas`, label: tr('المناطق'), Icon: Map, ready: true },
+        { to: `/app/org/${org.organizationId}/reports`, label: tr('تقارير المنظمة'), Icon: BarChart3, ready: true },
       ],
     });
   }
   if (session.isAdmin) {
     groups.push({
-      title: 'إدارة النظام',
+      title: tr('إدارة النظام'),
       items: [
-        { to: '/app/admin', label: 'لوحة النظام', Icon: LayoutDashboard, ready: true },
-        { to: '/app/admin/users', label: 'المستخدمون', Icon: Users, ready: true },
-        { to: '/app/admin/organizations', label: 'المنظمات', Icon: Building2, ready: true },
-        { to: '/app/admin/categories', label: 'فئات المشكلات', Icon: Tags, ready: true },
-        { to: '/app/admin/reports', label: 'كل البلاغات', Icon: ListChecks, ready: true },
-        { to: '/app/admin/audit', label: 'سجل العمليات', Icon: ScrollText, ready: true },
-        { to: '/app/admin/analytics', label: 'التقارير والإحصاءات', Icon: BarChart3, ready: true },
-        { to: '/app/admin/experiments', label: 'التجربة البحثية', Icon: FlaskConical, ready: true },
-        { to: '/app/admin/messages', label: 'رسائل التواصل', Icon: Inbox, ready: true },
-        { to: '/app/admin/settings', label: 'الإعدادات', Icon: Settings, ready: true },
+        { to: '/app/admin', label: tr('لوحة النظام'), Icon: LayoutDashboard, ready: true },
+        { to: '/app/admin/users', label: tr('المستخدمون'), Icon: Users, ready: true },
+        { to: '/app/admin/organizations', label: tr('المنظمات'), Icon: Building2, ready: true },
+        { to: '/app/admin/categories', label: tr('فئات المشكلات'), Icon: Tags, ready: true },
+        { to: '/app/admin/reports', label: tr('كل البلاغات'), Icon: ListChecks, ready: true },
+        { to: '/app/admin/audit', label: tr('سجل العمليات'), Icon: ScrollText, ready: true },
+        { to: '/app/admin/analytics', label: tr('التقارير والإحصاءات'), Icon: BarChart3, ready: true },
+        { to: '/app/admin/experiments', label: tr('التجربة البحثية'), Icon: FlaskConical, ready: true },
+        { to: '/app/admin/messages', label: tr('رسائل التواصل'), Icon: Inbox, ready: true },
+        { to: '/app/admin/settings', label: tr('الإعدادات'), Icon: Settings, ready: true },
       ],
     });
   }
@@ -154,9 +153,10 @@ export function AppLayout() {
         <div className="ms-auto flex items-center gap-1">
           <InstallAppButton />
           <NotificationBell />
+          <LanguageToggle />
           <ThemeToggle />
           <button
-            onClick={async () => { navigate('/', { replace: true }); await session.logout(); }} // leave the signed-in area first, then forget the user
+            onClick={async () => { await session.logout(); window.location.replace('/'); }} // a fresh page load: nothing of the session survives in memory
             className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <LogOut className="size-5" /> <span className="hidden sm:inline">{t('nav.logout')}</span>
@@ -182,11 +182,11 @@ function BottomNav({ chatUnread }: { chatUnread: number }) {
   const item = ({ isActive }: { isActive: boolean }) =>
     cx('flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', isActive ? 'text-brand-700 dark:text-brand-300' : 'text-muted');
   return (
-    <nav aria-label="التنقل السريع"
+    <nav aria-label={tr('التنقل السريع')}
       className="no-print fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-      <NavLink to="/" end className={item}><Map className="size-5" /> الخريطة</NavLink>
-      <NavLink to="/app/reports" end className={item}><FileText className="size-5" /> بلاغاتي</NavLink>
-      <NavLink to="/app/reports/new" aria-label="بلاغ جديد" className="-mt-5 flex flex-1 items-start justify-center">
+      <NavLink to="/" end className={item}><Map className="size-5" />{' '}{tr('الخريطة')}</NavLink>
+      <NavLink to="/app/reports" end className={item}><FileText className="size-5" />{' '}{tr('بلاغاتي')}</NavLink>
+      <NavLink to="/app/reports/new" aria-label={tr('بلاغ جديد')} className="-mt-5 flex flex-1 items-start justify-center">
         <span className="flex size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg ring-4 ring-canvas dark:bg-brand-500">
           <PlusCircle className="size-7" />
         </span>
@@ -194,9 +194,9 @@ function BottomNav({ chatUnread }: { chatUnread: number }) {
       <NavLink to="/app/messages" className={item}>
         <span className="relative"><MessagesSquare className="size-5" />
           {chatUnread > 0 && <span className="absolute -top-1.5 -end-2 rounded-full bg-signal-500 px-1 text-[10px] font-bold leading-4 text-white">{unreadLabel(chatUnread)}</span>}
-        </span> المحادثات
+        </span>{' '}{tr('المحادثات')}
       </NavLink>
-      <NavLink to="/app" end className={item}><User className="size-5" /> حسابي</NavLink>
+      <NavLink to="/app" end className={item}><User className="size-5" />{' '}{tr('حسابي')}</NavLink>
     </nav>
   );
 }

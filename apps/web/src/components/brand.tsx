@@ -3,6 +3,7 @@
  * (it is being reported). Pure SVG so it stays sharp at any size; the same drawing is the favicon.
  */
 import { cx } from './ui';
+import { tr } from '../i18n';
 
 export function BrandMark({ className, title }: { className?: string; title?: string }) {
   return (
@@ -23,10 +24,10 @@ export function BrandMark({ className, title }: { className?: string; title?: st
 /** Full-screen first paint while the session is being checked: the mark, gently breathing. */
 export function Splash() {
   return (
-    <div className="grid min-h-screen place-items-center bg-canvas" role="status" aria-label="جارٍ التحميل">
+    <div className="grid min-h-screen place-items-center bg-canvas" role="status" aria-label={tr('جارٍ التحميل')}>
       <div className="flex flex-col items-center gap-3">
         <BrandMark className="size-16 animate-[pulse_1.6s_ease-in-out_infinite]" />
-        <span className="text-xl font-bold text-ink">بلّغ</span>
+        <span className="text-xl font-bold text-ink">{tr('بلّغ')}</span>
       </div>
     </div>
   );
@@ -41,7 +42,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function ListSkeleton({ variant = 'rows', count = 5 }: { variant?: 'rows' | 'cards'; count?: number }) {
   if (variant === 'cards') {
     return (
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="جارٍ التحميل">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label={tr('جارٍ التحميل')}>
         {Array.from({ length: count }, (_, i) => (
           <div key={i} className="overflow-hidden rounded-card border border-line bg-surface">
             <Skeleton className="aspect-[16/10] rounded-none" />
@@ -52,7 +53,7 @@ export function ListSkeleton({ variant = 'rows', count = 5 }: { variant?: 'rows'
     );
   }
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface" role="status" aria-label="جارٍ التحميل">
+    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface" role="status" aria-label={tr('جارٍ التحميل')}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="flex items-center gap-4 p-4">
           <Skeleton className="size-12 shrink-0 rounded-xl" />
@@ -67,7 +68,7 @@ export function ListSkeleton({ variant = 'rows', count = 5 }: { variant?: 'rows'
 /** The page area while a page's code is downloading: a thin top bar, so the layout stays put. */
 export function PageLoading() {
   return (
-    <div role="status" aria-label="جارٍ التحميل" className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-brand-100 dark:bg-brand-900">
+    <div role="status" aria-label={tr('جارٍ التحميل')} className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-brand-100 dark:bg-brand-900">
       <span className="block h-full w-1/3 animate-[page-load_1.1s_ease-in-out_infinite] bg-brand-600" />
     </div>
   );

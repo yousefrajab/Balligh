@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnalyticsView, ExportButtons, PrintHeading, RangePicker, useRange, type Analytics } from '../../components/analytics';
 import { Alert, cx, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
-import { errorText } from '../../i18n';
+import { errorText, tr } from '../../i18n';
 import { OrgTabs, useOrgId, type OrgSummary } from './OrgTabs';
 
 /** SPEC page 32: the organization's reports — workload, speed, areas, reviewers, AI accuracy; CSV and PDF. */
@@ -22,7 +22,7 @@ export function OrgReportsPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <div className={cx(q.isFetching && 'opacity-70')}>
-          <PrintHeading title={`تقرير ${org.data?.organization.name ?? 'المنظمة'}`} data={q.data} />
+          <PrintHeading title={tr('تقرير {0}', org.data?.organization.name ?? tr('المنظمة'))} data={q.data} />
           <AnalyticsView data={q.data} staff />
         </div>
       )}

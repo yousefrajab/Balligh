@@ -9,15 +9,15 @@ import { CategoryChip, StatusBadge } from '../../components/report';
 import { Alert, cx } from '../../components/ui';
 import { get } from '../../lib/api';
 import { timeAgo, type Category, type PublicReport } from '../../lib/reports';
-import { errorText, numberFormat } from '../../i18n';
+import { errorText, numberFormat, tr, categoryName } from '../../i18n';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
 const RANGES = [
-  { key: '', label: 'كل الأوقات' },
-  { key: '7', label: 'آخر 7 أيام' },
-  { key: '30', label: 'آخر 30 يوماً' },
-  { key: '90', label: 'آخر 3 أشهر' },
+  { key: '', label: tr('كل الأوقات') },
+  { key: '7', label: tr('آخر 7 أيام') },
+  { key: '30', label: tr('آخر 30 يوماً') },
+  { key: '90', label: tr('آخر 3 أشهر') },
 ];
 
 /** SPEC page 4: published reports at their approximate positions, with category / status / time filters. */
@@ -44,19 +44,19 @@ export function PublicMapPage() {
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">خريطة البلاغات</h1>
-          <p className="mt-1 text-ink-2">البلاغات الموثّقة فقط، بمواقع تقريبية لحماية الخصوصية.</p>
+          <h1 className="text-3xl font-bold">{tr('خريطة البلاغات')}</h1>
+          <p className="mt-1 text-ink-2">{tr('البلاغات الموثّقة فقط، بمواقع تقريبية لحماية الخصوصية.')}</p>
         </div>
-        <p className="text-sm text-muted">{numberFormat.format(list.length)} بلاغ معروض</p>
+        <p className="text-sm text-muted">{numberFormat.format(list.length)}{' '}{tr('بلاغ معروض')}</p>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3">
         <Filter className="size-4 text-muted" />
-        <Select label="الفئة" value={category} onChange={setCategory}
-          options={[{ value: '', label: 'كل الفئات' }, ...(categories.data?.categories ?? []).map((c) => ({ value: c.code, label: c.nameAr }))]} />
-        <Select label="الحالة" value={status} onChange={setStatus}
-          options={[{ value: '', label: 'كل المنشور' }, { value: 'VERIFIED', label: 'موثّق' }, { value: 'IN_PROGRESS', label: 'قيد المعالجة' }, { value: 'CLOSED', label: 'مغلق' }]} />
-        <Select label="الفترة" value={days} onChange={setDays} options={RANGES.map((r) => ({ value: r.key, label: r.label }))} />
+        <Select label={tr('الفئة')} value={category} onChange={setCategory}
+          options={[{ value: '', label: tr('كل الفئات') }, ...(categories.data?.categories ?? []).map((c) => ({ value: c.code, label: categoryName(c) }))]} />
+        <Select label={tr('الحالة')} value={status} onChange={setStatus}
+          options={[{ value: '', label: tr('كل المنشور') }, { value: 'VERIFIED', label: tr('موثّق') }, { value: 'IN_PROGRESS', label: tr('قيد المعالجة') }, { value: 'CLOSED', label: tr('مغلق') }]} />
+        <Select label={tr('الفترة')} value={days} onChange={setDays} options={RANGES.map((r) => ({ value: r.key, label: r.label }))} />
       </div>
 
       {reports.isError && <div className="mb-4"><Alert tone="error">{errorText(reports.error)}</Alert></div>}
@@ -70,8 +70,8 @@ export function PublicMapPage() {
                   <div dir="rtl" className="min-w-52 space-y-1.5 font-sans">
                     <CategoryChip category={r.category} />
                     <p className="!m-0 text-sm">{r.summary}</p>
-                    <p className="!m-0 text-xs text-gray-500">{timeAgo(r.createdAt)} · {numberFormat.format(r.confirmationsCount)} تأكيد</p>
-                    <Link to={`/reports/${r.reference}`} className="text-sm font-semibold">التفاصيل</Link>
+                    <p className="!m-0 text-xs text-gray-500">{timeAgo(r.createdAt)} · {tr('{0} تأكيد', numberFormat.format(r.confirmationsCount))}</p>
+                    <Link to={`/reports/${r.reference}`} className="text-sm font-semibold">{tr('التفاصيل')}</Link>
                   </div>
                 </Popup>
               </Marker>
@@ -83,7 +83,7 @@ export function PublicMapPage() {
           {list.length === 0 && !reports.isLoading && (
             <div className="flex gap-3 rounded-card border border-dashed border-line p-5 text-sm text-ink-2">
               <Info className="size-5 shrink-0 text-brand-600" />
-              لا توجد بلاغات موثّقة بهذه المعايير بعد. تظهر البلاغات هنا بعد أن يراجعها مختص ويوثقها.
+              {tr('لا توجد بلاغات موثّقة بهذه المعايير بعد. تظهر البلاغات هنا بعد أن يراجعها مختص ويوثقها.')}
             </div>
           )}
           {list.slice(0, 50).map((r) => (

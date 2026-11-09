@@ -6,7 +6,7 @@ import { Alert, Button, Card, cx } from '../../../components/ui';
 import { get, patch } from '../../../lib/api';
 import type { Category } from '../../../lib/reports';
 import type { ReviewDetails } from '../../../lib/review';
-import { errorText, t } from '../../../i18n';
+import { errorText, t, tr, categoryName } from '../../../i18n';
 
 export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChanged: () => void }) {
   const { report } = d;
@@ -23,18 +23,18 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
 
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-semibold">التصنيف والخطورة والملخص</h2>
+      <h2 className="mb-4 text-lg font-semibold">{tr('التصنيف والخطورة والملخص')}</h2>
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-sm text-muted">الفئة</span>
+          <span className="mb-1 block text-sm text-muted">{tr('الفئة')}</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm">
-            {!category && <option value="">— اختر —</option>}
-            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{c.nameAr}</option>)}
+            {!category && <option value="">{tr('— اختر —')}</option>}
+            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{categoryName(c)}</option>)}
           </select>
         </label>
         <div>
-          <span className="mb-1 block text-sm text-muted">الخطورة</span>
-          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="الخطورة">
+          <span className="mb-1 block text-sm text-muted">{tr('الخطورة')}</span>
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={tr('الخطورة')}>
             {SEVERITIES.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={severity === s} onClick={() => setSeverity(s)}
                 className={cx('h-9 rounded-lg border text-sm font-medium', severity === s ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200' : 'border-line text-ink-2 hover:border-brand-300')}>
@@ -44,13 +44,13 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
           </div>
         </div>
         <label className="block">
-          <span className="mb-1 block text-sm text-muted">الملخص (المعلومات المستخرجة)</span>
+          <span className="mb-1 block text-sm text-muted">{tr('الملخص (المعلومات المستخرجة)')}</span>
           <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} maxLength={1000}
-            className="w-full rounded-xl border border-line bg-surface p-3 text-sm leading-6" placeholder="ملخص قصير لما في البلاغ" />
-          <span className="text-xs text-muted">اقترحه الذكاء الاصطناعي؛ صحّحه إن لزم.</span>
+            className="w-full rounded-xl border border-line bg-surface p-3 text-sm leading-6" placeholder={tr('ملخص قصير لما في البلاغ')} />
+          <span className="text-xs text-muted">{tr('اقترحه الذكاء الاصطناعي؛ صحّحه إن لزم.')}</span>
         </label>
         {m.isError && <Alert tone="error">{errorText(m.error)}</Alert>}
-        {m.isSuccess && !dirty && <p className="text-sm text-emerald-700 dark:text-emerald-300">حُفظ التعديل وأُعيد حساب الأولوية.</p>}
+        {m.isSuccess && !dirty && <p className="text-sm text-emerald-700 dark:text-emerald-300">{tr('حُفظ التعديل وأُعيد حساب الأولوية.')}</p>}
         <Button size="sm" disabled={!dirty} loading={m.isPending} onClick={() => m.mutate()}>{t('common.save')}</Button>
       </div>
     </Card>

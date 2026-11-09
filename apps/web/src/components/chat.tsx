@@ -8,12 +8,12 @@ import { Check, CheckCheck, FileText, Loader2, MessagesSquare, SendHorizontal, S
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { get, post } from '../lib/api';
 import type { ChatMessage, PrivacyIssue, Thread } from '../lib/chat';
-import { errorText, numberFormat, LOCALE } from '../i18n';
+import { errorText, numberFormat, LOCALE, tr } from '../i18n';
 import { cx } from './ui';
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
-const PRIVACY_LABEL = { phone: 'رقم هاتف', email: 'بريد إلكتروني', idNumber: 'رقم هوية' } as const;
+const PRIVACY_LABEL = { phone: tr('رقم هاتف'), email: tr('بريد إلكتروني'), idNumber: tr('رقم هوية') } as const;
 
 export function ChatPanel({ reportId, className, tall = false }: { reportId: number; className?: string; tall?: boolean }) {
   const qc = useQueryClient();
@@ -72,25 +72,25 @@ export function ChatPanel({ reportId, className, tall = false }: { reportId: num
   const canSend = text.trim().length > 0 && !send.isPending;
 
   return (
-    <section className={cx('flex flex-col overflow-hidden rounded-card border border-line bg-surface', className)} aria-label="المحادثة">
+    <section className={cx('flex flex-col overflow-hidden rounded-card border border-line bg-surface', className)} aria-label={tr('المحادثة')}>
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <span className="flex size-9 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"><MessagesSquare className="size-5" /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold">{staff ? 'المحادثة مع المُبلّغ' : `تواصل مع ${q.data?.team ?? 'الجهة المختصة'}`}</h2>
-          <p className="truncate text-xs text-muted">{staff ? `باسم ${q.data?.team ?? 'الفريق'}` : 'يرد عليك فريق المنظمة المسؤولة عن منطقتك'}</p>
+          <h2 className="truncate font-semibold">{staff ? tr('المحادثة مع المُبلّغ') : tr('تواصل مع {0}', q.data?.team ?? tr('الجهة المختصة'))}</h2>
+          <p className="truncate text-xs text-muted">{staff ? tr('باسم {0}', q.data?.team ?? tr('الفريق')) : tr('يرد عليك فريق المنظمة المسؤولة عن منطقتك')}</p>
         </div>
         {staff && messages.length > 2 && (
           <button type="button" onClick={() => summarize.mutate()} disabled={summarize.isPending}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-900/30">
-            {summarize.isPending ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />} لخّص
+            {summarize.isPending ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}{' '}{tr('لخّص')}
           </button>
         )}
       </header>
 
       {summary && (
         <div className="relative border-b border-line bg-surface-2 px-4 py-3 text-sm">
-          <button type="button" onClick={() => setSummary(null)} className="absolute top-2 end-2 text-muted hover:text-ink" aria-label="إخفاء الملخص"><X className="size-4" /></button>
-          <p className="mb-1 text-xs font-semibold text-muted">ملخص المحادثة (آلي)</p>
+          <button type="button" onClick={() => setSummary(null)} className="absolute top-2 end-2 text-muted hover:text-ink" aria-label={tr('إخفاء الملخص')}><X className="size-4" /></button>
+          <p className="mb-1 text-xs font-semibold text-muted">{tr('ملخص المحادثة (آلي)')}</p>
           <p className="leading-6">{summary.summary}</p>
           {summary.pending.length > 0 && <ul className="mt-1 list-inside list-disc text-ink-2">{summary.pending.map((p) => <li key={p}>{p}</li>)}</ul>}
         </div>
@@ -101,42 +101,42 @@ export function ChatPanel({ reportId, className, tall = false }: { reportId: num
         {q.isError && <p className="text-center text-sm text-red-600">{errorText(q.error)}</p>}
         {q.data && messages.length === 0 && (
           <p className="mx-auto max-w-xs py-8 text-center text-sm text-muted">
-            {staff ? 'لا رسائل بعد. يمكنك سؤال المُبلّغ عن تفاصيل أو إخباره بما يحدث.' : 'لديك سؤال أو معلومة إضافية عن البلاغ؟ اكتبها هنا وسيرد عليك الفريق المختص.'}
+            {staff ? tr('لا رسائل بعد. يمكنك سؤال المُبلّغ عن تفاصيل أو إخباره بما يحدث.') : tr('لديك سؤال أو معلومة إضافية عن البلاغ؟ اكتبها هنا وسيرد عليك الفريق المختص.')}
           </p>
         )}
         {messages.map((m, i) => <Bubble key={m.id} m={m} prev={messages[i - 1]} staff={staff} />)}
-        {seen && <p className="flex items-center justify-end gap-1 text-[11px] text-muted"><CheckCheck className="size-3.5 text-brand-600" /> قُرئت</p>}
+        {seen && <p className="flex items-center justify-end gap-1 text-[11px] text-muted"><CheckCheck className="size-3.5 text-brand-600" />{' '}{tr('قُرئت')}</p>}
       </div>
 
       <form className="border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (canSend) send.mutate(); }}>
         {shownIssues.length > 0 && (
           <p className="mb-2 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-            تحتوي رسالتك على {[...new Set(shownIssues.map((x) => PRIVACY_LABEL[x.type]))].join(' و')}. لا حاجة لمشاركة بياناتك الشخصية هنا؛ يمكنك حذفها قبل الإرسال.
+            {tr('تحتوي رسالتك على')}{' '}{[...new Set(shownIssues.map((x) => PRIVACY_LABEL[x.type]))].join(tr(' و'))}{tr('. لا حاجة لمشاركة بياناتك الشخصية هنا؛ يمكنك حذفها قبل الإرسال.')}
           </p>
         )}
         {aiDraft !== null && (
           <p className="mb-2 flex items-center gap-1.5 text-xs text-brand-700 dark:text-brand-300">
-            <WandSparkles className="size-3.5" /> مسودة مقترحة آلياً. راجعها وعدّلها قبل الإرسال.
-            <button type="button" className="ms-auto text-muted hover:text-ink" onClick={() => { setText(''); setAiDraft(null); }}>تجاهل</button>
+            <WandSparkles className="size-3.5" />{' '}{tr('مسودة مقترحة آلياً. راجعها وعدّلها قبل الإرسال.')}
+            <button type="button" className="ms-auto text-muted hover:text-ink" onClick={() => { setText(''); setAiDraft(null); }}>{tr('تجاهل')}</button>
           </p>
         )}
         {send.isError && <p className="mb-2 text-xs text-red-600">{errorText(send.error)}</p>}
         {suggest.isError && <p className="mb-2 text-xs text-red-600">{errorText(suggest.error)}</p>}
         <div className="flex items-end gap-2">
           {staff && (
-            <button type="button" onClick={() => suggest.mutate()} disabled={suggest.isPending} title="اقترح رداً" aria-label="اقترح رداً"
+            <button type="button" onClick={() => suggest.mutate()} disabled={suggest.isPending} title={tr('اقترح رداً')} aria-label={tr('اقترح رداً')}
               className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-brand-700 hover:bg-brand-50 disabled:opacity-60 dark:text-brand-300 dark:hover:bg-brand-900/30">
               {suggest.isPending ? <Loader2 className="size-5 animate-spin" /> : <WandSparkles className="size-5" />}
             </button>
           )}
-          <label className="sr-only" htmlFor={`chat-${reportId}`}>رسالتك</label>
+          <label className="sr-only" htmlFor={`chat-${reportId}`}>{tr('رسالتك')}</label>
           <textarea id={`chat-${reportId}`} ref={inputRef} value={text} rows={1} maxLength={2000}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) send.mutate(); } }}
-            placeholder={staff ? 'اكتب رداً للمُبلّغ…' : 'اكتب رسالتك…'}
+            placeholder={staff ? tr('اكتب رداً للمُبلّغ…') : tr('اكتب رسالتك…')}
             className="max-h-36 min-h-11 flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm leading-6 focus:border-brand-500 focus:bg-surface focus:outline-none [field-sizing:content]" />
-          <button type="submit" disabled={!canSend} aria-label="إرسال"
+          <button type="submit" disabled={!canSend} aria-label={tr('إرسال')}
             className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40 dark:bg-brand-500">
             {send.isPending ? <Loader2 className="size-5 animate-spin" /> : <SendHorizontal className="size-5 -scale-x-100" />}
           </button>
@@ -160,13 +160,13 @@ function Bubble({ m, prev, staff }: { m: ChatMessage; prev?: ChatMessage; staff:
           <div className={cx('max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-6',
             m.mine ? 'rounded-ee-md bg-brand-700 text-white dark:bg-brand-600' : 'rounded-es-md bg-surface-2 text-ink')}>
             {!grouped && !m.mine && m.sender && (
-              <p className="mb-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300">{m.sender}{m.side === 'STAFF' && !staff ? ' · الفريق' : ''}</p>
+              <p className="mb-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300">{m.sender}{m.side === 'STAFF' && !staff ? tr(' · الفريق') : ''}</p>
             )}
             <p className="whitespace-pre-line break-words">{m.body}</p>
             <p className={cx('mt-0.5 flex items-center gap-1 text-[10px]', m.mine ? 'text-white/70' : 'text-muted')}>
               {timeFmt.format(d)}
               {m.mine && <Check className="size-3" />}
-              {staff && m.aiAssisted && <span title="بدأ من مسودة مقترحة آلياً"><WandSparkles className="size-3" /></span>}
+              {staff && m.aiAssisted && <span title={tr('بدأ من مسودة مقترحة آلياً')}><WandSparkles className="size-3" /></span>}
             </p>
           </div>
         </div>

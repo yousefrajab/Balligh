@@ -1,12 +1,12 @@
 /** Shared building blocks. Styling uses the design tokens from index.css (surface, line, ink, muted, brand). */
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, Moon, Sun, X, type LucideIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, Moon, Sun, X, type LucideIcon, Languages } from 'lucide-react';
 import {
   forwardRef, useEffect, useId, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { Link } from 'react-router';
 import { BrandMark } from './brand';
-import { numberFormat, t } from '../i18n';
+import { numberFormat, t, lang, setLang } from '../i18n';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -173,6 +173,17 @@ export function ThemeToggle() {
     <button type="button" onClick={() => setDark((d) => !d)} aria-label={t('nav.theme')} title={t('nav.theme')}
       className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 hover:text-ink">
       {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  );
+}
+
+/** Arabic ⇄ English. Shows the other language's name in that language, as people look for it. */
+export function LanguageToggle() {
+  const other = lang === 'ar' ? 'en' : 'ar';
+  return (
+    <button type="button" onClick={() => setLang(other)} lang={other} title={other === 'en' ? 'English' : 'العربية'}
+      className="flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
+      <Languages className="size-5" aria-hidden /> <span>{other === 'en' ? 'English' : 'العربية'}</span>
     </button>
   );
 }

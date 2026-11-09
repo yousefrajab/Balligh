@@ -9,7 +9,7 @@ import { ListSkeleton } from '../../components/brand';
 import { QueuedReports } from '../../components/outbox';
 import { get } from '../../lib/api';
 import type { Report } from '../../lib/reports';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr } from '../../i18n';
 
 type Page = { reports: Report[]; total: number; page: number; pageSize: number; countsByStatus: Partial<Record<ReportStatus, number>> };
 
@@ -40,24 +40,24 @@ export function MyReportsPage() {
 
   return (
     <>
-      <PageHeader title="بلاغاتي" subtitle="كل البلاغات التي أرسلتها وحالتها."
-        actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" /> بلاغ جديد</Link>} />
+      <PageHeader title={tr('بلاغاتي')} subtitle={tr('كل البلاغات التي أرسلتها وحالتها.')}
+        actions={<Link to="/app/reports/new" className={buttonClass('primary')}><PlusCircle className="size-5" />{' '}{tr('بلاغ جديد')}</Link>} />
       {params.get('queued') && (
-        <div className="mb-4"><Alert tone="info">لا يوجد اتصال بالإنترنت الآن، فحُفظ بلاغك على هذا الجهاز. سيُرسل تلقائياً فور عودة الاتصال، ولن يضيع إن أغلقت التطبيق.</Alert></div>
+        <div className="mb-4"><Alert tone="info">{tr('لا يوجد اتصال بالإنترنت الآن، فحُفظ بلاغك على هذا الجهاز. سيُرسل تلقائياً فور عودة الاتصال، ولن يضيع إن أغلقت التطبيق.')}</Alert></div>
       )}
       <QueuedReports />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2" role="tablist">
-          <Tab active={!status} onClick={() => update({ status: null, page: null })} label="الكل" count={all} />
+          <Tab active={!status} onClick={() => update({ status: null, page: null })} label={tr('الكل')} count={all} />
           {REPORT_STATUSES.map((s) => (
             <Tab key={s} active={status === s} onClick={() => update({ status: s, page: null })} label={t(`status.${s}`)} count={counts[s] ?? 0} />
           ))}
         </div>
         <label className="relative block lg:w-72">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <span className="sr-only">بحث</span>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث بالوصف أو رقم البلاغ"
+          <span className="sr-only">{tr('بحث')}</span>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('ابحث بالوصف أو رقم البلاغ')}
             className="h-10 w-full rounded-xl border border-line bg-surface ps-9 pe-3 text-sm focus:border-brand-500 focus:outline-none" />
         </label>
       </div>
@@ -67,8 +67,8 @@ export function MyReportsPage() {
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
           <FileSearch className="size-12 text-muted" />
-          <p className="mt-4 text-lg font-semibold">{all === 0 ? 'لم ترسل أي بلاغ بعد' : 'لا توجد بلاغات مطابقة'}</p>
-          {all === 0 && <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>أرسل بلاغك الأول</Link>}
+          <p className="mt-4 text-lg font-semibold">{all === 0 ? tr('لم ترسل أي بلاغ بعد') : tr('لا توجد بلاغات مطابقة')}</p>
+          {all === 0 && <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>{tr('أرسل بلاغك الأول')}</Link>}
         </div>
       )}
 
@@ -77,10 +77,10 @@ export function MyReportsPage() {
       </div>
 
       {pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)}</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>التالي</Button>
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
     </>

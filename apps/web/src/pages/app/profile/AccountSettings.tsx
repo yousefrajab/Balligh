@@ -7,7 +7,7 @@ import { useSession, type SessionUser } from '../../../auth/session';
 import { Alert, Button, Card, cx, Modal, PasswordField } from '../../../components/ui';
 import { PushDeviceControl } from '../../../components/push';
 import { post, put } from '../../../lib/api';
-import { errorText, t } from '../../../i18n';
+import { errorText, t, tr } from '../../../i18n';
 
 /** SPEC page 23: which notifications arrive in the app and which by email, per group. */
 export function NotificationPrefsCard() {
@@ -84,13 +84,13 @@ export function SessionsCard() {
       <div className="flex flex-wrap items-start gap-4">
         <MonitorSmartphone className="size-6 shrink-0 text-brand-700 dark:text-brand-300" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">الأجهزة والجلسات</h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-2">نسيت حسابك مفتوحاً على جهاز آخر، أو فقدت جوالك؟ اخرج من كل الأجهزة دفعة واحدة، وهذا الجهاز معها.</p>
+          <h2 className="text-lg font-semibold">{tr('الأجهزة والجلسات')}</h2>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">{tr('نسيت حسابك مفتوحاً على جهاز آخر، أو فقدت جوالك؟ اخرج من كل الأجهزة دفعة واحدة، وهذا الجهاز معها.')}</p>
           {m.isError && <p className="mt-2 text-sm text-red-600" role="alert">{errorText(m.error)}</p>}
         </div>
         <Button variant="secondary" loading={m.isPending}
-          onClick={() => { if (confirm('تسجيل الخروج من كل الأجهزة؟ ستحتاج إلى تسجيل الدخول من جديد.')) m.mutate(); }}>
-          <LogOut className="size-4" /> الخروج من كل الأجهزة
+          onClick={() => { if (confirm(tr('تسجيل الخروج من كل الأجهزة؟ ستحتاج إلى تسجيل الدخول من جديد.'))) m.mutate(); }}>
+          <LogOut className="size-4" />{' '}{tr('الخروج من كل الأجهزة')}
         </Button>
       </div>
     </Card>

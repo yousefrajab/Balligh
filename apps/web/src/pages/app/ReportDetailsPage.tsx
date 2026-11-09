@@ -10,7 +10,7 @@ import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { EnablePushPrompt } from '../../components/push';
 import { get, patch, post } from '../../lib/api';
 import type { Analysis, Category, HistoryEntry, Report } from '../../lib/reports';
-import { dateTimeFormat, errorText, numberFormat } from '../../i18n';
+import { dateTimeFormat, errorText, numberFormat, tr, categoryName } from '../../i18n';
 
 type Details = { report: Report; isOwner: boolean; confirmedByMe: boolean; analysis: Analysis | null; history: HistoryEntry[] };
 
@@ -33,11 +33,11 @@ export function ReportDetailsPage() {
   return (
     <>
       <Link to="/app/reports" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink">
-        <ArrowRight className="size-4" /> بلاغاتي
+        <ArrowRight className="flip-ltr size-4" />{' '}{tr('بلاغاتي')}
       </Link>
-      {params.get('created') && <div className="mb-4"><Alert tone="success">وصل بلاغك برقم <b dir="ltr">{report.reference}</b>. شكراً لك! يمكنك متابعة حالته من هنا.</Alert></div>}
+      {params.get('created') && <div className="mb-4"><Alert tone="success">{tr('وصل بلاغك برقم')}{' '}<b dir="ltr">{report.reference}</b>{tr('. شكراً لك! يمكنك متابعة حالته من هنا.')}</Alert></div>}
       {params.get('created') && <EnablePushPrompt />}
-      {params.get('confirmed') && <div className="mb-4"><Alert tone="success">شكراً، أضفنا تأكيدك إلى هذا البلاغ بدل إنشاء بلاغ مكرر.</Alert></div>}
+      {params.get('confirmed') && <div className="mb-4"><Alert tone="success">{tr('شكراً، أضفنا تأكيدك إلى هذا البلاغ بدل إنشاء بلاغ مكرر.')}</Alert></div>}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -46,12 +46,12 @@ export function ReportDetailsPage() {
             {report.severity && <SeverityBadge severity={report.severity} />}
             <PriorityBadge level={report.priorityLevel} score={report.priorityScore} />
           </div>
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{report.category?.nameAr ?? 'بلاغ'}</h1>
+          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{categoryName(report.category) ?? tr('بلاغ')}</h1>
           <p className="mt-1 text-sm text-muted" dir="ltr">{report.reference}</p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm text-ink-2">
           <span className="inline-flex items-center gap-1.5"><Clock className="size-4" /> {dateTimeFormat.format(new Date(report.createdAt))}</span>
-          <span className="inline-flex items-center gap-1.5"><Users className="size-4" /> {numberFormat.format(report.confirmationsCount)} تأكيد</span>
+          <span className="inline-flex items-center gap-1.5"><Users className="size-4" /> {tr('{0} تأكيد', numberFormat.format(report.confirmationsCount))}</span>
         </div>
       </div>
 
@@ -59,15 +59,15 @@ export function ReportDetailsPage() {
         <div className="space-y-6">
           <Gallery report={report} />
           <Card>
-            <h2 className="mb-2 text-lg font-semibold">الوصف</h2>
+            <h2 className="mb-2 text-lg font-semibold">{tr('الوصف')}</h2>
             <p className="whitespace-pre-line leading-7 text-ink-2">{report.description}</p>
-            <p className="mt-3 text-sm text-muted">لوحظت: {dateTimeFormat.format(new Date(report.observedAt))}</p>
+            <p className="mt-3 text-sm text-muted">{tr('لوحظت:')}{' '}{dateTimeFormat.format(new Date(report.observedAt))}</p>
           </Card>
           <Card>
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><MapPin className="size-5 text-brand-600" /> الموقع</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><MapPin className="size-5 text-brand-600" />{' '}{tr('الموقع')}</h2>
             <LocationMap report={report} />
             <p className="mt-2 text-sm text-muted">
-              {report.area ? `${report.area.name} · ` : ''}الموقع الدقيق يظهر لك وللمراجعين فقط.
+              {report.area ? `${report.area.name} · ` : ''}{tr('الموقع الدقيق يظهر لك وللمراجعين فقط.')}
             </p>
           </Card>
         </div>
@@ -76,7 +76,7 @@ export function ReportDetailsPage() {
           <AnalysisCard report={report} analysis={analysis} canEdit={isOwner && report.status === 'NEW'} onChanged={refresh} />
           {isOwner && <ChatPanel reportId={report.id} />}
           <Card>
-            <h2 className="mb-4 text-lg font-semibold">سجل الحالة</h2>
+            <h2 className="mb-4 text-lg font-semibold">{tr('سجل الحالة')}</h2>
             <Timeline history={history} />
           </Card>
         </div>
@@ -98,13 +98,13 @@ export function Gallery({ report }: { report: Report }) {
   if (!img) return null;
   return (
     <Card className="p-3">
-      <button type="button" onClick={() => setZoom(true)} aria-label="تكبير الصورة" className="block w-full cursor-zoom-in overflow-hidden rounded-xl bg-surface-2">
-        <img src={img.url} alt="صورة المشكلة" className="max-h-[460px] w-full object-contain" />
+      <button type="button" onClick={() => setZoom(true)} aria-label={tr('تكبير الصورة')} className="block w-full cursor-zoom-in overflow-hidden rounded-xl bg-surface-2">
+        <img src={img.url} alt={tr('صورة المشكلة')} className="max-h-[460px] w-full object-contain" />
       </button>
       {report.images.length > 1 && (
         <div className="mt-3 flex gap-2">
           {report.images.map((im, i) => (
-            <button key={im.thumbUrl} type="button" onClick={() => setActive(i)} aria-label={`الصورة ${i + 1}`} aria-pressed={i === active}
+            <button key={im.thumbUrl} type="button" onClick={() => setActive(i)} aria-label={tr('الصورة {0}', i + 1)} aria-pressed={i === active}
               className={cx('size-16 overflow-hidden rounded-lg ring-2', i === active ? 'ring-brand-500' : 'ring-transparent opacity-70')}>
               <img src={im.thumbUrl} alt="" className="size-full object-cover" />
             </button>
@@ -112,10 +112,10 @@ export function Gallery({ report }: { report: Report }) {
         </div>
       )}
       {zoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label="الصورة مكبّرة">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal aria-label={tr('الصورة مكبّرة')}>
           <button type="button" tabIndex={-1} aria-hidden onClick={() => setZoom(false)} className="absolute inset-0 cursor-zoom-out bg-black/85" />
-          <img src={img.url} alt="صورة المشكلة مكبّرة" className="relative max-h-full max-w-full object-contain" />
-          <button type="button" autoFocus onClick={() => setZoom(false)} className="absolute top-4 end-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white" aria-label="إغلاق"><X /></button>
+          <img src={img.url} alt={tr('صورة المشكلة مكبّرة')} className="relative max-h-full max-w-full object-contain" />
+          <button type="button" autoFocus onClick={() => setZoom(false)} className="absolute top-4 end-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white" aria-label={tr('إغلاق')}><X /></button>
         </div>
       )}
     </Card>
@@ -142,39 +142,39 @@ function AnalysisCard({ report, analysis, canEdit, onChanged }: { report: Report
 
   return (
     <Card className="border-brand-200 dark:border-brand-800">
-      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><ScanSearch className="size-5 text-brand-600" /> التصنيف التلقائي</h2>
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><ScanSearch className="size-5 text-brand-600" />{' '}{tr('التصنيف التلقائي')}</h2>
 
       {report.aiStatus === 'PENDING' && (
         <div className="flex items-center gap-3 rounded-xl bg-surface-2 p-4 text-ink-2">
-          <Loader2 className="size-5 animate-spin text-brand-600" /> يحلل Gemini الصور والوصف الآن…
+          <Loader2 className="size-5 animate-spin text-brand-600" />{' '}{tr('يحلل Gemini الصور والوصف الآن…')}
         </div>
       )}
 
       {report.aiStatus === 'FAILED' && (
         <div className="space-y-3">
-          <Alert tone="error">تعذّر التحليل الآلي هذه المرة. سيراجع البلاغ مختص يدوياً، ويمكنك إعادة المحاولة.</Alert>
-          <Button size="sm" variant="secondary" onClick={() => retry.mutate()} loading={retry.isPending}><RefreshCw className="size-4" /> إعادة التحليل</Button>
+          <Alert tone="error">{tr('تعذّر التحليل الآلي هذه المرة. سيراجع البلاغ مختص يدوياً، ويمكنك إعادة المحاولة.')}</Alert>
+          <Button size="sm" variant="secondary" onClick={() => retry.mutate()} loading={retry.isPending}><RefreshCw className="size-4" />{' '}{tr('إعادة التحليل')}</Button>
         </div>
       )}
 
       {report.aiStatus === 'DONE' && analysis && (
         <dl className="space-y-4">
           <div>
-            <dt className="text-sm text-muted">التصنيف</dt>
+            <dt className="text-sm text-muted">{tr('التصنيف')}</dt>
             <dd className="mt-1 flex flex-wrap items-center justify-between gap-2">
               <CategoryChip category={report.category} />
-              {canEdit && !editing && <button onClick={() => setEditing(true)} className="text-sm font-medium text-brand-700 dark:text-brand-300">تصحيح التصنيف</button>}
+              {canEdit && !editing && <button onClick={() => setEditing(true)} className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('تصحيح التصنيف')}</button>}
             </dd>
-            {analysis.categoryCode === 'NOT_A_PROBLEM' && <p className="mt-2 text-sm text-amber-700">لم يتعرّف النموذج على مشكلة واضحة في الصورة. تأكد من التصنيف.</p>}
+            {analysis.categoryCode === 'NOT_A_PROBLEM' && <p className="mt-2 text-sm text-amber-700">{tr('لم يتعرّف النموذج على مشكلة واضحة في الصورة. تأكد من التصنيف.')}</p>}
           </div>
           {editing && (
             <div className="rounded-xl border border-line p-3">
-              <p className="mb-2 text-sm text-ink-2">اختر النوع الصحيح:</p>
+              <p className="mb-2 text-sm text-ink-2">{tr('اختر النوع الصحيح:')}</p>
               <div className="flex flex-wrap gap-2">
                 {categories.data?.categories.map((c) => (
                   <button key={c.code} onClick={() => change.mutate(c.code)} disabled={change.isPending}
                     className={cx('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm', c.code === report.category?.code ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/40' : 'border-line hover:border-brand-300')}>
-                    <span className="size-2 rounded-full" style={{ background: c.color }} /> {c.nameAr}
+                    <span className="size-2 rounded-full" style={{ background: c.color }} /> {categoryName(c)}
                   </button>
                 ))}
               </div>
@@ -183,35 +183,35 @@ function AnalysisCard({ report, analysis, canEdit, onChanged }: { report: Report
           )}
           {analysis.confidence !== null && (
             <div>
-              <dt className="flex justify-between text-sm text-muted"><span>ثقة النموذج</span><span>{numberFormat.format(Math.round(analysis.confidence * 100))}%</span></dt>
+              <dt className="flex justify-between text-sm text-muted"><span>{tr('ثقة النموذج')}</span><span>{numberFormat.format(Math.round(analysis.confidence * 100))}%</span></dt>
               <dd className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2">
                 <span className="block h-full rounded-full bg-brand-500" style={{ width: `${Math.round(analysis.confidence * 100)}%` }} />
               </dd>
             </div>
           )}
           {analysis.summary && (
-            <div><dt className="text-sm text-muted">الملخص</dt><dd className="mt-1 leading-7">{analysis.summary}</dd></div>
+            <div><dt className="text-sm text-muted">{tr('الملخص')}</dt><dd className="mt-1 leading-7">{analysis.summary}</dd></div>
           )}
           {analysis.hazards && analysis.hazards.length > 0 && (
             <div>
-              <dt className="text-sm text-muted">مخاطر ظاهرة</dt>
+              <dt className="text-sm text-muted">{tr('مخاطر ظاهرة')}</dt>
               <dd className="mt-1.5 flex flex-wrap gap-2">
                 {analysis.hazards.map((h) => <span key={h} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"><AlertTriangle className="size-3.5" /> {h}</span>)}
               </dd>
             </div>
           )}
           {analysis.imageTextConsistent === false && (
-            <p className="text-sm text-amber-700 dark:text-amber-300">لاحظ النموذج اختلافاً بين الصورة والوصف.</p>
+            <p className="text-sm text-amber-700 dark:text-amber-300">{tr('لاحظ النموذج اختلافاً بين الصورة والوصف.')}</p>
           )}
           {analysis.keywords && analysis.keywords.length > 0 && (
             <div>
-              <dt className="text-sm text-muted">كلمات مفتاحية</dt>
+              <dt className="text-sm text-muted">{tr('كلمات مفتاحية')}</dt>
               <dd className="mt-1.5 flex flex-wrap gap-1.5">{analysis.keywords.map((k) => <span key={k} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs">{k}</span>)}</dd>
             </div>
           )}
           <p className="flex items-center gap-1.5 border-t border-line pt-3 text-xs text-muted">
-            <CheckCircle2 className="size-3.5" /> اقتراح آلي من {analysis.model.replace('mock:', 'وضع تجريبي · ')}
-            {analysis.latencyMs ? ` · ${numberFormat.format(Math.round(analysis.latencyMs / 100) / 10)} ث` : ''} · يراجعه مختص قبل اعتماده.
+            <CheckCircle2 className="size-3.5" />{' '}{tr('اقتراح آلي من')}{' '}{analysis.model.replace('mock:', tr('وضع تجريبي · '))}
+            {analysis.latencyMs ? tr(' · {0} ث', numberFormat.format(Math.round(analysis.latencyMs / 100) / 10)) : ''}{' '}{tr('· يراجعه مختص قبل اعتماده.')}
           </p>
         </dl>
       )}

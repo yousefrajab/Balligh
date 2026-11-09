@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSession } from '../auth/session';
 import { imageBlob, removeQueued, sendQueued, useOutbox, useOutboxSending, type QueuedReport } from '../lib/outbox';
 import { timeAgo } from '../lib/reports';
-import { numberFormat, t } from '../i18n';
+import { numberFormat, t, tr } from '../i18n';
 import { Button, Card } from './ui';
 
 const onlineSubscribe = (l: () => void) => {
@@ -46,13 +46,13 @@ export function OutboxBanner() {
   if (!online) {
     return (
       <Strip tone="offline" Icon={WifiOff}>
-        أنت غير متصل بالإنترنت. يمكنك كتابة بلاغ الآن؛ يُحفظ على جهازك ويُرسل تلقائياً عند عودة الاتصال.
-        {waiting > 0 && <strong className="ms-1">({numberFormat.format(waiting)} بانتظار الإرسال)</strong>}
+        {tr('أنت غير متصل بالإنترنت. يمكنك كتابة بلاغ الآن؛ يُحفظ على جهازك ويُرسل تلقائياً عند عودة الاتصال.')}
+        {waiting > 0 && <strong className="ms-1">({numberFormat.format(waiting)}{' '}{tr('بانتظار الإرسال)')}</strong>}
       </Strip>
     );
   }
-  if (sending && waiting > 0) return <Strip tone="info" Icon={CloudUpload}>جارٍ إرسال {numberFormat.format(waiting)} بلاغ محفوظ على جهازك…</Strip>;
-  if (sentNow) return <Strip tone="success" Icon={CloudUpload}>عاد الاتصال وأُرسل {numberFormat.format(sentNow)} بلاغ كان محفوظاً على جهازك.</Strip>;
+  if (sending && waiting > 0) return <Strip tone="info" Icon={CloudUpload}>{tr('جارٍ إرسال')}{' '}{numberFormat.format(waiting)}{' '}{tr('بلاغ محفوظ على جهازك…')}</Strip>;
+  if (sentNow) return <Strip tone="success" Icon={CloudUpload}>{tr('عاد الاتصال وأُرسل')}{' '}{numberFormat.format(sentNow)}{' '}{tr('بلاغ كان محفوظاً على جهازك.')}</Strip>;
   return null;
 }
 
@@ -79,9 +79,9 @@ export function QueuedReports() {
     <Card className="mb-6 border-amber-300 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/20">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <CloudOff className="size-5 text-amber-700 dark:text-amber-300" aria-hidden />
-        <h2 className="font-semibold">على جهازك، بانتظار الإرسال ({numberFormat.format(queued.length)})</h2>
+        <h2 className="font-semibold">{tr('على جهازك، بانتظار الإرسال (')}{numberFormat.format(queued.length)})</h2>
         {online && user && queued.some((r) => !r.error) && (
-          <Button size="sm" variant="secondary" className="ms-auto" onClick={() => void sendQueued(user.id)}><CloudUpload className="size-4" /> أرسل الآن</Button>
+          <Button size="sm" variant="secondary" className="ms-auto" onClick={() => void sendQueued(user.id)}><CloudUpload className="size-4" />{' '}{tr('أرسل الآن')}</Button>
         )}
       </div>
       <ul className="divide-y divide-line">
@@ -100,11 +100,11 @@ function QueuedRow({ r }: { r: QueuedReport }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{r.fields.description}</p>
         <p className="text-xs text-muted">
-          حُفظ {timeAgo(r.createdAt)}
-          {r.error && <span className="ms-2 text-red-600">رفضه الخادم: {t(r.error)}</span>}
+          {tr('حُفظ')}{' '}{timeAgo(r.createdAt)}
+          {r.error && <span className="ms-2 text-red-600">{tr('رفضه الخادم:')}{' '}{t(r.error)}</span>}
         </p>
       </div>
-      <button type="button" aria-label="حذف البلاغ المحفوظ" title="حذف" onClick={() => { if (confirm('حذف هذا البلاغ المحفوظ من جهازك؟ لن يُرسل.')) void removeQueued(r.id); }}
+      <button type="button" aria-label={tr('حذف البلاغ المحفوظ')} title={tr('حذف')} onClick={() => { if (confirm(tr('حذف هذا البلاغ المحفوظ من جهازك؟ لن يُرسل.'))) void removeQueued(r.id); }}
         className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-red-600">
         <Trash2 className="size-[18px]" />
       </button>

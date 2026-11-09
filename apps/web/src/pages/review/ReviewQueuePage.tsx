@@ -9,7 +9,7 @@ import { ListSkeleton } from '../../components/brand';
 import { get } from '../../lib/api';
 import { timeAgo, type Category } from '../../lib/reports';
 import type { QueuePage, ReviewArea } from '../../lib/review';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr, categoryName } from '../../i18n';
 
 const FILTER_KEYS = ['category', 'areaId', 'priority', 'aiFailed', 'from', 'to'] as const;
 
@@ -58,31 +58,31 @@ export function ReviewQueuePage() {
 
   return (
     <>
-      <PageHeader title="قائمة المراجعة" subtitle="بلاغات مناطق منظمتك، الأعلى أولوية أولاً." />
+      <PageHeader title={tr('قائمة المراجعة')} subtitle={tr('بلاغات مناطق منظمتك، الأعلى أولوية أولاً.')} />
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
-        <Tab active={view === 'open'} onClick={() => update({ status: null, page: null })} label="بانتظار المراجعة" count={openCount} />
+        <Tab active={view === 'open'} onClick={() => update({ status: null, page: null })} label={tr('بانتظار المراجعة')} count={openCount} />
         {REPORT_STATUSES.map((s) => (
           <Tab key={s} active={view === s} onClick={() => update({ status: s, page: null })} label={t(`status.${s}`)} count={counts[s] ?? 0} />
         ))}
-        <Tab active={view === 'all'} onClick={() => update({ status: 'all', page: null })} label="الكل" count={all} />
+        <Tab active={view === 'all'} onClick={() => update({ status: 'all', page: null })} label={tr('الكل')} count={all} />
       </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative block flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <span className="sr-only">بحث</span>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث برقم البلاغ أو الوصف"
+          <span className="sr-only">{tr('بحث')}</span>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('ابحث برقم البلاغ أو الوصف')}
             className="h-10 w-full rounded-xl border border-line bg-surface ps-9 pe-3 text-sm focus:border-brand-500 focus:outline-none" />
         </label>
         <div className="flex gap-2">
-          <Select label="الترتيب" value={sort} onChange={(v) => update({ sort: v === 'priority' ? null : v, page: null })}>
-            <option value="priority">الأولوية</option>
-            <option value="newest">الأحدث</option>
-            <option value="oldest">الأقدم</option>
+          <Select label={tr('الترتيب')} value={sort} onChange={(v) => update({ sort: v === 'priority' ? null : v, page: null })}>
+            <option value="priority">{tr('الأولوية')}</option>
+            <option value="newest">{tr('الأحدث')}</option>
+            <option value="oldest">{tr('الأقدم')}</option>
           </Select>
           <Button variant="secondary" size="sm" className="h-10" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters}>
-            <SlidersHorizontal className="size-4" /> تصفية
+            <SlidersHorizontal className="size-4" />{' '}{tr('تصفية')}
             {activeFilters > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-xs text-white">{numberFormat.format(activeFilters)}</span>}
           </Button>
         </div>
@@ -90,31 +90,31 @@ export function ReviewQueuePage() {
 
       {showFilters && (
         <div className="mb-5 grid gap-3 rounded-card border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Select label="الفئة" value={params.get('category') ?? ''} onChange={(v) => update({ category: v || null, page: null })} block>
-            <option value="">كل الفئات</option>
-            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{c.nameAr}</option>)}
+          <Select label={tr('الفئة')} value={params.get('category') ?? ''} onChange={(v) => update({ category: v || null, page: null })} block>
+            <option value="">{tr('كل الفئات')}</option>
+            {categories.data?.categories.map((c) => <option key={c.code} value={c.code}>{categoryName(c)}</option>)}
           </Select>
-          <Select label="المنطقة" value={params.get('areaId') ?? ''} onChange={(v) => update({ areaId: v || null, page: null })} block>
-            <option value="">كل المناطق</option>
+          <Select label={tr('المنطقة')} value={params.get('areaId') ?? ''} onChange={(v) => update({ areaId: v || null, page: null })} block>
+            <option value="">{tr('كل المناطق')}</option>
             {areas.data?.areas.map((a) => <option key={a.id} value={a.id}>{a.name} ({t(`areaTypes.${a.type}`)})</option>)}
           </Select>
-          <Select label="الأولوية" value={params.get('priority') ?? ''} onChange={(v) => update({ priority: v || null, page: null })} block>
-            <option value="">كل المستويات</option>
+          <Select label={tr('الأولوية')} value={params.get('priority') ?? ''} onChange={(v) => update({ priority: v || null, page: null })} block>
+            <option value="">{tr('كل المستويات')}</option>
             {[...PRIORITY_LEVELS].reverse().map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}
           </Select>
           <div className="grid grid-cols-2 gap-2">
-            <DateInput label="من" value={params.get('from') ?? ''} onChange={(v) => update({ from: v || null, page: null })} />
-            <DateInput label="إلى" value={params.get('to') ?? ''} onChange={(v) => update({ to: v || null, page: null })} />
+            <DateInput label={tr('من')} value={params.get('from') ?? ''} onChange={(v) => update({ from: v || null, page: null })} />
+            <DateInput label={tr('إلى')} value={params.get('to') ?? ''} onChange={(v) => update({ to: v || null, page: null })} />
           </div>
           <label className="flex items-center gap-2 text-sm text-ink-2 sm:col-span-2">
             <input type="checkbox" className="size-4 accent-brand-600" checked={params.get('aiFailed') === 'true'}
               onChange={(e) => update({ aiFailed: e.target.checked ? 'true' : null, page: null })} />
-            فقط البلاغات التي فشل تحليلها الآلي
+            {tr('فقط البلاغات التي فشل تحليلها الآلي')}
           </label>
           {activeFilters > 0 && (
             <button className="inline-flex items-center gap-1 justify-self-start text-sm font-medium text-brand-700 sm:col-span-2 lg:justify-self-end dark:text-brand-300"
               onClick={() => update(Object.fromEntries([...FILTER_KEYS.map((k) => [k, null]), ['page', null]]))}>
-              <X className="size-4" /> مسح التصفية
+              <X className="size-4" />{' '}{tr('مسح التصفية')}
             </button>
           )}
         </div>
@@ -125,7 +125,7 @@ export function ReviewQueuePage() {
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
           <ClipboardCheck className="size-12 text-emerald-600" />
-          <p className="mt-4 text-lg font-semibold">{view === 'open' && !activeFilters && !params.get('q') ? 'لا شيء بانتظارك. أحسنت!' : 'لا توجد بلاغات مطابقة'}</p>
+          <p className="mt-4 text-lg font-semibold">{view === 'open' && !activeFilters && !params.get('q') ? tr('لا شيء بانتظارك. أحسنت!') : tr('لا توجد بلاغات مطابقة')}</p>
         </div>
       )}
 
@@ -142,15 +142,15 @@ export function ReviewQueuePage() {
                     <StatusBadge status={r.status} />
                     <PriorityBadge level={r.priorityLevel} score={r.priorityScore} />
                     {r.severity && <SeverityBadge severity={r.severity} />}
-                    {r.aiStatus === 'FAILED' && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600"><AlertTriangle className="size-3.5" /> فشل التحليل</span>}
+                    {r.aiStatus === 'FAILED' && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600"><AlertTriangle className="size-3.5" />{' '}{tr('فشل التحليل')}</span>}
                     <span className="ms-auto text-xs text-muted" dir="ltr">{r.reference}</span>
                   </div>
                   <div className="mt-1.5"><CategoryChip category={r.category} /></div>
                   <p className="mt-1 line-clamp-2 text-sm text-ink-2">{r.summary ?? r.description}</p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                     <span>{timeAgo(r.createdAt)}{r.authorName ? ` · ${r.authorName}` : ''}</span>
-                    <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" /> {r.area?.name ?? 'خارج المناطق المعرّفة'}</span>
-                    {r.confirmationsCount > 0 && <span className="inline-flex items-center gap-1"><Users className="size-3.5" /> {numberFormat.format(r.confirmationsCount)} تأكيد</span>}
+                    <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" /> {r.area?.name ?? tr('خارج المناطق المعرّفة')}</span>
+                    {r.confirmationsCount > 0 && <span className="inline-flex items-center gap-1"><Users className="size-3.5" /> {tr('{0} تأكيد', numberFormat.format(r.confirmationsCount))}</span>}
                   </div>
                 </div>
               </Link>
@@ -160,10 +160,10 @@ export function ReviewQueuePage() {
       )}
 
       {pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)} · {numberFormat.format(q.data!.total)} بلاغ</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>التالي</Button>
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => update({ page: String(page - 1) })}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))} · {tr('{0} بلاغ', numberFormat.format(q.data!.total))}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
     </>

@@ -8,7 +8,7 @@ import { BaseMap } from '../../components/map';
 import { Alert, Button, Card, cx, SelectField, Spinner, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { del, get, patch, post } from '../../lib/api';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr } from '../../i18n';
 import { OrgTabs, useOrgId } from './OrgTabs';
 
 type Ring = [number, number][]; // [lng, lat], closed
@@ -31,7 +31,7 @@ export function OrgAreasPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: (id: number) => del<{ reportsReassigned: number }>(`/org/${orgId}/areas/${id}`),
-    onSuccess: (r) => { setNotice(`حُذفت المنطقة.${r.reportsReassigned ? ` أُعيد توزيع ${numberFormat.format(r.reportsReassigned)} بلاغ.` : ''}`); qc.invalidateQueries({ queryKey: ['org', orgId] }); },
+    onSuccess: (r) => { setNotice(tr('حُذفت المنطقة.{0}', r.reportsReassigned ? tr(' أُعيد توزيع {0} بلاغ.', numberFormat.format(r.reportsReassigned)) : '')); qc.invalidateQueries({ queryKey: ['org', orgId] }); },
   });
 
   return (
@@ -51,7 +51,7 @@ export function OrgAreasPage() {
             <BaseMap className="h-[60vh] min-h-[380px]">
               {q.data.others.map((o) => (
                 <GeoJSON key={`o${o.id}`} data={o.polygon} style={{ color: '#94a3b8', weight: 1, dashArray: '4 4', fillOpacity: 0.03 }}>
-                  <Tooltip sticky>{o.name}{o.organization ? ` · ${o.organization.name}` : ' · بلا منظمة'}</Tooltip>
+                  <Tooltip sticky>{o.name}{o.organization ? ` · ${o.organization.name}` : tr(' · بلا منظمة')}</Tooltip>
                 </GeoJSON>
               ))}
               {q.data.areas.map((a) => (
@@ -65,10 +65,10 @@ export function OrgAreasPage() {
 
             <Card className="p-0">
               <div className="flex items-center justify-between border-b border-line p-4">
-                <h2 className="font-semibold">مناطق المنظمة ({numberFormat.format(q.data.areas.length)})</h2>
-                <Button size="sm" onClick={() => setEditing('new')}><Plus className="size-4" /> منطقة جديدة</Button>
+                <h2 className="font-semibold">{tr('مناطق المنظمة (')}{numberFormat.format(q.data.areas.length)})</h2>
+                <Button size="sm" onClick={() => setEditing('new')}><Plus className="size-4" />{' '}{tr('منطقة جديدة')}</Button>
               </div>
-              {q.data.areas.length === 0 && <p className="p-4 text-sm text-muted">لا مناطق بعد. ارسم أول منطقة لتبدأ البلاغات بالوصول إلى مراجعيكم.</p>}
+              {q.data.areas.length === 0 && <p className="p-4 text-sm text-muted">{tr('لا مناطق بعد. ارسم أول منطقة لتبدأ البلاغات بالوصول إلى مراجعيكم.')}</p>}
               <ul className="divide-y divide-line">
                 {q.data.areas.map((a) => (
                   <li key={a.id} className={cx('flex items-center gap-3 p-3', focus?.id === a.id && 'bg-surface-2')}>
@@ -76,12 +76,12 @@ export function OrgAreasPage() {
                       <span className="size-3 shrink-0 rounded-sm" style={{ background: TYPE_COLOR[a.type] }} aria-hidden />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{a.name}</span>
-                        <span className="text-xs text-muted">{t(`areaTypes.${a.type}`)} · {numberFormat.format(a.reportsCount)} بلاغ</span>
+                        <span className="text-xs text-muted">{t(`areaTypes.${a.type}`)} · {tr('{0} بلاغ', numberFormat.format(a.reportsCount))}</span>
                       </span>
                     </button>
-                    <button type="button" className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2" aria-label={`تعديل ${a.name}`} onClick={() => setEditing(a)}><Pencil className="size-4" /></button>
-                    <button type="button" className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-red-600" aria-label={`حذف ${a.name}`}
-                      onClick={() => confirm(`حذف «${a.name}»؟ البلاغات داخلها تنتقل إلى أي منطقة أخرى تحتويها، أو تبقى بلا منطقة.`) && remove.mutate(a.id)}>
+                    <button type="button" className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2" aria-label={tr('تعديل {0}', a.name)} onClick={() => setEditing(a)}><Pencil className="size-4" /></button>
+                    <button type="button" className="flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-red-600" aria-label={tr('حذف {0}', a.name)}
+                      onClick={() => confirm(tr('حذف «{0}»؟ البلاغات داخلها تنتقل إلى أي منطقة أخرى تحتويها، أو تبقى بلا منطقة.', a.name)) && remove.mutate(a.id)}>
                       <Trash2 className="size-4" />
                     </button>
                   </li>
@@ -89,7 +89,7 @@ export function OrgAreasPage() {
               </ul>
               <div className="flex flex-wrap gap-3 border-t border-line p-3 text-xs text-muted">
                 {AREA_TYPES.map((ty) => <span key={ty} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: TYPE_COLOR[ty] }} /> {t(`areaTypes.${ty}`)}</span>)}
-                <span className="inline-flex items-center gap-1.5"><span className="h-0 w-4 border-t border-dashed border-slate-400" /> منظمات أخرى</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-0 w-4 border-t border-dashed border-slate-400" />{' '}{tr('منظمات أخرى')}</span>
               </div>
             </Card>
           </div>
@@ -139,7 +139,7 @@ function AreaEditor({ area, others, siblings, onClose, onSaved }: {
         ? patch<{ reportsReassigned: number }>(`/org/${orgId}/areas/${area.id}`, body)
         : post<{ reportsReassigned: number }>(`/org/${orgId}/areas`, body);
     },
-    onSuccess: (r) => onSaved(`${area ? 'حُفظت التعديلات' : 'أُضيفت المنطقة'}.${r.reportsReassigned ? ` انتقل إليها ${numberFormat.format(r.reportsReassigned)} بلاغ موجود.` : ''}`),
+    onSuccess: (r) => onSaved(`${area ? tr('حُفظت التعديلات') : tr('أُضيفت المنطقة')}.${r.reportsReassigned ? tr(' انتقل إليها {0} بلاغ موجود.', numberFormat.format(r.reportsReassigned)) : ''}`),
     onError: errors.fromApi,
   });
   const submit = () => { if (errors.validate(areaSchema, { name, type, polygon })) save.mutate(); };
@@ -148,7 +148,7 @@ function AreaEditor({ area, others, siblings, onClose, onSaved }: {
     <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
       <div>
         <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-          <MousePointerClick className="size-4 text-brand-600" /> انقر على الخريطة لإضافة زوايا المنطقة بالترتيب حول محيطها، واسحب أي نقطة لتعديلها.
+          <MousePointerClick className="size-4 text-brand-600" />{' '}{tr('انقر على الخريطة لإضافة زوايا المنطقة بالترتيب حول محيطها، واسحب أي نقطة لتعديلها.')}
         </div>
         <BaseMap className="h-[60vh] min-h-[380px]">
           {others.map((o) => <GeoJSON key={`o${o.id}`} data={o.polygon} style={{ color: '#94a3b8', weight: 1, dashArray: '4 4', fillOpacity: 0.03 }} />)}
@@ -164,22 +164,22 @@ function AreaEditor({ area, others, siblings, onClose, onSaved }: {
           <FitTo rings={initial} />
         </BaseMap>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" disabled={!points.length} onClick={() => setPoints((ps) => ps.slice(0, -1))}><Undo2 className="size-4" /> تراجع عن آخر نقطة</Button>
-          <Button size="sm" variant="ghost" disabled={!points.length} onClick={() => setPoints([])}><X className="size-4" /> مسح الرسم</Button>
-          <span className="ms-auto self-center text-sm text-muted"><MapPin className="inline size-4" /> {numberFormat.format(points.length)} نقطة</span>
+          <Button size="sm" variant="secondary" disabled={!points.length} onClick={() => setPoints((ps) => ps.slice(0, -1))}><Undo2 className="size-4" />{' '}{tr('تراجع عن آخر نقطة')}</Button>
+          <Button size="sm" variant="ghost" disabled={!points.length} onClick={() => setPoints([])}><X className="size-4" />{' '}{tr('مسح الرسم')}</Button>
+          <span className="ms-auto self-center text-sm text-muted"><MapPin className="inline size-4" /> {numberFormat.format(points.length)}{' '}{tr('نقطة')}</span>
         </div>
       </div>
 
       <Card>
-        <h2 className="mb-4 text-lg font-semibold">{area ? `تعديل «${area.name}»` : 'منطقة جديدة'}</h2>
+        <h2 className="mb-4 text-lg font-semibold">{area ? tr('تعديل «{0}»', area.name) : tr('منطقة جديدة')}</h2>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <TextField label="اسم المنطقة" value={name} onChange={(e) => setName(e.target.value)} error={errors.fields.name} placeholder="مثال: مخيم المغازي" />
-          <SelectField label="النوع" value={type} onChange={(e) => setType(e.target.value as AreaType)}
-            hint="المخيمات ومواقع النزوح أعلى حساسية في حساب أولوية البلاغات.">
+          <TextField label={tr('اسم المنطقة')} value={name} onChange={(e) => setName(e.target.value)} error={errors.fields.name} placeholder={tr('مثال: مخيم المغازي')} />
+          <SelectField label={tr('النوع')} value={type} onChange={(e) => setType(e.target.value as AreaType)}
+            hint={tr('المخيمات ومواقع النزوح أعلى حساسية في حساب أولوية البلاغات.')}>
             {AREA_TYPES.map((ty) => <option key={ty} value={ty}>{t(`areaTypes.${ty}`)}</option>)}
           </SelectField>
           {errors.fields.polygon && <p className="text-sm text-red-600">{t(errors.fields.polygon)}</p>}
-          {points.length > 0 && points.length < 3 && <p className="text-sm text-amber-700">أضف {numberFormat.format(3 - points.length)} نقطة على الأقل.</p>}
+          {points.length > 0 && points.length < 3 && <p className="text-sm text-amber-700">{tr('أضف')}{' '}{numberFormat.format(3 - points.length)}{' '}{tr('نقطة على الأقل.')}</p>}
           {errors.general && <Alert tone="error">{errors.general}</Alert>}
           <div className="flex gap-2">
             <Button type="submit" loading={save.isPending} disabled={points.length < 3}>{t('common.save')}</Button>

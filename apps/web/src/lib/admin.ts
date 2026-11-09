@@ -1,6 +1,8 @@
 /** Types and helpers for the system admin pages. */
 import type { ReportStatus } from '@balligh/shared';
 import { ar } from '../i18n/ar';
+import { en } from '../i18n/en';
+import { lang } from '../i18n';
 
 export type AdminStats = {
   users: number; newUsers: number; organizations: number;
@@ -29,5 +31,7 @@ export type AuditEntry = {
 
 /** Audit actions contain dots ("report.status"), so they are looked up directly rather than through t(). */
 export function auditLabel(action: string) {
-  return (ar.audit as Record<string, string>)[action] ?? action;
+  // Audit keys contain dots ('report.status'), so they are looked up directly rather than through t().
+  const labels = (lang === 'en' ? en.audit : ar.audit) as Record<string, string>;
+  return labels[action] ?? (ar.audit as Record<string, string>)[action] ?? action;
 }

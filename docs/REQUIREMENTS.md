@@ -10,7 +10,7 @@ Design") to where it is implemented and to the automated tests that verify it (s
 
 Status legend: ✅ implemented and tested · ➕ implemented beyond what the document asks.
 
-Last full run: 134 API tests and 18 browser tests, all passing.
+Last full run: 134 API tests and 19 browser tests, all passing.
 
 ---
 
@@ -41,7 +41,7 @@ Last full run: 134 API tests and 18 browser tests, all passing.
 | ID | Requirement | Status | How | Tests / evidence |
 |---|---|---|---|---|
 | NFR-01 | Usability | ✅ | Four-step wizard with AI-drafted description, clear Arabic messages, empty states | `e2e/2-report-journey`, `e2e/6-guest` |
-| NFR-02 | Arabic + RTL | ✅ | `lang="ar" dir="rtl"`, logical CSS properties, Arabic fonts | all browser tests run in Arabic |
+| NFR-02 | Arabic + RTL | ✅ ➕ | Arabic right-to-left by default; full English interface (left-to-right) with one click: `src/i18n` (`t()` dictionaries, `tr()` page text with en-strings.ts), logical CSS properties, mirrored direction icons | all browser tests run in Arabic; `e2e/8-language.spec.ts` |
 | NFR-03 | Mobile / tablet / desktop | ✅ | Responsive layout, bottom navigation on phones, installable app (PWA) | `e2e/mobile.spec.ts` (Pixel 7) |
 | NFR-04 | Gemini key on the server only | ✅ | Key read from `apps/api/.env` (git-ignored); the browser never calls Gemini | docs/SECURITY.md |
 | NFR-05 | Auth + RBAC; visitors only reach public submission | ✅ | `requireAuth` on every non-public router; `sameOriginWrites` | `requirements.test.ts` › NFR-05; `auth.test.ts` › "blocks guests from protected actions" |

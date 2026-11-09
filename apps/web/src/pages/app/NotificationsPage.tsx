@@ -6,7 +6,7 @@ import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { notificationText, type Notification } from '../../lib/review';
-import { errorText, numberFormat } from '../../i18n';
+import { errorText, numberFormat, tr } from '../../i18n';
 
 type Page = { notifications: Notification[]; total: number; unread: number; page: number };
 
@@ -25,11 +25,11 @@ export function NotificationsPage() {
 
   return (
     <>
-      <PageHeader title="الإشعارات" subtitle="ما يحدث لبلاغاتك: المراجعة، التوثيق، التأكيدات."
-        actions={!!q.data?.unread && <Button variant="secondary" loading={readAll.isPending} onClick={() => readAll.mutate()}><CheckCheck className="size-5" /> تعليم الكل كمقروء</Button>} />
+      <PageHeader title={tr('الإشعارات')} subtitle={tr('ما يحدث لبلاغاتك: المراجعة، التوثيق، التأكيدات.')}
+        actions={!!q.data?.unread && <Button variant="secondary" loading={readAll.isPending} onClick={() => readAll.mutate()}><CheckCheck className="size-5" />{' '}{tr('تعليم الكل كمقروء')}</Button>} />
 
       <div className="mb-4 flex gap-2" role="tablist">
-        {[{ v: false, label: 'الكل' }, { v: true, label: `غير المقروءة (${numberFormat.format(q.data?.unread ?? 0)})` }].map(({ v, label }) => (
+        {[{ v: false, label: tr('الكل') }, { v: true, label: tr('غير المقروءة ({0})', numberFormat.format(q.data?.unread ?? 0)) }].map(({ v, label }) => (
           <button key={label} role="tab" aria-selected={unreadOnly === v} onClick={() => setParams(v ? { unread: 'true' } : {}, { replace: true })}
             className={cx('rounded-full px-4 py-1.5 text-sm font-medium', unreadOnly === v ? 'bg-brand-600 text-white' : 'bg-surface text-ink-2 ring-1 ring-line')}>
             {label}
@@ -42,7 +42,7 @@ export function NotificationsPage() {
       {q.data?.notifications.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
           <BellOff className="size-12 text-muted" />
-          <p className="mt-4 text-lg font-semibold">{unreadOnly ? 'لا إشعارات جديدة' : 'لا إشعارات بعد'}</p>
+          <p className="mt-4 text-lg font-semibold">{unreadOnly ? tr('لا إشعارات جديدة') : tr('لا إشعارات بعد')}</p>
         </div>
       )}
       {!!q.data?.notifications.length && (
@@ -58,10 +58,10 @@ export function NotificationsPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cx('block', !n.readAt && 'font-semibold')}>{notificationText(n)}</span>
-                    {typeof n.data.reason === 'string' && n.data.reason && <span className="mt-1 block text-sm text-ink-2">السبب: {n.data.reason}</span>}
+                    {typeof n.data.reason === 'string' && n.data.reason && <span className="mt-1 block text-sm text-ink-2">{tr('السبب:')}{' '}{n.data.reason}</span>}
                     <span className="mt-1 block text-xs text-muted">{timeAgo(n.createdAt)}</span>
                   </span>
-                  {!n.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-brand-600" aria-label="غير مقروء" />}
+                  {!n.readAt && <span className="mt-2 size-2.5 shrink-0 rounded-full bg-brand-600" aria-label={tr('غير مقروء')} />}
                 </Link>
               </li>
             );
@@ -70,10 +70,10 @@ export function NotificationsPage() {
       )}
 
       {pages > 1 && (
-        <nav className="mt-6 flex items-center justify-center gap-3" aria-label="الصفحات">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setParams({ ...(unreadOnly ? { unread: 'true' } : {}), page: String(page - 1) })}>السابق</Button>
-          <span className="text-sm text-ink-2">صفحة {numberFormat.format(page)} من {numberFormat.format(pages)}</span>
-          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setParams({ ...(unreadOnly ? { unread: 'true' } : {}), page: String(page + 1) })}>التالي</Button>
+        <nav className="mt-6 flex items-center justify-center gap-3" aria-label={tr('الصفحات')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setParams({ ...(unreadOnly ? { unread: 'true' } : {}), page: String(page - 1) })}>{tr('السابق')}</Button>
+          <span className="text-sm text-ink-2">{tr('صفحة {0} من {1}', numberFormat.format(page), numberFormat.format(pages))}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setParams({ ...(unreadOnly ? { unread: 'true' } : {}), page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
     </>
@@ -86,7 +86,7 @@ export function NotificationBell() {
   const n = q.data?.unread ?? 0;
   return (
     <Link to="/app/notifications" className="relative flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2"
-      aria-label={n ? `الإشعارات، ${numberFormat.format(n)} غير مقروءة` : 'الإشعارات'} title="الإشعارات">
+      aria-label={n ? tr('الإشعارات، {0} غير مقروءة', numberFormat.format(n)) : tr('الإشعارات')} title={tr('الإشعارات')}>
       <Bell className="size-5" />
       {n > 0 && (
         <span className="absolute top-1 end-1 flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-[18px] text-white">

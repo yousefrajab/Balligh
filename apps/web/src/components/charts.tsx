@@ -6,7 +6,7 @@
  */
 import { Table2, TrendingUp } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { numberFormat, LOCALE } from '../i18n';
+import { numberFormat, LOCALE, tr } from '../i18n';
 import { cx } from './ui';
 
 // ───────── Line chart ─────────
@@ -19,7 +19,7 @@ const fmtMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeri
 export function bucketLabel(start: string, bucket: 'day' | 'week' | 'month') {
   const d = new Date(`${start}T00:00:00`);
   if (bucket === 'month') return fmtMonth.format(d);
-  return bucket === 'week' ? `أسبوع ${fmtDay.format(d)}` : fmtDay.format(d);
+  return bucket === 'week' ? tr('أسبوع {0}', fmtDay.format(d)) : fmtDay.format(d);
 }
 
 /** Shorter text for the axis; the tooltip and table use the full bucketLabel. */
@@ -88,7 +88,7 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
         <figcaption className="font-semibold">{title}</figcaption>
         <div className="flex items-center gap-4">
           {/* A single series needs no legend: the title names it. */}
-          {series.length > 1 && <ul className="flex flex-wrap gap-3 text-xs text-ink-2" aria-label="مفتاح الألوان">
+          {series.length > 1 && <ul className="flex flex-wrap gap-3 text-xs text-ink-2" aria-label={tr('مفتاح الألوان')}>
             {series.map((s) => (
               <li key={s.key} className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: s.color }} /> {s.label}</li>
             ))}
@@ -98,7 +98,7 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
       </div>
 
       {asTable ? (
-        <DataTable head={['الفترة', ...series.map((s) => s.label)]}
+        <DataTable head={[tr('الفترة'), ...series.map((s) => s.label)]}
           rows={data.map((d) => [bucketLabel(d.start, bucket), ...series.map((s) => numberFormat.format(value(d, s.key)))])} />
       ) : (
         <div ref={ref} dir="ltr" className="relative">
@@ -160,7 +160,7 @@ export type BarRow = { key: string; label: ReactNode; value: number; marker?: st
  * Sorted horizontal bars in one hue (the job is magnitude; names carry identity).
  * Values are printed, hovering a row shows its detail, and the list doubles as its own table.
  */
-export function BarList({ rows, title, color = 'var(--chart-1)', empty = 'لا بيانات في هذه الفترة.', max: maxRows = 10 }: {
+export function BarList({ rows, title, color = 'var(--chart-1)', empty = tr('لا بيانات في هذه الفترة.'), max: maxRows = 10 }: {
   rows: BarRow[]; title: string; color?: string; empty?: string; max?: number;
 }) {
   const [hover, setHover] = useState<string | null>(null);
@@ -168,7 +168,7 @@ export function BarList({ rows, title, color = 'var(--chart-1)', empty = 'لا �
     const sorted = [...rows].sort((a, b) => b.value - a.value);
     if (sorted.length <= maxRows) return sorted;
     const rest = sorted.slice(maxRows - 1);
-    return [...sorted.slice(0, maxRows - 1), { key: '__other', label: `أخرى (${numberFormat.format(rest.length)})`, value: rest.reduce((a, r) => a + r.value, 0) }];
+    return [...sorted.slice(0, maxRows - 1), { key: '__other', label: tr('أخرى ({0})', numberFormat.format(rest.length)), value: rest.reduce((a, r) => a + r.value, 0) }];
   }, [rows, maxRows]);
   const max = Math.max(1, ...shown.map((r) => r.value));
   return (
@@ -204,7 +204,7 @@ function ViewToggle({ asTable, onChange }: { asTable: boolean; onChange: (v: boo
   return (
     <button type="button" onClick={() => onChange(!asTable)} className="no-print inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-ink-2 hover:bg-surface-2"
       aria-pressed={asTable}>
-      {asTable ? <><TrendingUp className="size-3.5" /> رسم</> : <><Table2 className="size-3.5" /> جدول</>}
+      {asTable ? <><TrendingUp className="size-3.5" />{' '}{tr('رسم')}</> : <><Table2 className="size-3.5" />{' '}{tr('جدول')}</>}
     </button>
   );
 }

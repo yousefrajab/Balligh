@@ -9,7 +9,7 @@ import { Alert, Button, Card, Modal, Spinner, StatTile, TextArea, TextField } fr
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch } from '../../lib/api';
 import type { Category } from '../../lib/reports';
-import { errorText, numberFormat, t } from '../../i18n';
+import { errorText, numberFormat, t, tr, categoryName } from '../../i18n';
 import { OrgTabs, useOrgId, type OrgSummary } from './OrgTabs';
 
 type Dashboard = OrgSummary & {
@@ -43,18 +43,18 @@ export function OrgDashboardPage() {
     <>
       <OrgTabs />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile Icon={Inbox} label="بانتظار المراجعة" value={waiting} to="/app/review" />
-        <StatTile Icon={AlertTriangle} label="عالية أو عاجلة" value={d.urgentOpen} tone="red" to="/app/review" />
-        <StatTile Icon={Timer} label="متوسط زمن المراجعة" value={d.avgHoursToReview === null ? null : `${numberFormat.format(d.avgHoursToReview)} س`} tone="amber" hint="آخر 30 يوماً" />
-        <StatTile Icon={Users} label="أعضاء نشطون" value={d.team.length} tone="violet" to={`/app/org/${orgId}/members`}
-          hint={d.pendingInvitations ? `${numberFormat.format(d.pendingInvitations)} دعوة معلّقة` : undefined} />
+        <StatTile Icon={Inbox} label={tr('بانتظار المراجعة')} value={waiting} to="/app/review" />
+        <StatTile Icon={AlertTriangle} label={tr('عالية أو عاجلة')} value={d.urgentOpen} tone="red" to="/app/review" />
+        <StatTile Icon={Timer} label={tr('متوسط زمن المراجعة')} value={d.avgHoursToReview === null ? null : tr('{0} س', numberFormat.format(d.avgHoursToReview))} tone="amber" hint={tr('آخر 30 يوماً')} />
+        <StatTile Icon={Users} label={tr('أعضاء نشطون')} value={d.team.length} tone="violet" to={`/app/org/${orgId}/members`}
+          hint={d.pendingInvitations ? tr('{0} دعوة معلّقة', numberFormat.format(d.pendingInvitations)) : undefined} />
       </div>
 
       <div className="mt-6"><BriefingCard endpoint={`/org/${orgId}/briefing`} /></div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-4 text-lg font-semibold">البلاغات حسب الحالة ({numberFormat.format(total)})</h2>
+          <h2 className="mb-4 text-lg font-semibold">{tr('البلاغات حسب الحالة (')}{numberFormat.format(total)})</h2>
           <ul className="space-y-2.5">
             {STATUSES.map((s) => (
               <li key={s} className="flex items-center gap-3">
@@ -67,12 +67,12 @@ export function OrgDashboardPage() {
         </Card>
 
         <Card>
-          <h2 className="mb-4 text-lg font-semibold">المشكلات المفتوحة حسب النوع</h2>
-          {d.openByCategory.length === 0 ? <p className="text-sm text-muted">لا توجد مشكلات مفتوحة.</p> : (
+          <h2 className="mb-4 text-lg font-semibold">{tr('المشكلات المفتوحة حسب النوع')}</h2>
+          {d.openByCategory.length === 0 ? <p className="text-sm text-muted">{tr('لا توجد مشكلات مفتوحة.')}</p> : (
             <ul className="space-y-2.5">
               {d.openByCategory.map((x) => (
                 <li key={x.category?.code ?? 'none'} className="flex items-center gap-3 text-sm">
-                  <span className="w-36 truncate">{x.category?.nameAr ?? 'بانتظار التصنيف'}</span>
+                  <span className="w-36 truncate">{categoryName(x.category) ?? tr('بانتظار التصنيف')}</span>
                   <Bar value={x.count} max={maxCat} color={x.category?.color ?? '#94a3b8'} />
                   <span className="w-10 text-end tabular-nums">{numberFormat.format(x.count)}</span>
                 </li>
@@ -82,8 +82,8 @@ export function OrgDashboardPage() {
         </Card>
 
         <Card>
-          <h2 className="mb-1 text-lg font-semibold">نشاط الفريق</h2>
-          <p className="mb-4 text-sm text-muted">إجراءات المراجعة خلال آخر 30 يوماً.</p>
+          <h2 className="mb-1 text-lg font-semibold">{tr('نشاط الفريق')}</h2>
+          <p className="mb-4 text-sm text-muted">{tr('إجراءات المراجعة خلال آخر 30 يوماً.')}</p>
           <ul className="space-y-2.5">
             {d.team.map((m) => (
               <li key={m.userId} className="flex items-center gap-3 text-sm">
@@ -98,17 +98,17 @@ export function OrgDashboardPage() {
 
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">المناطق ({numberFormat.format(d.areas.length)})</h2>
-            <Link to={`/app/org/${orgId}/areas`} className="text-sm font-medium text-brand-700 dark:text-brand-300">إدارة المناطق</Link>
+            <h2 className="text-lg font-semibold">{tr('المناطق (')}{numberFormat.format(d.areas.length)})</h2>
+            <Link to={`/app/org/${orgId}/areas`} className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('إدارة المناطق')}</Link>
           </div>
           {d.areas.length === 0 ? (
-            <p className="text-sm text-muted">لم تُرسم مناطق بعد. تصل البلاغات إلى منظمتك من داخل مناطقها فقط.</p>
+            <p className="text-sm text-muted">{tr('لم تُرسم مناطق بعد. تصل البلاغات إلى منظمتك من داخل مناطقها فقط.')}</p>
           ) : (
             <ul className="divide-y divide-line text-sm">
               {d.areas.map((a) => (
                 <li key={a.id} className="flex items-center justify-between py-2">
                   <span className="inline-flex items-center gap-2"><Map className="size-4 text-muted" /> {a.name} <span className="text-xs text-muted">{t(`areaTypes.${a.type}`)}</span></span>
-                  <span className="tabular-nums text-muted">{numberFormat.format(a.reportsCount)} بلاغ</span>
+                  <span className="tabular-nums text-muted">{tr('{0} بلاغ', numberFormat.format(a.reportsCount))}</span>
                 </li>
               ))}
             </ul>
@@ -119,8 +119,8 @@ export function OrgDashboardPage() {
       <Card className="mt-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">بيانات المنظمة</h2>
-            <p className="mt-1 max-w-2xl text-sm text-ink-2">{d.organization.description ?? 'لا يوجد وصف.'}</p>
+            <h2 className="text-lg font-semibold">{tr('بيانات المنظمة')}</h2>
+            <p className="mt-1 max-w-2xl text-sm text-ink-2">{d.organization.description ?? tr('لا يوجد وصف.')}</p>
             <p className="mt-2 flex flex-wrap gap-4 text-sm text-muted">
               {d.organization.email && <span className="inline-flex items-center gap-1"><Mail className="size-4" /> <span dir="ltr">{d.organization.email}</span></span>}
               {d.organization.phone && <span dir="ltr">{d.organization.phone}</span>}
@@ -157,14 +157,14 @@ function EditOrgModal({ org, onClose }: { org: Dashboard['organization']; onClos
   });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   return (
-    <Modal title="تعديل بيانات المنظمة" onClose={onClose} wide>
+    <Modal title={tr('تعديل بيانات المنظمة')} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (errors.validate(editSchema, form)) save.mutate(); }}>
-        <TextField label="الاسم" value={form.name} onChange={set('name')} error={errors.fields.name} />
-        <TextArea label="الوصف" optional value={form.description} onChange={set('description')} error={errors.fields.description} />
+        <TextField label={tr('الاسم')} value={form.name} onChange={set('name')} error={errors.fields.name} />
+        <TextArea label={tr('الوصف')} optional value={form.description} onChange={set('description')} error={errors.fields.description} />
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="البريد" optional type="email" dir="ltr" value={form.email} onChange={set('email')} error={errors.fields.email} />
-          <TextField label="الهاتف" optional dir="ltr" value={form.phone} onChange={set('phone')} error={errors.fields.phone} />
-          <TextField label="الموقع الإلكتروني" optional dir="ltr" placeholder="https://" value={form.website} onChange={set('website')} error={errors.fields.website} />
+          <TextField label={tr('البريد')} optional type="email" dir="ltr" value={form.email} onChange={set('email')} error={errors.fields.email} />
+          <TextField label={tr('الهاتف')} optional dir="ltr" value={form.phone} onChange={set('phone')} error={errors.fields.phone} />
+          <TextField label={tr('الموقع الإلكتروني')} optional dir="ltr" placeholder="https://" value={form.website} onChange={set('website')} error={errors.fields.website} />
         </div>
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <div className="flex justify-end gap-2">
