@@ -26,11 +26,12 @@ export function OrgMembersPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['org', orgId] });
 
   const update = useMutation({
+    meta: { success: tr('حُدّث العضو.') },
     mutationFn: ({ id, ...body }: { id: number; role?: OrgRole; status?: string }) => patch(`/org/${orgId}/members/${id}`, body),
     onSuccess: refresh,
   });
-  const remove = useMutation({ mutationFn: (id: number) => del(`/org/${orgId}/members/${id}`), onSuccess: refresh });
-  const revoke = useMutation({ mutationFn: (id: number) => del(`/org/${orgId}/invitations/${id}`), onSuccess: refresh });
+  const remove = useMutation({ meta: { success: tr('أُزيل العضو من المنظمة.') }, mutationFn: (id: number) => del(`/org/${orgId}/members/${id}`), onSuccess: refresh });
+  const revoke = useMutation({ meta: { success: tr('أُلغيت الدعوة.') }, mutationFn: (id: number) => del(`/org/${orgId}/invitations/${id}`), onSuccess: refresh });
   const failure = update.error ?? remove.error ?? revoke.error;
 
   return (

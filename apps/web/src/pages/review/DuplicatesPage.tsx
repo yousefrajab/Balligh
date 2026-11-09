@@ -76,6 +76,7 @@ function PairCard({ pair }: { pair: DuplicatePair }) {
   const original = originalId === pair.matchId ? pair.match : pair.report;
   const copy = originalId === pair.matchId ? pair.report : pair.match;
   const decide = useMutation({
+    meta: { success: tr('حُفظ القرار.') },
     mutationFn: (decision: 'CONFIRMED' | 'REJECTED') => post(`/review/duplicates/${pair.id}/decide`, { decision, originalId }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['review'] }),
   });

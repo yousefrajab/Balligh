@@ -23,7 +23,7 @@ export function AdminDashboardPage() {
   return (
     <>
       <PageHeader title={tr('لوحة النظام')} subtitle={tr('نظرة عامة على المنصة وما يحتاج متابعتك.')} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile Icon={FileText} label={tr('كل البلاغات')} value={total} to="/app/admin/reports" hint={tr('{0} اليوم · {1} هذا الأسبوع', numberFormat.format(s.reportsToday), numberFormat.format(s.reportsWeek))} />
         <StatTile Icon={Users} label={tr('المستخدمون')} value={s.users} to="/app/admin/users" tone="violet" hint={tr('{0} جديد هذا الأسبوع', numberFormat.format(s.newUsers))} />
         <StatTile Icon={Building2} label={tr('منظمات نشطة')} value={s.organizations} to="/app/admin/organizations" tone="emerald" />
@@ -35,7 +35,7 @@ export function AdminDashboardPage() {
       <div className="mt-6"><BriefingCard endpoint="/admin/briefing" reviewBase="/app/admin/reports" /></div>
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">{tr('يحتاج متابعة')}</h2>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <StatTile Icon={MapPinOff} label={tr('بلاغات مفتوحة خارج كل المناطق')} value={s.unassignedOpen} tone={s.unassignedOpen ? 'red' : 'emerald'} to="/app/admin/organizations"
           hint={tr('لا تتبع أي منظمة؛ ارسم مناطق تغطيها')} />
         <StatTile Icon={Copy} label={tr('أزواج مكررة بانتظار قرار')} value={s.pendingDuplicates} tone="amber" to="/app/review/duplicates" />

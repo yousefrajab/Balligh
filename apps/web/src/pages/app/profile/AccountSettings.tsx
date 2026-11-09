@@ -14,6 +14,7 @@ export function NotificationPrefsCard() {
   const { user, setUser } = useSession();
   const [prefs, setPrefs] = useState<NotificationPrefs>(user!.notificationPrefs);
   const save = useMutation({
+    meta: { success: tr('حُفظت تفضيلات الإشعارات.') },
     mutationFn: () => put<{ user: SessionUser }>('/auth/notification-prefs', prefs),
     onSuccess: ({ user: u }) => setUser(u),
   });
@@ -54,7 +55,6 @@ export function NotificationPrefsCard() {
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty}>{t('common.save')}</Button>
-        {save.isSuccess && !dirty && <span className="text-sm text-emerald-700 dark:text-emerald-300" role="status">{t('profile.notifSaved')}</span>}
         {save.isError && <span className="text-sm text-red-600" role="alert">{errorText(save.error)}</span>}
       </div>
     </Card>

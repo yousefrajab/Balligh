@@ -13,8 +13,8 @@ export function PriorityCard({ d, onChanged }: { d: ReviewDetails; onChanged: ()
   const [editing, setEditing] = useState(false);
   const [score, setScore] = useState(report.priorityScore);
   const [reason, setReason] = useState('');
-  const set = useMutation({ mutationFn: () => patch(`/review/reports/${report.id}`, { priority: { score, reason } }), onSuccess: () => { setEditing(false); setReason(''); onChanged(); } });
-  const reset = useMutation({ mutationFn: () => patch(`/review/reports/${report.id}`, { priority: null }), onSuccess: onChanged });
+  const set = useMutation({ meta: { success: tr('حُفظت الأولوية اليدوية.') }, mutationFn: () => patch(`/review/reports/${report.id}`, { priority: { score, reason } }), onSuccess: () => { setEditing(false); setReason(''); onChanged(); } });
+  const reset = useMutation({ meta: { success: tr('عادت الأولوية للحساب التلقائي.'), errorToast: true }, mutationFn: () => patch(`/review/reports/${report.id}`, { priority: null }), onSuccess: onChanged });
 
   return (
     <Card>

@@ -12,8 +12,8 @@ import { errorText, tr } from '../../../i18n';
 
 export function NotesCard({ d, onChanged }: { d: ReviewDetails; onChanged: () => void }) {
   const [body, setBody] = useState('');
-  const add = useMutation({ mutationFn: () => post(`/review/reports/${d.report.id}/notes`, { body }), onSuccess: () => { setBody(''); onChanged(); } });
-  const remove = useMutation({ mutationFn: (noteId: number) => del(`/review/notes/${noteId}`), onSuccess: onChanged });
+  const add = useMutation({ meta: { success: tr('أُضيفت الملاحظة.') }, mutationFn: () => post(`/review/reports/${d.report.id}/notes`, { body }), onSuccess: () => { setBody(''); onChanged(); } });
+  const remove = useMutation({ meta: { success: tr('حُذفت الملاحظة.'), errorToast: true }, mutationFn: (noteId: number) => del(`/review/notes/${noteId}`), onSuccess: onChanged });
 
   return (
     <Card>

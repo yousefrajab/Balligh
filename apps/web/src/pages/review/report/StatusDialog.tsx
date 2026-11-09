@@ -14,7 +14,7 @@ export const REASON_REQUIRED: ReportStatus[] = ['REJECTED', 'CLOSED'];
 export function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number; status: ReportStatus; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState('');
   const required = REASON_REQUIRED.includes(status);
-  const m = useMutation({ mutationFn: () => post(`/review/reports/${reportId}/status`, { status, reason: reason.trim() || undefined }), onSuccess: onDone });
+  const m = useMutation({ meta: { success: tr('تغيّرت حالة البلاغ إلى «{0}».', t(`status.${status}`)) }, mutationFn: () => post(`/review/reports/${reportId}/status`, { status, reason: reason.trim() || undefined }), onSuccess: onDone });
   const submit = (e: FormEvent) => { e.preventDefault(); m.mutate(); };
 
   return (

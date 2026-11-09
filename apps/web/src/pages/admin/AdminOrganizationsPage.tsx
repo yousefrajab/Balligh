@@ -18,6 +18,7 @@ export function AdminOrganizationsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['admin', 'organizations'], queryFn: () => get<{ organizations: AdminOrganization[] }>('/admin/organizations') });
   const toggle = useMutation({
+    meta: { success: tr('تم تحديث حالة المنظمة.') },
     mutationFn: (o: AdminOrganization) => patch(`/admin/organizations/${o.id}`, { status: o.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin'] }),
   });

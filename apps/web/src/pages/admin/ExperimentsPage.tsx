@@ -62,6 +62,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', description: '', model: 'gemini-3.5-flash', repeats: 1, thinking: 'default' as 'default' | 'low', methods: ['IMAGE', 'IMAGE_TEXT'] as Method[] });
   const create = useMutation({
+    meta: { success: tr('أُنشئت التجربة.') },
     mutationFn: () => post<{ experiment: Experiment }>('/admin/experiments', form),
     onSuccess: ({ experiment }) => { qc.invalidateQueries({ queryKey: ['experiments'] }); navigate(`/app/admin/experiments/${experiment.id}`); },
   });

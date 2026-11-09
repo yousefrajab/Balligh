@@ -42,7 +42,7 @@ export function OrgDashboardPage() {
   return (
     <>
       <OrgTabs />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile Icon={Inbox} label={tr('بانتظار المراجعة')} value={waiting} to="/app/review" />
         <StatTile Icon={AlertTriangle} label={tr('عالية أو عاجلة')} value={d.urgentOpen} tone="red" to="/app/review" />
         <StatTile Icon={Timer} label={tr('متوسط زمن المراجعة')} value={d.avgHoursToReview === null ? null : tr('{0} س', numberFormat.format(d.avgHoursToReview))} tone="amber" hint={tr('آخر 30 يوماً')} />
@@ -151,6 +151,7 @@ function EditOrgModal({ org, onClose }: { org: Dashboard['organization']; onClos
   const errors = useFormErrors();
   const [form, setForm] = useState({ name: org.name, description: org.description ?? '', email: org.email ?? '', phone: org.phone ?? '', website: org.website ?? '' });
   const save = useMutation({
+    meta: { success: tr('حُفظت بيانات المنظمة.') },
     mutationFn: () => patch(`/org/${orgId}`, form),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['org', orgId] }); onClose(); },
     onError: errors.fromApi,

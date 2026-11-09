@@ -134,7 +134,6 @@ export const en: Dict<typeof ar> = {
   dashboard: {
     hello: 'Hello, {name}', citizenSubtitle: 'Send reports and follow their status from here.',
     reviewerSubtitle: 'Reports waiting for your review in your organization’s areas.', adminSubtitle: 'An overview of the platform.',
-    nextStep: 'Next step', nextStepText: 'Reports with photos and location, analysed by AI, are being built now.',
   },
   contact: {
     title: 'Contact us', subtitle: 'A question, a suggestion, or your organization wants to join? Write to us.', name: 'Name', email: 'Email',

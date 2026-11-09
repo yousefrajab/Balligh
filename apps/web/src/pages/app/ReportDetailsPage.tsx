@@ -137,8 +137,8 @@ function LocationMap({ report }: { report: Report }) {
 function AnalysisCard({ report, analysis, canEdit, onChanged }: { report: Report; analysis: Analysis | null; canEdit: boolean; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const categories = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: Category[] }>('/public/categories'), enabled: editing });
-  const change = useMutation({ mutationFn: (code: string) => patch(`/reports/${report.id}/category`, { categoryCode: code }), onSuccess: () => { setEditing(false); onChanged(); } });
-  const retry = useMutation({ mutationFn: () => post(`/reports/${report.id}/reanalyze`), onSuccess: onChanged });
+  const change = useMutation({ meta: { success: tr('صُحّح تصنيف البلاغ.') }, mutationFn: (code: string) => patch(`/reports/${report.id}/category`, { categoryCode: code }), onSuccess: () => { setEditing(false); onChanged(); } });
+  const retry = useMutation({ meta: { success: tr('أُرسل البلاغ للتحليل من جديد.'), errorToast: true }, mutationFn: () => post(`/reports/${report.id}/reanalyze`), onSuccess: onChanged });
 
   return (
     <Card className="border-brand-200 dark:border-brand-800">

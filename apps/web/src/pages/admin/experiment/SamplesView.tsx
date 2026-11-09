@@ -19,7 +19,7 @@ export function SamplesView({ id, samples, locked }: { id: number; samples: Samp
     mutationFn: () => post<{ added: number; skippedAiDescriptions: number }>(`/admin/experiments/${id}/import`, { perCategory }),
     onSuccess: refresh,
   });
-  const remove = useMutation({ mutationFn: (sampleId: number) => del(`/admin/experiments/${id}/samples/${sampleId}`), onSuccess: refresh });
+  const remove = useMutation({ meta: { success: tr('حُذفت العينة.'), errorToast: true }, mutationFn: (sampleId: number) => del(`/admin/experiments/${id}/samples/${sampleId}`), onSuccess: refresh });
   const counts = samples.reduce<Record<string, number>>((a, s) => ({ ...a, [s.trueCategory]: (a[s.trueCategory] ?? 0) + 1 }), {});
 
   return (

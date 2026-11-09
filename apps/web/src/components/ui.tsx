@@ -21,7 +21,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const buttonBase =
   'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 const buttonVariants = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 dark:text-brand-900',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-600 dark:hover:bg-brand-500',
   secondary: 'border border-line bg-surface text-ink hover:bg-surface-2',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   danger: 'bg-red-600 text-white hover:bg-red-700',
@@ -238,7 +238,7 @@ export function StatTile({ Icon, label, value, to, tone = 'brand', hint }: {
 }) {
   const body = (
     <>
-      <span className={cx('flex size-12 shrink-0 items-center justify-center rounded-xl', statTones[tone])}><Icon className="size-6" /></span>
+      <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12', statTones[tone])}><Icon className="size-5 sm:size-6" /></span>
       <span className="min-w-0">
         <span className="block text-sm text-muted">{label}</span>
         <span className="block text-2xl font-bold tabular-nums">{value === undefined || value === null ? '—' : typeof value === 'number' ? numberFormat.format(value) : value}</span>
@@ -246,6 +246,7 @@ export function StatTile({ Icon, label, value, to, tone = 'brand', hint }: {
       </span>
     </>
   );
-  const cls = 'flex items-center gap-4 rounded-card border border-line bg-surface p-5';
+  // Phones: two tiles per row, icon above the number. Wider screens: icon beside it.
+  const cls = 'flex flex-col items-start gap-2 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5';
   return to ? <Link to={to} className={cx(cls, 'transition hover:border-brand-300 hover:shadow-sm')}>{body}</Link> : <div className={cls}>{body}</div>;
 }

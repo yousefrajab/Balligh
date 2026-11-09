@@ -17,6 +17,7 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
   const summaryChanged = summary.trim() !== (report.summary ?? '').trim() && summary.trim().length >= 3;
   const dirty = category !== (report.category?.code ?? '') || severity !== (report.severity ?? '') || summaryChanged;
   const m = useMutation({
+    meta: { success: tr('حُفظ التصنيف وأُعيد حساب الأولوية.') },
     mutationFn: () => patch(`/review/reports/${report.id}`, { ...(category ? { categoryCode: category } : {}), ...(severity ? { severity } : {}), ...(summaryChanged ? { summary: summary.trim() } : {}) }),
     onSuccess: onChanged,
   });
@@ -50,7 +51,6 @@ export function ClassificationCard({ d, onChanged }: { d: ReviewDetails; onChang
           <span className="text-xs text-muted">{tr('اقترحه الذكاء الاصطناعي؛ صحّحه إن لزم.')}</span>
         </label>
         {m.isError && <Alert tone="error">{errorText(m.error)}</Alert>}
-        {m.isSuccess && !dirty && <p className="text-sm text-emerald-700 dark:text-emerald-300">{tr('حُفظ التعديل وأُعيد حساب الأولوية.')}</p>}
         <Button size="sm" disabled={!dirty} loading={m.isPending} onClick={() => m.mutate()}>{t('common.save')}</Button>
       </div>
     </Card>

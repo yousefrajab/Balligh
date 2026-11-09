@@ -23,8 +23,8 @@ export function ExperimentPage() {
     queryFn: () => get<Detail>(`/admin/experiments/${id}`),
     refetchInterval: (query) => (query.state.data?.progress.running ? 3000 : false),
   });
-  const run = useMutation({ mutationFn: () => post(`/admin/experiments/${id}/run`), onSuccess: () => qc.invalidateQueries({ queryKey: ['experiments'] }) });
-  const retry = useMutation({ mutationFn: () => post(`/admin/experiments/${id}/retry-failed`), onSuccess: () => qc.invalidateQueries({ queryKey: ['experiments'] }) });
+  const run = useMutation({ meta: { success: tr('بدأ تشغيل التجربة.') }, mutationFn: () => post(`/admin/experiments/${id}/run`), onSuccess: () => qc.invalidateQueries({ queryKey: ['experiments'] }) });
+  const retry = useMutation({ meta: { success: tr('أُعيد تشغيل العينات الفاشلة.') }, mutationFn: () => post(`/admin/experiments/${id}/retry-failed`), onSuccess: () => qc.invalidateQueries({ queryKey: ['experiments'] }) });
 
   if (q.isLoading) return <Spinner />;
   if (q.isError) return <Alert tone="error">{errorText(q.error)}</Alert>;

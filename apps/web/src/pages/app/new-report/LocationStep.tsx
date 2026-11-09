@@ -19,6 +19,7 @@ export function LocationStep({ location, setLocation, guest }: { location: Picke
     enabled: !!location && !guest,
   });
   const confirm = useMutation({
+    meta: { success: tr('أُضيف تأكيدك إلى البلاغ.') },
     mutationFn: (id: number) => post(`/reports/${id}/confirm`),
     onSuccess: (_d, id) => navigate(`/app/reports/${id}?confirmed=1`),
   });

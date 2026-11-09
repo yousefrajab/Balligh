@@ -100,3 +100,11 @@ body {
 
 /* Direction-aware icons: drawn for right-to-left (Arabic); mirrored when the page is in English. */
 [dir='ltr'] .flip-ltr { transform: scaleX(-1); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

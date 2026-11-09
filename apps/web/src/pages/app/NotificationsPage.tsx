@@ -19,7 +19,7 @@ export function NotificationsPage() {
   const qs = new URLSearchParams({ page: String(page), ...(unreadOnly ? { unread: 'true' } : {}) });
   const q = useQuery({ queryKey: ['notifications', qs.toString()], queryFn: () => get<Page>(`/notifications?${qs}`), placeholderData: keepPreviousData });
   const refresh = () => qc.invalidateQueries({ queryKey: ['notifications'] });
-  const readAll = useMutation({ mutationFn: () => post('/notifications/read-all'), onSuccess: refresh });
+  const readAll = useMutation({ meta: { success: tr('عُلّمت كل الإشعارات كمقروءة.'), errorToast: true }, mutationFn: () => post('/notifications/read-all'), onSuccess: refresh });
   const readOne = useMutation({ mutationFn: (id: number) => post(`/notifications/${id}/read`), onSuccess: refresh });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / 20)) : 1;
 

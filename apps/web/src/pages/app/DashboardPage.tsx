@@ -30,7 +30,7 @@ export function DashboardPage() {
       {!user.emailVerified && <div className="mb-6"><VerifyBanner /></div>}
       {session.isReviewer && <ReviewerPanel />}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <Stat Icon={FileText} label={tr('كل بلاغاتي')} value={mine.data?.total} to="/app/reports" />
         <Stat Icon={Hourglass} label={tr('قيد المتابعة')} value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
         <Stat Icon={CheckCircle2} label={tr('موثّقة أو قيد المعالجة أو مغلقة')} value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
@@ -72,7 +72,7 @@ function ReviewerPanel() {
     <section className="mb-10" aria-labelledby="review-panel">
       <h2 id="review-panel" className="mb-4 text-xl font-semibold">{tr('المراجعة')}</h2>
       {stats.isError && <Alert tone="error">{errorText(stats.error)}</Alert>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat Icon={Inbox} label={tr('بانتظار المراجعة')} value={waiting} to="/app/review" />
         <Stat Icon={AlertTriangle} label={tr('عالية أو عاجلة')} value={s?.urgentOpen} to="/app/review" tone="red" />
         <Stat Icon={Activity} label={tr('إجراءاتي اليوم')} value={s?.myActionsToday} to="/app/review?status=all" tone="emerald" />
@@ -117,8 +117,8 @@ function Stat({ Icon, label, value, to, tone = 'brand' }: { Icon: typeof FileTex
     emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
   };
   return (
-    <Link to={to} className="flex items-center gap-4 rounded-card border border-line bg-surface p-5 transition hover:border-brand-300 hover:shadow-sm">
-      <span className={cx('flex size-12 items-center justify-center rounded-xl', tones[tone])}><Icon className="size-6" /></span>
+    <Link to={to} className="flex flex-col items-start gap-2 rounded-card border border-line bg-surface p-4 transition hover:border-brand-300 hover:shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+      <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12', tones[tone])}><Icon className="size-5 sm:size-6" /></span>
       <span>
         <span className="block text-sm text-muted">{label}</span>
         <span className="block text-2xl font-bold tabular-nums">{value === undefined ? '—' : numberFormat.format(value)}</span>

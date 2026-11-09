@@ -37,6 +37,7 @@ export function AdminUsersPage() {
   const qs = new URLSearchParams({ page: String(page), ...(params.get('q') ? { search: params.get('q')! } : {}), ...(role ? { role } : {}), ...(status ? { status } : {}) });
   const q = useQuery({ queryKey: ['admin', 'users', qs.toString()], queryFn: () => get<{ users: User[]; total: number; pageSize: number }>(`/admin/users?${qs}`), placeholderData: keepPreviousData });
   const change = useMutation({
+    meta: { success: tr('حُفظ التغيير على الحساب.') },
     mutationFn: ({ id, ...body }: { id: number; role?: string; status?: string }) => patch(`/admin/users/${id}`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
   });
