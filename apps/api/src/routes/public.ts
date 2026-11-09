@@ -7,10 +7,10 @@ import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 import { audit } from '../lib/audit.ts';
 import { sha256 } from '../lib/auth.ts';
-import { uploadImages } from '../lib/upload.ts';
+import { uploadAudio, uploadImages } from '../lib/upload.ts';
 import { createReport, publicView, reportInclude } from '../services/reports.ts';
 import { getSettings } from '../services/settings.ts';
-import { draftForPhotos, parseReportForm } from './reports.ts';
+import { draftForPhotos, draftForVoice, parseReportForm } from './reports.ts';
 
 /** Endpoints for visitors (no sign-in). Only published, anonymised information. */
 export const publicRouter = Router();
@@ -114,6 +114,12 @@ async function guestsAllowed() {
 publicRouter.post('/reports/draft', guestDraftLimiter, uploadImages, async (req, res) => {
   await guestsAllowed();
   res.json(await draftForPhotos((req.files as Express.Multer.File[] | undefined) ?? []));
+});
+
+const guestVoiceLimiter = rateLimit({ windowMs: 60 * 60_000, max: 10, key: (req) => `guest-voice:${req.ip}` });
+publicRouter.post('/reports/voice', guestVoiceLimiter, uploadAudio, async (req, res) => {
+  await guestsAllowed();
+  res.json(await draftForVoice(req.file, req.body?.transcript));
 });
 
 publicRouter.post('/reports', guestLimiter, uploadImages, async (req, res) => {

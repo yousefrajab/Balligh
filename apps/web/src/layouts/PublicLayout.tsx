@@ -39,15 +39,15 @@ export function PublicLayout() {
           <nav className="ms-6 hidden items-center gap-1 lg:flex" aria-label={t('nav.menu')}>
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
           </nav>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-1 sm:gap-2">
             <LanguageToggle />
-          <ThemeToggle />
+            <ThemeToggle />
             {user ? (
               <Link to="/app" className={buttonClass('primary', 'sm')}>{t('nav.dashboard')}</Link>
             ) : (
               <>
-                <Link to="/login" className={cx(buttonClass('ghost', 'sm'), 'hidden sm:inline-flex')}>{t('nav.login')}</Link>
-                <Link to="/report" className={buttonClass('primary', 'sm')}>{t('nav.report')}</Link>
+                <Link to="/login" className={cx(buttonClass('ghost', 'sm'), 'max-sm:hidden')}>{t('nav.login')}</Link>
+                <Link to="/report" className={cx(buttonClass('primary', 'sm'), 'whitespace-nowrap')}>{t('nav.report')}</Link>
               </>
             )}
             <button type="button" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden"

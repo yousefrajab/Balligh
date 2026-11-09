@@ -16,6 +16,7 @@ import { Stepper } from './new-report/Stepper';
 import { PhotosStep } from './new-report/PhotosStep';
 import { DraftCard } from './new-report/DraftCard';
 import { DescriptionStep } from './new-report/DescriptionStep';
+import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { LocationStep } from './new-report/LocationStep';
 import { ReviewStep } from './new-report/ReviewStep';
 
@@ -33,6 +34,9 @@ export function NewReportPage() {
   const [description, setDescription] = useState('');
   const [observedAt, setObservedAt] = useState(() => toLocalInput(new Date()));
   const [categoryCode, setCategoryCode] = useState('');
+  // Whether the category was picked by the AI (photo or voice) rather than by the reporter: the reporter's
+  // own choice is never overwritten, an AI guess can be replaced by a better one.
+  const [categoryByAi, setCategoryByAi] = useState(false);
   // Coming from "report a problem here" on the home map: start from that GPS fix (still adjustable in step 3).
   const [params] = useSearchParams();
   const [location, setLocation] = useState<PickedLocation | null>(() => {
@@ -46,6 +50,8 @@ export function NewReportPage() {
   // Image-first: what the AI drafted from the photos, and whether the description started from it.
   const [draftFor, setDraftFor] = useState<string>('');
   const [usedDraft, setUsedDraft] = useState<string | null>(null);
+  // Voice reporting: the description came from the reporter's own spoken account.
+  const [fromVoice, setFromVoice] = useState(false);
   const draft = useMutation({
     mutationFn: () => {
       const fd = new FormData();
@@ -57,7 +63,7 @@ export function NewReportPage() {
       if (!d.ok || d.notAProblem) return;
       // Fill only what the reporter has not written or chosen yet.
       if (!description.trim()) { setDescription(d.description); setUsedDraft(d.description); }
-      if (!categoryCode && d.categoryCode && d.confidence >= 0.5) setCategoryCode(d.categoryCode);
+      if (!categoryCode && d.categoryCode && d.confidence >= 0.5) { setCategoryCode(d.categoryCode); setCategoryByAi(true); }
     },
   });
 
@@ -74,7 +80,7 @@ export function NewReportPage() {
         latitude: String(location!.latitude),
         longitude: String(location!.longitude),
         observedAt: new Date(observedAt).toISOString(),
-        descriptionOrigin: !usedDraft ? 'USER' : description.trim() === usedDraft.trim() ? 'AI_DRAFT' : 'AI_EDITED',
+        descriptionOrigin: fromVoice ? 'VOICE' : !usedDraft ? 'USER' : description.trim() === usedDraft.trim() ? 'AI_DRAFT' : 'AI_EDITED',
       };
       if (location!.accuracy) fields.accuracy = String(Math.round(location!.accuracy));
       if (categoryCode) fields.categoryCode = categoryCode;
@@ -140,19 +146,27 @@ export function NewReportPage() {
           <>
             <DraftCard pending={draft.isPending} draft={draft.data} failed={draft.isError} categories={categories.data?.categories ?? []}
               description={description} usedDraft={usedDraft}
-              applyDraft={(text) => { setDescription(text); setUsedDraft(text); }}
+              applyDraft={(text) => { setDescription(text); setUsedDraft(text); setFromVoice(false); }}
               addAnswer={(answer) => setDescription((d) => `${d.trim()}${d.trim() ? '\n' : ''}${answer.trim()}`)} />
             <DescriptionStep
-              description={description} setDescription={(v) => { setDescription(v); if (!v.trim()) setUsedDraft(null); }}
+              description={description} setDescription={(v) => { setDescription(v); if (!v.trim()) { setUsedDraft(null); setFromVoice(false); } }}
+              voice={<VoiceRecorder guest={guest} onUse={(v) => {
+                // Replace an empty box or an untouched photo draft; otherwise add after what was written.
+                const untouched = !description.trim() || (usedDraft !== null && description.trim() === usedDraft.trim());
+                setDescription(untouched ? v.description : `${description.trim()}\n${v.description}`);
+                setUsedDraft(null);
+                setFromVoice(true);
+                if ((!categoryCode || categoryByAi) && v.categoryCode && v.confidence >= 0.5) { setCategoryCode(v.categoryCode); setCategoryByAi(true); }
+              }} />}
               observedAt={observedAt} setObservedAt={setObservedAt}
-              categoryCode={categoryCode} setCategoryCode={setCategoryCode} categories={categories.data?.categories ?? []}
+              categoryCode={categoryCode} setCategoryCode={(c) => { setCategoryCode(c); setCategoryByAi(false); }} categories={categories.data?.categories ?? []}
             />
           </>
         )}
         {step === 2 && <LocationStep location={location} setLocation={setLocation} guest={guest} />}
         {step === 3 && (
           <ReviewStep photos={photos} description={description} observedAt={observedAt} location={location!}
-            aiOrigin={!usedDraft ? null : description.trim() === usedDraft.trim() ? tr('كما اقترحه الذكاء الاصطناعي') : tr('مقترح آلياً وعدّلته')}
+            aiOrigin={fromVoice ? tr('من وصفك الصوتي') : !usedDraft ? null : description.trim() === usedDraft.trim() ? tr('كما اقترحه الذكاء الاصطناعي') : tr('مقترح آلياً وعدّلته')}
             category={categories.data?.categories.find((c) => c.code === categoryCode) ?? null} onEdit={setStep} />
         )}
 

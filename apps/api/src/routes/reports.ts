@@ -6,8 +6,8 @@ import { requireAuth, type SessionUser } from '../lib/auth.ts';
 import { audit } from '../lib/audit.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
-import { uploadImages } from '../lib/upload.ts';
-import { draftFromPhotos, NOT_A_PROBLEM } from '../services/ai.ts';
+import { isWav, uploadAudio, uploadImages } from '../lib/upload.ts';
+import { draftFromPhotos, draftFromVoice, NOT_A_PROBLEM } from '../services/ai.ts';
 import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
 import { reviewScope } from '../services/review.ts';
@@ -45,6 +45,35 @@ export async function draftForPhotos(files: Express.Multer.File[]) {
   };
 }
 
+/**
+ * Voice reporting: the spoken description becomes text and a clear report description, with a suggested
+ * category. The audio is only held in memory for this request and never stored.
+ */
+export async function draftForVoice(file: Express.Multer.File | undefined, rawTranscript: unknown) {
+  const transcript = typeof rawTranscript === 'string' ? rawTranscript.trim().slice(0, 4000) : '';
+  if (!transcript && (!file || !isWav(file.buffer))) throw HttpError.badRequest('reports.voiceInvalid');
+  const categories = await prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+  const result = await draftFromVoice(transcript ? { transcript, categories } : { audio: file!.buffer, mimeType: 'audio/wav', categories });
+  if (!result.ok) {
+    console.warn(`voice draft failed after ${result.latencyMs} ms: ${result.error}`);
+    return { ok: false as const };
+  }
+  const d = result.draft;
+  const isProblem = d.is_report && d.category !== NOT_A_PROBLEM && d.description_ar.trim().length > 0;
+  return {
+    ok: true as const,
+    model: result.model,
+    latencyMs: result.latencyMs,
+    transcript: d.transcript.trim(),
+    description: isProblem ? d.description_ar.trim() : '',
+    notAProblem: !isProblem,
+    categoryCode: isProblem ? d.category : null,
+    confidence: d.confidence,
+    severity: d.severity,
+    removedPersonalData: d.removed_personal_data,
+  };
+}
+
 /** The create-report form fields, as sent in a multipart request. */
 export function parseReportForm(body: Record<string, string>) {
   return createReportSchema.parse({
@@ -64,6 +93,14 @@ const draftLimiter = rateLimit({ windowMs: 60_000, max: 8, key: (req) => `draft:
  * category and severity, and asks what the photo cannot show. Nothing is stored here; the reporter
  * reviews the draft and sends the report as usual. Failures return { ok: false } so the form still works.
  */
+const voiceLimiter = rateLimit({ windowMs: 60_000, max: 6, key: (req) => `voice:${req.user?.id}` });
+
+reportsRouter.post('/voice', voiceLimiter, uploadAudio, async (req, res) => {
+  const body = await draftForVoice(req.file, req.body?.transcript);
+  await audit(req, 'report.voiceDraft', 'User', req.user!.id, null, { ok: body.ok, bytes: req.file?.size ?? 0, text: !req.file });
+  res.json(body);
+});
+
 reportsRouter.post('/draft', draftLimiter, uploadImages, async (req, res) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const body = await draftForPhotos(files);

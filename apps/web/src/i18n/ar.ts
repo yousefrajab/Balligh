@@ -51,7 +51,7 @@ export const ar = {
     imageTooLarge: 'حجم الصورة أكبر من 8 ميغابايت.', tooManyImages: 'يمكنك إضافة 4 صور كحد أقصى.',
     tooManyReports: 'أرسلت بلاغات كثيرة خلال ساعة. حاول لاحقاً.', guestsDisabled: 'الإبلاغ دون حساب متوقف حالياً. سجّل الدخول أو أنشئ حساباً لإرسال البلاغ.', unknownCategory: 'الفئة غير موجودة.',
     notFound: 'البلاغ غير موجود أو ليست لديك صلاحية لعرضه.', alreadyReviewed: 'لا يمكن التعديل بعد بدء مراجعة البلاغ.',
-    cannotConfirmOwn: 'لا يمكنك تأكيد بلاغك بنفسك.', analysisRunning: 'التحليل جارٍ بالفعل.',
+    cannotConfirmOwn: 'لا يمكنك تأكيد بلاغك بنفسك.', voiceInvalid: 'تعذّرت قراءة التسجيل الصوتي. سجّل مرة أخرى.', voiceTooLong: 'التسجيل أطول من المسموح (دقيقتان).', analysisRunning: 'التحليل جارٍ بالفعل.',
   },
   review: {
     // API error codes
@@ -92,7 +92,7 @@ export const ar = {
     'area.create': 'إنشاء منطقة', 'area.update': 'تعديل منطقة', 'area.delete': 'حذف منطقة',
     'organization.create': 'إنشاء منظمة', 'organization.update': 'تعديل منظمة', 'organization.suspend': 'إيقاف منظمة', 'organization.activate': 'تفعيل منظمة',
     'export.csv': 'تصدير CSV', 'experiment.create': 'إنشاء تجربة', 'experiment.import': 'استيراد عينات', 'experiment.run': 'تشغيل تجربة',
-    'experiment.delete': 'حذف تجربة', 'report.aiDraft': 'مسودة آلية لبلاغ', 'chat.aiSuggest': 'رد مقترح آلياً', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
+    'experiment.delete': 'حذف تجربة', 'report.aiDraft': 'مسودة آلية لبلاغ', 'report.voiceDraft': 'بلاغ بالصوت', 'chat.aiSuggest': 'رد مقترح آلياً', 'user.update': 'تعديل مستخدم', 'category.create': 'إضافة فئة', 'category.update': 'تعديل فئة', 'settings.update': 'تعديل الإعدادات',
     'auth.login': 'تسجيل دخول', 'auth.logout': 'تسجيل خروج', 'auth.logoutAll': 'خروج من كل الأجهزة', 'auth.accountDeleted': 'حذف حساب', 'report.create': 'إرسال بلاغ', 'auth.register': 'إنشاء حساب', 'auth.passwordReset': 'استعادة كلمة المرور', 'auth.passwordChanged': 'تغيير كلمة المرور',
   },
   experiments: {

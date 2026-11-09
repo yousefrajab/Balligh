@@ -10,10 +10,13 @@ import { toLocalInput } from './types';
 export function DescriptionStep(props: {
   description: string; setDescription: (v: string) => void; observedAt: string; setObservedAt: (v: string) => void;
   categoryCode: string; setCategoryCode: (v: string) => void; categories: Category[];
+  /** "Describe it by voice", shown above the text box. */
+  voice?: React.ReactNode;
 }) {
   const len = props.description.trim().length;
   return (
     <div className="space-y-6">
+      {props.voice}
       <div>
         <TextArea label={tr('صِف المشكلة')} rows={5} value={props.description} onChange={(e) => props.setDescription(e.target.value)}
           placeholder={tr('مثال: أكياس نفايات متراكمة بجانب الخيام عند المدخل الشمالي للمخيم منذ أسبوع، والأطفال يلعبون حولها.')}

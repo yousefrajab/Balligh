@@ -16,7 +16,7 @@ test('a visitor reports a problem without an account and follows it', async ({ b
 
   await page.locator('input[type=file]:not([capture])').setInputFiles(PHOTO);
   await page.getByRole('button', { name: /التالي/ }).click();
-  const description = page.getByLabel('صِف المشكلة');
+  const description = page.getByLabel('صِف المشكلة', { exact: true });
   await expect(description).not.toHaveValue(''); // AI draft works for visitors too
   await description.fill('نفايات متراكمة قرب نقطة توزيع المياه — بلاغ زائر دون حساب');
   await page.getByRole('button', { name: /التالي/ }).click();

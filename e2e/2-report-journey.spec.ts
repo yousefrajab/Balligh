@@ -20,7 +20,7 @@ test.describe.serial('report → review → publish', () => {
     await page.getByRole('button', { name: /التالي/ }).click();
 
     // Image-first: the AI (offline mock in tests) drafts the description from the photo.
-    const description = page.getByLabel('صِف المشكلة');
+    const description = page.getByLabel('صِف المشكلة', { exact: true });
     await expect(description).not.toHaveValue('');
     await description.fill(`${await description.inputValue()} قرب مدخل المخيم الشمالي منذ أسبوع.`);
     await page.getByRole('button', { name: /التالي/ }).click();

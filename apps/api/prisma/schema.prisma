@@ -604,6 +604,8 @@ model ReportMessage {
 }
 
 enum DescriptionOrigin {
+  /// Spoken by the reporter, written down (and tidied) by the AI: still the reporter's own account.
+  VOICE
   USER
   AI_DRAFT
   AI_EDITED

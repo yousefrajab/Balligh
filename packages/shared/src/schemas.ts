@@ -72,7 +72,7 @@ export const createReportSchema = z
     observedAt: z.coerce.date().refine((d) => d.getTime() <= Date.now() + 5 * 60_000, 'validation.futureDate').optional(),
     categoryCode: z.string().max(40).optional(),
     /** USER, or the AI draft accepted as-is (AI_DRAFT) or edited (AI_EDITED). */
-    descriptionOrigin: z.enum(['USER', 'AI_DRAFT', 'AI_EDITED']).optional(),
+    descriptionOrigin: z.enum(['USER', 'VOICE', 'AI_DRAFT', 'AI_EDITED']).optional(),
   })
   .extend(locationSchema.shape);
 export type CreateReportInput = z.infer<typeof createReportSchema>;

@@ -182,8 +182,11 @@ export function LanguageToggle() {
   const other = lang === 'ar' ? 'en' : 'ar';
   return (
     <button type="button" onClick={() => setLang(other)} lang={other} title={other === 'en' ? 'English' : 'العربية'}
-      className="flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
-      <Languages className="size-5" aria-hidden /> <span>{other === 'en' ? 'English' : 'العربية'}</span>
+      className="flex h-10 items-center gap-1 rounded-xl px-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink sm:gap-1.5 sm:px-2.5">
+      <Languages className="size-5" aria-hidden />
+      {/* Phones: a short code keeps the header on one line; the full name from tablet width up. */}
+      <span className="sm:hidden" aria-hidden>{other === 'en' ? 'EN' : 'ع'}</span>
+      <span className="sr-only sm:not-sr-only">{other === 'en' ? 'English' : 'العربية'}</span>
     </button>
   );
 }

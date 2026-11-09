@@ -8,6 +8,7 @@
  */
 export * from './ai/classify.ts';
 export * from './ai/draft.ts';
+export * from './ai/voice.ts';
 export * from './ai/chat.ts';
 export * from './ai/similarity.ts';
 export { mockAnalysis } from './ai/mock.ts';

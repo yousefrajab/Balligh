@@ -14,7 +14,7 @@ test('a report written offline is kept on the device and sent when the connectio
   await page.waitForLoadState('networkidle');
   await page.locator('input[type=file]:not([capture])').setInputFiles(PHOTO);
   await page.getByRole('button', { name: /التالي/ }).click();
-  await page.getByLabel('صِف المشكلة').fill(text);
+  await page.getByLabel('صِف المشكلة', { exact: true }).fill(text);
   await page.getByRole('button', { name: /التالي/ }).click();
   await expect(page.getByText(/دقة ممتازة/)).toBeVisible();
   await page.getByRole('button', { name: /التالي/ }).click();
