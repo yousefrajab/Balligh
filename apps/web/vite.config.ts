@@ -13,9 +13,9 @@ const api = process.env.BALLIGH_API ?? 'http://localhost:4000';
  */
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), ...(mode === 'phone' ? [basicSsl({ name: 'balligh-dev' })] : [])],
-  // dist/.vite/manifest.json lists every built file; the service worker saves them all on install, so
-  // pages never opened before still work offline.
-  build: { manifest: true },
+  // dist/asset-manifest.json lists every built file; the service worker saves them all on install, so
+  // pages never opened before still work offline. (At the root, not in .vite/: servers hide dot-folders.)
+  build: { manifest: 'asset-manifest.json' },
   server: {
     port: 5173,
     host: mode === 'phone' ? true : undefined,

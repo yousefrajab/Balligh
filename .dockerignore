@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+apps/api/uploads
+apps/api/uploads-*
+apps/api/src/generated
+test-results
+e2e/report
+playwright-report
+backups
+*.log

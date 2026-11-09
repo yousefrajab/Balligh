@@ -16,3 +16,4 @@ apps/api/uploads-test/
 e2e/report/
 test-results/
 apps/api/uploads-e2e/
+backups/

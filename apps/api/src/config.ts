@@ -11,6 +11,12 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
   AI_MODE: z.enum(['live', 'mock']).default('mock'),
   UPLOAD_DIR: z.string().default('uploads'),
+  // Production: the built web app (apps/web/dist). When set, this server delivers the site too, so the
+  // site and the API share one address (no cross-site cookies, one HTTPS certificate).
+  STATIC_DIR: z.string().optional().default(''),
+  // Email: an SMTP URL such as smtps://user:password@smtp-relay.brevo.com:465. Empty = emails are only logged.
+  SMTP_URL: z.string().optional().default(''),
+  MAIL_FROM: z.string().default('بلّغ <no-reply@balligh.local>'),
   // Web Push (notifications on the device while the site is closed). Empty = push switched off.
   // Generate once: npx web-push generate-vapid-keys
   VAPID_PUBLIC_KEY: z.string().optional().default(''),

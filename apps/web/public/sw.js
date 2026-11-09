@@ -5,7 +5,7 @@
  * - Map tiles: served from the cache when present and refreshed in the background (capped).
  * - API and uploads: never cached here; reports written offline wait in IndexedDB (src/lib/outbox.ts).
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `balligh-shell-${VERSION}`;
 const ASSETS = `balligh-assets-${VERSION}`;
 const TILES = 'balligh-tiles';
@@ -15,10 +15,10 @@ const TILE_HOSTS = ['tile.openstreetmap.org', 'server.arcgisonline.com', 'basema
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     if (DEV) return self.skipWaiting();
-    await (await caches.open(SHELL)).addAll(['/', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png']);
+    await (await caches.open(SHELL)).addAll(['/', '/boot.js', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png']);
     // Every built page and style, so screens never opened before also open offline.
     try {
-      const manifest = await (await fetch('/.vite/manifest.json', { cache: 'no-store' })).json();
+      const manifest = await (await fetch('/asset-manifest.json', { cache: 'no-store' })).json();
       const files = new Set();
       for (const entry of Object.values(manifest)) {
         files.add(`/${entry.file}`);

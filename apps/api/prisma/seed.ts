@@ -9,7 +9,8 @@ import { DEFAULT_SETTINGS } from '../src/services/settings.ts';
 
 export const DEV_PASSWORD = 'Balligh@2026';
 
-export async function seed() {
+/** What every installation needs, development or production: categories and default settings. */
+export async function seedBase() {
   for (const [i, c] of DEFAULT_CATEGORIES.entries()) {
     await prisma.category.upsert({
       where: { code: c.code },
@@ -21,6 +22,10 @@ export async function seed() {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.setting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
+}
+
+export async function seed() {
+  await seedBase();
 
   const passwordHash = await hashPassword(DEV_PASSWORD);
   const account = (email: string, name: string, role: 'USER' | 'ADMIN' = 'USER') =>

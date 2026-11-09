@@ -2,7 +2,9 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { config } from './config.ts';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { config, isProduction } from './config.ts';
 import { prisma } from './db.ts';
 import { attachUser, sameOriginWrites } from './lib/auth.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
@@ -25,7 +27,33 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  // Map tiles are the only outside resource (fonts and code are served from here).
+  const TILES = ['https://*.tile.openstreetmap.org', 'https://server.arcgisonline.com'];
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'same-site' },
+    // Content Security Policy: the browser runs only our own code (no inline or outside scripts), so an
+    // injected <script> cannot run even if some text slipped through. Inline styles are needed by the map.
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:', ...TILES],
+        connectSrc: ["'self'", ...TILES], // the service worker fetches tiles for offline use
+        fontSrc: ["'self'", 'data:'],
+        workerSrc: ["'self'"],
+        manifestSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        ...(isProduction ? { upgradeInsecureRequests: [] } : {}),
+      },
+    },
+    // HTTPS only, remembered by browsers for 180 days (production only: localhost has no certificate).
+    strictTransportSecurity: isProduction ? { maxAge: 180 * 24 * 3600, includeSubDomains: true } : false,
+  }));
   app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
@@ -63,8 +91,34 @@ export function createApp() {
   app.use('/api/v1', sameOriginWrites, attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.
   app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
+  if (config.STATIC_DIR) serveWebApp(app, path.resolve(config.STATIC_DIR));
   app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;
+}
+
+/**
+ * The built site: hashed files in /assets are cached for a year (a new version has new names); everything
+ * else is revalidated, and every page address returns index.html (the app draws the right page).
+ */
+function serveWebApp(app: express.Express, dir: string) {
+  // Link previews need absolute addresses: fill in this site's own domain once.
+  const index = readFileSync(path.join(dir, 'index.html'), 'utf8')
+    .replace('content="/og.png"', `content="${config.WEB_ORIGIN}/og.png"`)
+    .replace('<meta property="og:type"', `<meta property="og:url" content="${config.WEB_ORIGIN}/" />
+    <meta property="og:type"`);
+  app.use(express.static(dir, {
+    index: false,
+    setHeaders(res, file) {
+      const immutable = file.includes(`${path.sep}assets${path.sep}`);
+      res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+      if (file.endsWith('sw.js')) res.setHeader('Service-Worker-Allowed', '/');
+    },
+  }));
+  app.get(/^\/(?!api\/|uploads\/).*/, (req, res, next) => {
+    if (!req.accepts('html')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(index);
+  });
 }

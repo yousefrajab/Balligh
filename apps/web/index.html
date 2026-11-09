@@ -22,14 +22,7 @@
     <meta property="og:locale:alternate" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>بلّغ</title>
-    <script>
-      try {
-        // Language first, so an English page never flashes right-to-left.
-        if (localStorage.getItem('balligh:lang') === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
-        var t = localStorage.getItem('balligh-theme');
-        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root"></div>
