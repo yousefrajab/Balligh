@@ -11,6 +11,7 @@ import { draftFromPhotos, draftFromVoice, NOT_A_PROBLEM } from '../services/ai.t
 import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
 import { reviewScope } from '../services/review.ts';
+import { submitFeedback } from '../services/resolution.ts';
 import {
   createReport, findNearbyOpen, ownerView, recomputePriority, reportInclude, runAnalysis,
 } from '../services/reports.ts';
@@ -134,6 +135,23 @@ reportsRouter.post('/', uploadImages, async (req, res) => {
   const created = await createReport(req.user!, input, files.map((f) => f.buffer));
   const full = await prisma.report.findUniqueOrThrow({ where: { id: created.id }, include: reportInclude });
   res.status(201).json({ report: ownerView(full) });
+});
+
+// The reporter's answer after closing: fixed (with a rating) or not fixed (reopens the report).
+export const feedbackSchema = z.object({
+  resolved: z.boolean(),
+  rating: z.number().int().min(1).max(5).optional(),
+  comment: z.string().trim().max(1000).optional(),
+});
+
+reportsRouter.post('/:id/feedback', async (req, res) => {
+  const { report, isOwner } = await loadVisible(idParam.parse(req.params.id), req.user!);
+  if (!isOwner) throw HttpError.notFound('reports.notFound');
+  const input = feedbackSchema.parse(req.body);
+  await submitFeedback(report.id, req.user!.id, input);
+  await audit(req, input.resolved ? 'report.confirmedFixed' : 'report.reopened', 'Report', report.id, null, { rating: input.rating ?? null });
+  const full = await prisma.report.findUniqueOrThrow({ where: { id: report.id }, include: reportInclude });
+  res.json({ report: ownerView(full) });
 });
 
 // My reports, newest first, with status filter, search and pagination

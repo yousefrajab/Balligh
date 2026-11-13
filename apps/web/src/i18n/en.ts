@@ -54,7 +54,7 @@ export const en: Dict<typeof ar> = {
     imageTooLarge: 'The image is larger than 8 MB.', tooManyImages: 'You can add up to 4 photos.',
     tooManyReports: 'You sent many reports within an hour. Please try later.', guestsDisabled: 'Reporting without an account is switched off for now. Sign in or create an account to send the report.', unknownCategory: 'Unknown category.',
     notFound: 'The report does not exist or you cannot view it.', alreadyReviewed: 'It can no longer be edited: the review has started.',
-    cannotConfirmOwn: 'You cannot confirm your own report.', voiceInvalid: 'The voice recording could not be read. Please record again.', voiceTooLong: 'The recording is longer than allowed (two minutes).', analysisRunning: 'The analysis is already running.',
+    cannotConfirmOwn: 'You cannot confirm your own report.', resolutionNotAllowed: 'After-fix photos can be added only once the report is verified.', feedbackClosed: 'You cannot answer for this report now: it is not closed, was already answered, or was closed more than 30 days ago.', reopenReasonRequired: 'Briefly write what was not fixed.', voiceInvalid: 'The voice recording could not be read. Please record again.', voiceTooLong: 'The recording is longer than allowed (two minutes).', analysisRunning: 'The analysis is already running.',
   },
   review: {
     invalidTransition: 'The report cannot move to this status from its current one.',
@@ -93,7 +93,7 @@ export const en: Dict<typeof ar> = {
     'area.create': 'Area created', 'area.update': 'Area edited', 'area.delete': 'Area deleted',
     'organization.create': 'Organization created', 'organization.update': 'Organization edited', 'organization.suspend': 'Organization suspended', 'organization.activate': 'Organization activated',
     'export.csv': 'CSV export', 'experiment.create': 'Experiment created', 'experiment.import': 'Samples imported', 'experiment.run': 'Experiment run',
-    'experiment.delete': 'Experiment deleted', 'report.aiDraft': 'AI draft for a report', 'report.voiceDraft': 'Voice report', 'chat.aiSuggest': 'AI-suggested reply', 'user.update': 'User edited', 'category.create': 'Category added', 'category.update': 'Category edited', 'settings.update': 'Settings changed',
+    'experiment.delete': 'Experiment deleted', 'report.aiDraft': 'AI draft for a report', 'report.voiceDraft': 'Voice report', 'report.resolutionPhotos': 'After-fix photos', 'report.confirmedFixed': 'Fix confirmed by reporter', 'report.reopened': 'Reopened by reporter', 'chat.aiSuggest': 'AI-suggested reply', 'user.update': 'User edited', 'category.create': 'Category added', 'category.update': 'Category edited', 'settings.update': 'Settings changed',
     'auth.login': 'Sign in', 'auth.logout': 'Sign out', 'auth.logoutAll': 'Signed out of all devices', 'auth.accountDeleted': 'Account deleted', 'report.create': 'Report sent', 'auth.register': 'Account created', 'auth.passwordReset': 'Password recovered', 'auth.passwordChanged': 'Password changed',
   },
   experiments: {
@@ -106,6 +106,7 @@ export const en: Dict<typeof ar> = {
   },
   notifications: {
     chatMessage: 'New message from {team} about your report {reference}.',
+    reopened: 'The reporter reopened {reference}: “{comment}”. It is back in progress.',
     orgAdded: 'You were added to “{organization}” as {role}. The review tools are in the side menu.',
     statusChanged: 'Your report {reference} is now “{to}”.',
     categoryChanged: 'A reviewer corrected the category of your report {reference} to “{category}”.',

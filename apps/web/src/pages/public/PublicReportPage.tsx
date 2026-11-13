@@ -9,6 +9,7 @@ import { Alert, buttonClass, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import type { PublicReport } from '../../lib/reports';
 import { dateFormat, errorText, numberFormat, tr, categoryName } from '../../i18n';
+import { BeforeAfter, Stars } from '../../components/resolution';
 
 /** SPEC page 5: anonymised public view of a published report. */
 export function PublicReportPage() {
@@ -40,6 +41,12 @@ export function PublicReportPage() {
                 </div>
               )}
               <p className="text-lg leading-8 text-ink-2">{r.summary}</p>
+              <BeforeAfter before={r.images} after={r.afterImages} check={r.resolutionCheck} />
+              {r.feedback[0]?.resolved && (
+                <p className="flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
+                  {tr('أكّد صاحب البلاغ أن المشكلة حُلّت')} {r.feedback[0].rating ? <Stars value={r.feedback[0].rating} /> : null}
+                </p>
+              )}
               <dl className="grid grid-cols-2 gap-4 rounded-card border border-line bg-surface p-5 text-sm">
                 <div><dt className="text-muted">{tr('الفئة')}</dt><dd className="mt-1"><CategoryChip category={r.category} /></dd></div>
                 <div><dt className="text-muted">{tr('تاريخ الملاحظة')}</dt><dd className="mt-1 font-medium">{dateFormat.format(new Date(r.observedAt))}</dd></div>

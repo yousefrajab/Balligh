@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
 import { ChatPanel } from '../../components/chat';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
+import { BeforeAfter, FeedbackCard, FeedbackList } from '../../components/resolution';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { EnablePushPrompt } from '../../components/push';
 import { get, patch, post } from '../../lib/api';
@@ -57,6 +58,8 @@ export function ReportDetailsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
+          {isOwner && report.canGiveFeedback && <FeedbackCard endpoint={`/reports/${report.id}/feedback`} onDone={refresh} />}
+          <BeforeAfter before={report.images} after={report.afterImages} check={report.resolutionCheck} />
           <Gallery report={report} />
           <Card>
             <h2 className="mb-2 text-lg font-semibold">{tr('الوصف')}</h2>
@@ -75,6 +78,12 @@ export function ReportDetailsPage() {
         <div className="space-y-6">
           <AnalysisCard report={report} analysis={analysis} canEdit={isOwner && report.status === 'NEW'} onChanged={refresh} />
           {isOwner && <ChatPanel reportId={report.id} />}
+          {report.feedback.length > 0 && (
+            <Card>
+              <h2 className="mb-3 text-lg font-semibold">{tr('ردّك بعد الإغلاق')}</h2>
+              <FeedbackList feedback={report.feedback} />
+            </Card>
+          )}
           <Card>
             <h2 className="mb-4 text-lg font-semibold">{tr('سجل الحالة')}</h2>
             <Timeline history={history} />

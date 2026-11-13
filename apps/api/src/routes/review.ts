@@ -10,6 +10,8 @@ import { systemMessage } from '../services/chat.ts';
 import { notify } from '../services/notifications.ts';
 import { findNearbyOpen, ownerView, recomputePriority, reportInclude } from '../services/reports.ts';
 import { canTransition, REASON_REQUIRED, reviewScope, shouldPublish, TRANSITIONS } from '../services/review.ts';
+import { addResolutionImages, removeResolutionImage } from '../services/resolution.ts';
+import { uploadImages } from '../lib/upload.ts';
 
 /** Reviewer workspace (SPEC pages 24–28). Every query is limited to the reviewer's scope. */
 export const reviewRouter = Router();
@@ -175,6 +177,25 @@ reviewRouter.post('/reports/:id/status', async (req, res) => {
 
   const full = await prisma.report.findUniqueOrThrow({ where: { id }, include: reportInclude });
   res.json({ report: ownerView(full) });
+});
+
+// ───────── "After" photos: the fixed place, compared with the report photos by the AI ─────────
+reviewRouter.post('/reports/:id/resolution', uploadImages, async (req, res) => {
+  const report = await loadInScope(idParam.parse(req.params.id), req.user!);
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  await addResolutionImages(report.id, files.map((f) => f.buffer), req.user!.id);
+  await audit(req, 'report.resolutionPhotos', 'Report', report.id, null, { photos: files.length });
+  const full = await prisma.report.findUniqueOrThrow({ where: { id: report.id }, include: reportInclude });
+  res.status(201).json({ report: ownerView(full) });
+});
+
+reviewRouter.delete('/resolution-images/:imageId', async (req, res) => {
+  const imageId = idParam.parse(req.params.imageId);
+  const img = await prisma.resolutionImage.findUnique({ where: { id: imageId }, select: { reportId: true } });
+  if (!img) throw HttpError.notFound();
+  await loadInScope(img.reportId, req.user!); // only the responsible team
+  await removeResolutionImage(imageId);
+  res.status(204).end();
 });
 
 // ───────── Correct category / severity, or set priority by hand ─────────

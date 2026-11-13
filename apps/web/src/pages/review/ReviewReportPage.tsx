@@ -20,6 +20,7 @@ import { ClassificationCard } from './report/ClassificationCard';
 import { PriorityCard } from './report/PriorityCard';
 import { AiCard } from './report/AiCard';
 import { AuthorCard } from './report/AuthorCard';
+import { AfterPhotosCard } from './report/AfterPhotosCard';
 
 const ACTION_ICON: Record<ReportStatus, LucideIcon> = {
   UNDER_REVIEW: PlayCircle, VERIFIED: CheckCircle2, IN_PROGRESS: Wrench, REJECTED: Ban, CLOSED: Lock, NEW: RotateCcw, DUPLICATE: RotateCcw,
@@ -32,7 +33,15 @@ export function ReviewReportPage() {
   const { id } = useParams();
   const qc = useQueryClient();
   const [action, setAction] = useState<ReportStatus | null>(null);
-  const q = useQuery({ queryKey: ['review', 'report', id], queryFn: () => get<ReviewDetails>(`/review/reports/${id}`) });
+  const q = useQuery({
+    queryKey: ['review', 'report', id],
+    queryFn: () => get<ReviewDetails>(`/review/reports/${id}`),
+    // "After" photos are compared in the background: look again every few seconds until the result is in.
+    refetchInterval: (query) => {
+      const r = query.state.data?.report;
+      return r && r.afterImages.length > 0 && !r.resolutionCheck ? 5000 : false;
+    },
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: ['review'] });
 
   if (q.isLoading) return <Spinner />;
@@ -75,14 +84,18 @@ export function ReviewReportPage() {
         {report.closeReason && <span className="text-sm text-muted">{tr('السبب المسجّل:')}{' '}{report.closeReason}</span>}
       </Card>
       <DuplicateBanner d={d} />
-      {action && <StatusDialog reportId={report.id} status={action} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}
+      {action && <StatusDialog reportId={report.id} status={action} hasAfterPhotos={report.afterImages.length > 0} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
+          <AfterPhotosCard d={d} onChanged={refresh} />
           <Gallery report={report} />
           <Card>
             <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">{tr('وصف المُبلّغ')}
-              {report.descriptionOrigin && report.descriptionOrigin !== 'USER' && (
+              {report.descriptionOrigin === 'VOICE' && (
+                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{tr('وصفه المُبلّغ بصوته')}</span>
+              )}
+              {report.descriptionOrigin && report.descriptionOrigin !== 'USER' && report.descriptionOrigin !== 'VOICE' && (
                 <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2" title={tr('بدأ المُبلّغ من مسودة كتبها الذكاء الاصطناعي من الصورة')}>
                   {report.descriptionOrigin === 'AI_DRAFT' ? tr('مسودة آلية قبلها كما هي') : tr('مسودة آلية عدّلها المُبلّغ')}
                 </span>

@@ -13,6 +13,7 @@ import { boundingBox, distanceMeters, pointInGeoJson, roundForPublic } from './g
 import { storeReportImage, UPLOAD_ROOT, type StoredImage } from './images.ts';
 import { computePriority } from './priority.ts';
 import { getSettings } from './settings.ts';
+import { resolutionView } from './resolution.ts';
 
 /** Statuses that still need attention (used for "nearby open reports" and duplicates). */
 export const OPEN_STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'];
@@ -21,6 +22,8 @@ export const reportInclude = {
   category: { select: { id: true, code: true, nameAr: true, nameEn: true, color: true, icon: true } },
   area: { select: { id: true, name: true, type: true } },
   images: { orderBy: { sortOrder: 'asc' as const } },
+  resolutionImages: { orderBy: { id: 'asc' as const } },
+  feedback: { orderBy: { createdAt: 'asc' as const }, select: { createdAt: true, resolved: true, rating: true, comment: true } },
 } satisfies Prisma.ReportInclude;
 
 // ───────────────────────── Create ─────────────────────────
@@ -270,6 +273,7 @@ export function ownerView(r: FullReport) {
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     images: imageUrls(r),
+    ...resolutionView(r),
   };
 }
 
@@ -289,5 +293,6 @@ export function publicView(r: FullReport & { analyses?: { containsPeople: boolea
     observedAt: r.observedAt,
     createdAt: r.createdAt,
     images: peopleSeen ? [] : imageUrls(r),
+    ...resolutionView(r, { publicView: true }),
   };
 }

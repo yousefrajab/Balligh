@@ -10,7 +10,8 @@ import { sha256 } from '../lib/auth.ts';
 import { uploadAudio, uploadImages } from '../lib/upload.ts';
 import { createReport, publicView, reportInclude } from '../services/reports.ts';
 import { getSettings } from '../services/settings.ts';
-import { draftForPhotos, draftForVoice, parseReportForm } from './reports.ts';
+import { draftForPhotos, draftForVoice, feedbackSchema, parseReportForm } from './reports.ts';
+import { resolutionView, submitFeedback } from '../services/resolution.ts';
 
 /** Endpoints for visitors (no sign-in). Only published, anonymised information. */
 export const publicRouter = Router();
@@ -131,14 +132,30 @@ publicRouter.post('/reports', guestLimiter, uploadImages, async (req, res) => {
   res.status(201).json({ reference: created.reference, trackingToken: created.trackingToken, id: req.user ? created.id : undefined });
 });
 
+async function trackedReport(reference: string, key: string) {
+  return prisma.report.findFirst({
+    where: { reference, trackingTokenHash: sha256(key) },
+    include: { ...reportInclude, history: { orderBy: { createdAt: 'asc' }, select: { toStatus: true, reason: true, createdAt: true } } },
+  });
+}
+
+/** The visitor's answer after closing, through the private link (same rules as for account holders). */
+publicRouter.post('/track/:reference/feedback', async (req, res) => {
+  const reference = z.string().regex(/^BL-\d{4}-\d{6}$/).parse(req.params.reference);
+  const key = z.string().min(20).max(200).parse(req.query.key);
+  const report = await trackedReport(reference, key);
+  if (!report) throw HttpError.notFound('reports.notFound');
+  const input = feedbackSchema.parse(req.body);
+  await submitFeedback(report.id, null, input);
+  await audit(req, input.resolved ? 'report.confirmedFixed' : 'report.reopened', 'Report', report.id, null, { rating: input.rating ?? null, guest: true });
+  res.json({ ok: true });
+});
+
 /** A visitor follows their report with the private link: status, history, and the outcome. */
 publicRouter.get('/track/:reference', async (req, res) => {
   const reference = z.string().regex(/^BL-\d{4}-\d{6}$/).parse(req.params.reference);
   const key = z.string().min(20).max(200).parse(req.query.key);
-  const report = await prisma.report.findFirst({
-    where: { reference, trackingTokenHash: sha256(key) },
-    include: { ...reportInclude, history: { orderBy: { createdAt: 'asc' }, select: { toStatus: true, reason: true, createdAt: true } } },
-  });
+  const report = await trackedReport(reference, key);
   if (!report) throw HttpError.notFound('reports.notFound');
   res.json({
     report: {
@@ -146,6 +163,9 @@ publicRouter.get('/track/:reference', async (req, res) => {
       category: report.category, area: report.area, aiStatus: report.aiStatus, closeReason: report.closeReason,
       createdAt: report.createdAt, isPubliclyVisible: report.isPubliclyVisible,
       history: report.history,
+      // Their own photos, and how it ended: after photos, the AI check, their answer.
+      images: report.images.map((i) => ({ url: `/uploads/${i.path}`, thumbUrl: `/uploads/${i.thumbPath}`, width: i.width, height: i.height })),
+      ...resolutionView(report),
     },
   });
 });

@@ -7,14 +7,16 @@ import { ListSkeleton } from '../../components/brand';
 import { CategoryChip, StatusBadge, Timeline } from '../../components/report';
 import { Alert, Button, buttonClass, Card } from '../../components/ui';
 import { get } from '../../lib/api';
-import type { Category, HistoryEntry } from '../../lib/reports';
+import type { Category, HistoryEntry, ReportImage, Resolution } from '../../lib/reports';
+import { BeforeAfter, FeedbackCard, FeedbackList } from '../../components/resolution';
 import { dateTimeFormat, errorText, tr } from '../../i18n';
 
 type Tracked = {
   reference: string; status: ReportStatus; description: string; summary: string | null; category: Category | null;
   area: { name: string } | null; aiStatus: string; closeReason: string | null; createdAt: string; isPubliclyVisible: boolean;
   history: { toStatus: ReportStatus; reason: string | null; createdAt: string }[];
-};
+  images: ReportImage[];
+} & Resolution;
 
 /**
  * A visitor's private view of the report they sent without an account (research doc 4.4.1): opened with
@@ -54,6 +56,14 @@ export function TrackPage() {
           </div>
 
           <SaveLinkCard />
+
+          {r.canGiveFeedback && (
+            <div className="mt-5">
+              <FeedbackCard endpoint={`/public/track/${r.reference}/feedback?key=${encodeURIComponent(key)}`} onDone={() => void q.refetch()} />
+            </div>
+          )}
+          {r.afterImages.length > 0 && <div className="mt-5"><BeforeAfter before={r.images} after={r.afterImages} check={r.resolutionCheck} /></div>}
+          {r.feedback.length > 0 && <div className="mt-5"><FeedbackList feedback={r.feedback} /></div>}
 
           <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr]">
             <Card>

@@ -11,7 +11,7 @@ export const ACTION_VARIANT: Partial<Record<ReportStatus, 'primary' | 'secondary
 
 export const REASON_REQUIRED: ReportStatus[] = ['REJECTED', 'CLOSED'];
 
-export function StatusDialog({ reportId, status, onClose, onDone }: { reportId: number; status: ReportStatus; onClose: () => void; onDone: () => void }) {
+export function StatusDialog({ reportId, status, onClose, onDone, hasAfterPhotos = true }: { reportId: number; status: ReportStatus; onClose: () => void; onDone: () => void; hasAfterPhotos?: boolean }) {
   const [reason, setReason] = useState('');
   const required = REASON_REQUIRED.includes(status);
   const m = useMutation({ meta: { success: tr('تغيّرت حالة البلاغ إلى «{0}».', t(`status.${status}`)) }, mutationFn: () => post(`/review/reports/${reportId}/status`, { status, reason: reason.trim() || undefined }), onSuccess: onDone });
@@ -20,6 +20,11 @@ export function StatusDialog({ reportId, status, onClose, onDone }: { reportId: 
   return (
     <Modal title={t(`review.action.${status}`)} onClose={onClose}>
       <form onSubmit={submit}>
+        {status === 'CLOSED' && !hasAfterPhotos && (
+          <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            {tr('لا توجد صور «بعد المعالجة». يُنصح بإضافتها من بطاقة «إثبات المعالجة» قبل الإغلاق، فهي تبني ثقة الناس بالحل.')}
+          </p>
+        )}
         <p className="mb-4 text-sm text-ink-2">{t(`review.actionHint.${status}`)}</p>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-2">

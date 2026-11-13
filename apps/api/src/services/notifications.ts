@@ -16,7 +16,8 @@ export type NotificationType =
   | 'report.analysisDone'       // data: { reportId, reference, category }
   | 'report.markedDuplicate'    // data: { reportId, reference, original }
   | 'org.added'                 // data: { organizationId, organization, role }
-  | 'chat.message';             // data: { reportId, reference, team }
+  | 'chat.message'              // data: { reportId, reference, team }
+  | 'report.reopened';          // data: { reportId, reference, comment } — to the responsible team
 
 const GROUP: Record<NotificationType, NotificationGroup> = {
   'report.statusChanged': 'reportUpdates',
@@ -25,6 +26,7 @@ const GROUP: Record<NotificationType, NotificationGroup> = {
   'report.markedDuplicate': 'reportUpdates',
   'report.confirmed': 'confirmations',
   'chat.message': 'messages',
+  'report.reopened': 'reportUpdates',
   'org.added': 'organization',
 };
 
@@ -49,6 +51,9 @@ export function notificationEmail(type: NotificationType, d: Record<string, unkn
       return { subject: `أكّد آخرون بلاغك ${d.reference}`, link: report, text: `أكّد ${d.count} شخص وجود المشكلة في بلاغك ${d.reference}.` };
     case 'chat.message':
       return { subject: `رسالة جديدة بخصوص ${d.reference}`, link: `${config.WEB_ORIGIN}/app/messages/${d.reportId}`, text: `وصلتك رسالة من ${d.team ?? 'الجهة المختصة'} بخصوص بلاغك ${d.reference}.` };
+    case 'report.reopened':
+      return { subject: `أُعيد فتح البلاغ ${d.reference}`, link: `${config.WEB_ORIGIN}/app/review/${d.reportId}`,
+        text: `قال المُبلّغ إن المشكلة في البلاغ ${d.reference} لم تُحل بعد: «${d.comment}». عاد البلاغ إلى «قيد المعالجة».` };
     case 'org.added':
       return { subject: `أُضفت إلى ${d.organization}`, link: `${config.WEB_ORIGIN}/app`, text: `أُضفت إلى منظمة ${d.organization} في بلّغ.` };
   }

@@ -123,6 +123,8 @@ model User {
   messagesSent    ReportMessage[]
   briefings       Briefing[]
   pushSubscriptions PushSubscription[]
+  resolutionImages ResolutionImage[]
+  feedback         ReportFeedback[]
 
   @@map("users")
 }
@@ -279,6 +281,11 @@ model Report {
   /// Visitors report without an account (research doc 4.4.1): they follow their report through a private
   /// link whose token is stored hashed here. Null for reports sent from an account.
   trackingTokenHash  String?       @unique @db.VarChar(100)
+  /// "After" photos taken when the problem was fixed, checked by the AI against the report photos:
+  /// { samePlace, resolved, confidence, containsPeople, note, model, at }. Advisory, like every AI output.
+  resolutionCheck    Json?
+  /// How many times the reporter said "not fixed" after closing (the report went back to in progress).
+  reopenCount        Int           @default(0)
   observedAt         DateTime      @default(now())
   reviewedAt         DateTime?
   closedAt           DateTime?
@@ -291,6 +298,8 @@ model Report {
   duplicateOf   Report?               @relation("Duplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
   duplicates    Report[]              @relation("Duplicates")
   images        ReportImage[]
+  resolutionImages ResolutionImage[]
+  feedback      ReportFeedback[]
   analyses      AiAnalysis[]
   history       ReportStatusHistory[]
   notes         ReportNote[]
@@ -658,4 +667,42 @@ model RevokedSession {
 
   @@index([expiresAt])
   @@map("revoked_sessions")
+}
+
+/// Photos of the place after the problem was fixed ("after" next to the report's "before").
+/// Separate from ReportImage on purpose: they must not feed the analysis or duplicate detection.
+model ResolutionImage {
+  id           Int      @id @default(autoincrement())
+  reportId     Int
+  path         String   @db.VarChar(255)
+  thumbPath    String   @db.VarChar(255)
+  width        Int
+  height       Int
+  sizeBytes    Int
+  uploadedById Int?
+  createdAt    DateTime @default(now())
+
+  report     Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  uploadedBy User?  @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+  @@map("resolution_images")
+}
+
+/// The reporter's answer after closing: fixed (with a 1–5 rating) or not fixed (which reopens the report).
+model ReportFeedback {
+  id        Int      @id @default(autoincrement())
+  reportId  Int
+  /// Null when the report was sent without an account (answered through the private tracking link).
+  userId    Int?
+  resolved  Boolean
+  rating    Int?
+  comment   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+  @@map("report_feedback")
 }

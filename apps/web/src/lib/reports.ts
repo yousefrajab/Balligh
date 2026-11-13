@@ -4,13 +4,23 @@ import { LOCALE, tr } from '../i18n';
 
 export type Category = { id: number; code: string; nameAr: string; nameEn: string; color: string; icon: string; descriptionAr?: string | null };
 export type ReportImage = { url: string; thumbUrl: string; width: number; height: number };
+export type ResolutionCheck = { samePlace: boolean; resolved: boolean; confidence: number; containsPeople: boolean; note: string; model: string; at: string };
+export type Feedback = { resolved: boolean; rating: number | null; comment: string | null; createdAt: string };
+/** How a report ended: "after" photos, the AI's before/after check, and the reporter's answers. */
+export type Resolution = {
+  afterImages: (ReportImage & { id: number })[];
+  resolutionCheck: ResolutionCheck | null;
+  reopenCount: number;
+  feedback: Feedback[];
+  canGiveFeedback: boolean;
+};
 
 export type Report = {
   id: number;
   reference: string;
   status: ReportStatus;
   description: string;
-  descriptionOrigin?: 'USER' | 'AI_DRAFT' | 'AI_EDITED';
+  descriptionOrigin?: 'USER' | 'VOICE' | 'AI_DRAFT' | 'AI_EDITED';
   summary: string | null;
   category: Category | null;
   severity: Severity | null;
@@ -28,9 +38,9 @@ export type Report = {
   createdAt: string;
   updatedAt: string;
   images: ReportImage[];
-};
+} & Resolution;
 
-export type PublicReport = Pick<Report, 'reference' | 'status' | 'summary' | 'category' | 'severity' | 'latitude' | 'longitude' | 'area' | 'confirmationsCount' | 'observedAt' | 'createdAt' | 'images'>;
+export type PublicReport = Pick<Report, 'reference' | 'status' | 'summary' | 'category' | 'severity' | 'latitude' | 'longitude' | 'area' | 'confirmationsCount' | 'observedAt' | 'createdAt' | 'images' | 'afterImages' | 'resolutionCheck' | 'feedback'>;
 
 export type Analysis = {
   status: 'PENDING' | 'DONE' | 'FAILED';

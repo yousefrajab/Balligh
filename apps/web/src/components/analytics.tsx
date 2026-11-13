@@ -1,6 +1,6 @@
 /** The statistics layout shared by the public stats page, organization reports and admin analytics. */
 import type { ReportStatus, Severity } from '@balligh/shared';
-import { Bot, CheckCircle2, Clock, Download, Inbox, Printer, ShieldX, Users } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Download, Inbox, Printer, ShieldX, ThumbsUp, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { dateFormat, numberFormat, t, tr, categoryName } from '../i18n';
 import { BarList, DataTable, LineChart } from './charts';
@@ -22,6 +22,8 @@ export type Analytics = {
     checkedByReviewers: number; agreementRate: number | null; topMistakes: { from: string; to: string; fromName: string; toName: string; count: number }[];
   };
   reviewers?: { name: string; actions: number; verified: number; rejected: number }[];
+  /** What reporters answered after closing (in this period). */
+  satisfaction?: { answers: number; confirmedFixed: number; reopened: number; avgRating: number | null };
 };
 
 export const hours = (h: number | null) =>
@@ -152,6 +154,18 @@ export function AnalyticsView({ data, staff = false, showOrganization = false }:
           </Card>
         )}
 
+        {data.satisfaction && data.satisfaction.answers > 0 && (
+          <Card className="print-avoid-break">
+            <h3 className="mb-1 flex items-center gap-2 font-semibold"><ThumbsUp className="size-4 text-brand-600" />{' '}{tr('رضا المُبلّغين عن الحل')}</h3>
+            <p className="mb-3 text-xs text-muted">{tr('ما قاله أصحاب البلاغات بعد إغلاقها: هل حُلّت فعلاً؟')}</p>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <Metric label={tr('متوسط التقييم')} value={data.satisfaction.avgRating === null ? null : tr('{0} من 5', numberFormat.format(data.satisfaction.avgRating))} />
+              <Metric label={tr('أكّدوا الحل')} value={numberFormat.format(data.satisfaction.confirmedFixed)} />
+              <Metric label={tr('أعادوا فتح البلاغ')} value={numberFormat.format(data.satisfaction.reopened)} />
+              <Metric label={tr('نسبة الحل المؤكَّد')} value={`${numberFormat.format(Math.round((data.satisfaction.confirmedFixed / data.satisfaction.answers) * 100))}%`} />
+            </dl>
+          </Card>
+        )}
         {data.ai && (
           <Card className="print-avoid-break">
             <h3 className="mb-1 flex items-center gap-2 font-semibold"><Bot className="size-4 text-brand-600" />{' '}{tr('دقة الذكاء الاصطناعي في الواقع')}</h3>

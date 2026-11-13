@@ -158,6 +158,20 @@ export async function analytics(scope: Prisma.ReportWhereInput, range: Range, op
       .sort((a, b) => b.count - a.count),
     ai: undefined as undefined | Awaited<ReturnType<typeof aiQuality>>,
     reviewers: undefined as undefined | { name: string; actions: number; verified: number; rejected: number }[],
+    satisfaction: { answers: 0, confirmedFixed: 0, reopened: 0, avgRating: null as number | null },
+  };
+
+  // Closing the loop: what reporters said after their report was closed (in this period).
+  const answers = await prisma.reportFeedback.findMany({
+    where: { createdAt: { gte: range.from, lte: range.to }, report: scope },
+    select: { resolved: true, rating: true },
+  });
+  const ratings = answers.map((f) => f.rating).filter((r): r is number => r !== null);
+  result.satisfaction = {
+    answers: answers.length,
+    confirmedFixed: answers.filter((f) => f.resolved).length,
+    reopened: answers.filter((f) => !f.resolved).length,
+    avgRating: ratings.length ? Math.round((ratings.reduce((x, y) => x + y, 0) / ratings.length) * 10) / 10 : null,
   };
 
   if (opts.ai) result.ai = await aiQuality(reports.map((r) => r.id), new Map(reports.map((r) => [r.id, r])));
