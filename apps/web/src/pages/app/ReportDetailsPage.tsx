@@ -9,6 +9,7 @@ import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } fro
 import { BeforeAfter, FeedbackCard, FeedbackList } from '../../components/resolution';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { EnablePushPrompt } from '../../components/push';
+import { DeleteReportButton } from '../../components/deleteReport';
 import { get, patch, post } from '../../lib/api';
 import type { Analysis, Category, HistoryEntry, Report } from '../../lib/reports';
 import { dateTimeFormat, errorText, numberFormat, tr, categoryName } from '../../i18n';
@@ -53,6 +54,7 @@ export function ReportDetailsPage() {
         <div className="flex flex-wrap gap-4 text-sm text-ink-2">
           <span className="inline-flex items-center gap-1.5"><Clock className="size-4" /> {dateTimeFormat.format(new Date(report.createdAt))}</span>
           <span className="inline-flex items-center gap-1.5"><Users className="size-4" /> {tr('{0} تأكيد', numberFormat.format(report.confirmationsCount))}</span>
+          {isOwner && <DeleteReportButton reportId={report.id} reference={report.reference} after="/app/reports" />}
         </div>
       </div>
 

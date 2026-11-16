@@ -17,7 +17,10 @@ export default defineConfig(({ mode }) => ({
   // pages never opened before still work offline. (At the root, not in .vite/: servers hide dot-folders.)
   build: { manifest: 'asset-manifest.json' },
   server: {
-    port: 5173,
+    // Fixed addresses, never a silent jump to another port: an app installed from one address (or a link
+    // in an email) keeps working. Laptop: http://localhost:5173 · phone mode: https://<this PC>:5174.
+    port: mode === 'phone' ? 5174 : 5173,
+    strictPort: true,
     host: mode === 'phone' ? true : undefined,
     // The API runs on :4000; going through the dev server keeps cookies same-origin.
     // xfwd passes the address the page was opened on (X-Forwarded-Host), so the API's same-site check

@@ -11,6 +11,8 @@ import { timeAgo } from '../../lib/reports';
 import type { ReviewDetails } from '../../lib/review';
 import { dateTimeFormat, errorText, t, tr, categoryName } from '../../i18n';
 import { ChatPanel } from '../../components/chat';
+import { DeleteReportButton } from '../../components/deleteReport';
+import { useSession } from '../../auth/session';
 import { Gallery } from '../app/ReportDetailsPage';
 import { ACTION_VARIANT, StatusDialog } from './report/StatusDialog';
 import { DuplicateBanner } from './report/DuplicateBanner';
@@ -31,6 +33,7 @@ const ACTION_ICON: Record<ReportStatus, LucideIcon> = {
  */
 export function ReviewReportPage() {
   const { id } = useParams();
+  const { isAdmin } = useSession();
   const qc = useQueryClient();
   const [action, setAction] = useState<ReportStatus | null>(null);
   const q = useQuery({
@@ -68,6 +71,7 @@ export function ReviewReportPage() {
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{categoryName(report.category) ?? tr('بلاغ بانتظار التصنيف')}</h1>
           <p className="mt-1 text-sm text-muted"><span dir="ltr">{report.reference}</span> · {dateTimeFormat.format(new Date(report.createdAt))} ({timeAgo(report.createdAt)})</p>
         </div>
+        {isAdmin && <DeleteReportButton reportId={report.id} reference={report.reference} asAdmin after="/app/admin/reports" />}
       </div>
 
       {/* Actions allowed from the current status */}

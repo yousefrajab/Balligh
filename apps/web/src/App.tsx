@@ -28,6 +28,7 @@ const ReviewReportPage = page(() => import('./pages/review/ReviewReportPage'), '
 const AdminAnalyticsPage = page(() => import('./pages/admin/AdminAnalyticsPage'), 'AdminAnalyticsPage');
 const ExperimentPage = page(() => import('./pages/admin/ExperimentPage'), 'ExperimentPage');
 const ExperimentsPage = page(() => import('./pages/admin/ExperimentsPage'), 'ExperimentsPage');
+const AdminTrashPage = page(() => import('./pages/admin/AdminTrashPage'), 'AdminTrashPage');
 const AdminAuditPage = page(() => import('./pages/admin/AdminAuditPage'), 'AdminAuditPage');
 const AdminCategoriesPage = page(() => import('./pages/admin/AdminCategoriesPage'), 'AdminCategoriesPage');
 const AdminDashboardPage = page(() => import('./pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
@@ -112,6 +113,7 @@ export default function App() {
           <Route path="admin/analytics" element={<RequireAuth access="admin"><AdminAnalyticsPage /></RequireAuth>} />
           <Route path="admin/experiments" element={<RequireAuth access="admin"><ExperimentsPage /></RequireAuth>} />
           <Route path="admin/experiments/:id" element={<RequireAuth access="admin"><ExperimentPage /></RequireAuth>} />
+          <Route path="admin/trash" element={<RequireAuth access="admin"><AdminTrashPage /></RequireAuth>} />
           <Route path="admin/audit" element={<RequireAuth access="admin"><AdminAuditPage /></RequireAuth>} />
           <Route path="admin/settings" element={<RequireAuth access="admin"><AdminSettingsPage /></RequireAuth>} />
           <Route path="admin/messages" element={<RequireAuth access="admin"><AdminMessagesPage /></RequireAuth>} />

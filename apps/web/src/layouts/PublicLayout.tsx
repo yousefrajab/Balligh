@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { buttonClass, cx, Logo, LanguageToggle, ThemeToggle } from '../components/ui';
+import { InstallAppButton, InstallBanner } from '../components/install';
 import { PageOutlet } from '../components/PageOutlet';
 import { t } from '../i18n';
 
@@ -40,6 +41,7 @@ export function PublicLayout() {
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
           </nav>
           <div className="ms-auto flex items-center gap-1 sm:gap-2">
+            <InstallAppButton label={false} />
             <LanguageToggle />
             <ThemeToggle />
             {user ? (
@@ -69,6 +71,7 @@ export function PublicLayout() {
       <main id="main" className="flex-1">
         <PageOutlet />
       </main>
+      <InstallBanner />
 
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[2fr_1fr_1fr]">

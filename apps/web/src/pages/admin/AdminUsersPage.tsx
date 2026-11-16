@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MailCheck, Search, ShieldCheck, ShieldOff, UserCheck, UserX } from 'lucide-react';
+import { MailCheck, Search, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Alert, Button, Card, cx, PageHeader } from '../../components/ui';
+import { Alert, Button, Card, cx, Modal, PageHeader, TextField } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
-import { get, patch } from '../../lib/api';
+import { del, get, patch } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { dateFormat, errorText, numberFormat, t, tr } from '../../i18n';
 
@@ -22,6 +22,7 @@ export function AdminUsersPage() {
   const status = params.get('status') ?? '';
   const page = Number(params.get('page') ?? 1);
   const qc = useQueryClient();
+  const [toDelete, setToDelete] = useState<User | null>(null);
 
   function update(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params);
@@ -112,6 +113,9 @@ export function AdminUsersPage() {
                           {u.status === 'ACTIVE'
                             ? <Button size="sm" variant="ghost" title={tr('إيقاف الحساب')} className="hover:text-red-600" onClick={() => confirm(tr('إيقاف حساب {0}؟ سيُسجَّل خروجه فوراً.', u.name)) && change.mutate({ id: u.id, status: 'SUSPENDED' })}><UserX className="size-4" /></Button>
                             : <Button size="sm" variant="ghost" title={tr('إعادة تفعيل')} onClick={() => change.mutate({ id: u.id, status: 'ACTIVE' })}><UserCheck className="size-4" /></Button>}
+                          {u.role !== 'ADMIN' && (
+                            <Button size="sm" variant="ghost" title={tr('حذف الحساب')} aria-label={tr('حذف الحساب')} className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" onClick={() => setToDelete(u)}><Trash2 className="size-4" /></Button>
+                          )}
                         </div>
                       )}
                     </td>
@@ -129,6 +133,38 @@ export function AdminUsersPage() {
           <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) })}>{tr('التالي')}</Button>
         </nav>
       )}
+      {toDelete && <DeleteUserModal user={toDelete} onClose={() => setToDelete(null)} />}
     </>
+  );
+}
+
+/** Deleting an account for good: the person types the email to confirm (no accidental clicks). */
+function DeleteUserModal({ user, onClose }: { user: User; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [typed, setTyped] = useState('');
+  const remove = useMutation({
+    mutationFn: () => del(`/admin/users/${user.id}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'users'] }); onClose(); },
+    meta: { success: tr('حُذف حساب {0}.', user.name) },
+  });
+  return (
+    <Modal title={tr('حذف حساب {0}؟', user.name)} onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <ul className="list-disc space-y-1.5 ps-5 text-ink-2">
+          <li>{tr('تُحذف بياناته الشخصية نهائياً: الاسم والبريد والهاتف والإشعارات وعضويات الجهات.')}</li>
+          <li>{tr('بلاغاته ({0}) تبقى في المنصة دون اسمه، لأن الجهات قد تكون تعمل عليها.', numberFormat.format(user.reportsCount))}</li>
+          <li>{tr('يخرج من كل أجهزته فوراً، ولا يمكن التراجع.')}</li>
+        </ul>
+        <p className="rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">{tr('تريد منعه مؤقتاً فقط؟ استخدم «إيقاف الحساب» بدل الحذف.')}</p>
+        <TextField label={tr('للتأكيد اكتب بريده:')} dir="ltr" placeholder={user.email} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {remove.isError && <Alert tone="error">{errorText(remove.error)}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="danger" loading={remove.isPending} disabled={typed.trim().toLowerCase() !== user.email.toLowerCase()} onClick={() => remove.mutate()}>
+            <Trash2 className="size-4" />{' '}{tr('احذف الحساب نهائياً')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

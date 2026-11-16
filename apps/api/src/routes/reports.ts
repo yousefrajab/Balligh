@@ -12,6 +12,7 @@ import { imageForAnalysis } from '../services/images.ts';
 import { notify } from '../services/notifications.ts';
 import { reviewScope } from '../services/review.ts';
 import { submitFeedback } from '../services/resolution.ts';
+import { softDeleteReport } from '../services/deletion.ts';
 import {
   createReport, findNearbyOpen, ownerView, recomputePriority, reportInclude, runAnalysis,
 } from '../services/reports.ts';
@@ -202,6 +203,19 @@ reportsRouter.get('/nearby', async (req, res) => {
 });
 
 // One report with its analysis and timeline
+/**
+ * The reporter removes their own report. It disappears from their list, the map and the team's queue,
+ * but is kept in the admin's trash (it may matter later) and can be restored from there.
+ */
+reportsRouter.delete('/:id', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const report = await prisma.report.findUnique({ where: { id }, select: { authorId: true, reference: true } });
+  if (!report || report.authorId !== req.user!.id) throw HttpError.notFound();
+  await softDeleteReport(id, 'AUTHOR');
+  await audit(req, 'report.deleted', 'Report', id, null, { reference: report.reference, by: 'AUTHOR' });
+  res.json({ ok: true });
+});
+
 reportsRouter.get('/:id', async (req, res) => {
   const { report, isOwner } = await loadVisible(idParam.parse(req.params.id), req.user!);
   const [analyses, history, confirmed] = await Promise.all([

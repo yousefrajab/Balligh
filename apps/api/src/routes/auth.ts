@@ -21,6 +21,7 @@ import {
   createOneTimeToken,
   hashPassword,
   loadSessionUser,
+  needsRehash,
   nextSecond,
   requireAuth,
   revokeSession,
@@ -31,6 +32,8 @@ import {
 } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { sendMail } from '../lib/mailer.ts';
+import { linkOrigin } from '../lib/origin.ts';
+import { deleteUserAccount } from '../services/deletion.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 
 export const authRouter = Router();
@@ -61,9 +64,9 @@ async function consumeToken(token: string, type: TokenType) {
   return record.userId;
 }
 
-async function sendVerification(user: { id: number; email: string; name: string }) {
+async function sendVerification(user: { id: number; email: string; name: string }, origin: string) {
   const token = await issueToken(user.id, 'EMAIL_VERIFY', VERIFY_HOURS * 60);
-  const link = `${config.WEB_ORIGIN}/verify-email?token=${token}`;
+  const link = `${origin}/verify-email?token=${token}`;
   await sendMail({ to: user.email, subject: 'تأكيد بريدك في بلّغ', text: `مرحباً ${user.name}، افتح الرابط لتأكيد بريدك.`, link });
 }
 
@@ -75,7 +78,7 @@ authRouter.post('/register', mailLimiter, async (req, res) => {
   const user = await prisma.user.create({
     data: { name: input.name, email: input.email, phone: input.phone || null, passwordHash: await hashPassword(input.password) },
   });
-  await sendVerification(user);
+  await sendVerification(user, linkOrigin(req));
   setSessionCookie(res, user.id);
   res.status(201).json({ user: await loadSessionUser(user.id) });
 });
@@ -87,7 +90,9 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   if (!user || !ok) throw HttpError.unauthorized('auth.invalidCredentials');
   if (user.status !== 'ACTIVE') throw HttpError.forbidden('auth.suspended');
 
-  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  // An older (bcrypt) hash is replaced with scrypt now that we know the password.
+  const rehash = needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(input.password) } : {};
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), ...rehash } });
   setSessionCookie(res, user.id, input.remember);
   req.user = (await loadSessionUser(user.id)) ?? undefined;
   await audit(req, 'auth.login', 'User', user.id);
@@ -124,7 +129,7 @@ authRouter.post('/verify-email', async (req, res) => {
 
 authRouter.post('/resend-verification', requireAuth, mailLimiter, async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
-  if (!user.emailVerifiedAt) await sendVerification(user);
+  if (!user.emailVerifiedAt) await sendVerification(user, linkOrigin(req));
   res.json({ ok: true });
 });
 
@@ -138,7 +143,7 @@ authRouter.post('/forgot-password', mailLimiter, async (req, res) => {
       to: user.email,
       subject: 'إعادة تعيين كلمة المرور في بلّغ',
       text: `مرحباً ${user.name}، الرابط صالح لمدة ساعة.`,
-      link: `${config.WEB_ORIGIN}/reset-password?token=${token}`,
+      link: `${linkOrigin(req)}/reset-password?token=${token}`,
     });
   }
   res.json({ ok: true });
@@ -210,12 +215,12 @@ authRouter.post('/email/change', requireAuth, mailLimiter, async (req, res) => {
   await sendMail({
     to: newEmail, subject: 'أكّد بريدك الجديد في بلّغ',
     text: `مرحباً ${user.name}، طلبت أن يصبح هذا البريد بريد حسابك في بلّغ. افتح الرابط خلال ساعة لتأكيد التغيير. إن لم تطلب ذلك فتجاهل الرسالة.`,
-    link: `${config.WEB_ORIGIN}/confirm-email?token=${token}`,
+    link: `${linkOrigin(req)}/confirm-email?token=${token}`,
   });
   await sendMail({
     to: user.email, subject: 'طلب تغيير بريد حسابك في بلّغ',
     text: `مرحباً ${user.name}، طُلب تغيير بريد حسابك إلى ${newEmail}. لن يتغير شيء حتى يُفتح رابط التأكيد في البريد الجديد. إن لم تكن أنت، فغيّر كلمة المرور فوراً واخرج من كل الأجهزة.`,
-    link: `${config.WEB_ORIGIN}/app/profile`,
+    link: `${linkOrigin(req)}/app/profile`,
   });
   await audit(req, 'auth.emailChangeRequested', 'User', user.id, null, { to: newEmail });
   res.json({ user: await loadSessionUser(user.id) });
@@ -265,16 +270,8 @@ authRouter.post('/delete-account', requireAuth, async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
   if (!user.passwordSet) throw HttpError.badRequest('auth.setPasswordFirst');
   if (!(await verifyPassword(password, user.passwordHash))) throw HttpError.badRequest('auth.wrongCurrentPassword');
-  if (user.role === 'ADMIN') throw HttpError.conflict('auth.adminCannotDelete');
-  const managed = await prisma.organizationMember.findMany({ where: { userId: user.id, role: 'ORG_ADMIN', status: 'ACTIVE' }, select: { organizationId: true } });
-  for (const { organizationId } of managed) {
-    const others = await prisma.organizationMember.count({ where: { organizationId, role: 'ORG_ADMIN', status: 'ACTIVE', userId: { not: user.id } } });
-    if (others === 0) throw HttpError.conflict('auth.lastOrgAdmin');
-  }
+  await deleteUserAccount(user.id); // refuses platform admins and an organization's last manager
   await audit(req, 'auth.accountDeleted', 'User', user.id);
-  // Reports, notes and messages keep their content with the author set to null (onDelete: SetNull);
-  // tokens, memberships, notifications and confirmations are removed with the user (onDelete: Cascade).
-  await prisma.user.delete({ where: { id: user.id } });
   clearSessionCookie(res);
   res.json({ ok: true });
 });

@@ -12,6 +12,7 @@ import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analy
 import { createBriefing, latestBriefing } from '../services/briefing.ts';
 import { notify } from '../services/notifications.ts';
 import { sendCsv } from './org.ts';
+import { deleteUserAccount, purgeReport, restoreReport, softDeleteReport, trashedReport } from '../services/deletion.ts';
 import { reportWorkbook, sendXlsx } from '../services/reportWorkbook.ts';
 import { OPEN_STATUSES, recomputePriority } from '../services/reports.ts';
 import { clearSettingsCache, DEFAULT_SETTINGS, getSettings, setSetting, type SettingKey } from '../services/settings.ts';
@@ -100,6 +101,64 @@ adminRouter.patch('/users/:id', async (req, res) => {
   const user = await prisma.user.update({ where: { id }, data: input, select: { id: true, role: true, status: true } });
   await audit(req, 'user.update', 'User', id, { role: before.role, status: before.status }, user);
   res.json({ user });
+});
+
+/** Deletes an account (its reports stay as anonymous records). Admins are demoted first; never yourself. */
+adminRouter.delete('/users/:id', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  if (id === req.user!.id) throw HttpError.conflict('admin.notYourself');
+  const before = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, role: true } });
+  if (!before) throw HttpError.notFound();
+  await deleteUserAccount(id);
+  await audit(req, 'user.delete', 'User', id, { name: before.name, email: before.email, role: before.role }, null);
+  res.json({ ok: true });
+});
+
+// ───────── Reports: delete, trash, restore ─────────
+adminRouter.delete('/reports/:id', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const report = await prisma.report.findUnique({ where: { id }, select: { reference: true } });
+  if (!report) throw HttpError.notFound();
+  await softDeleteReport(id, 'ADMIN');
+  await audit(req, 'report.deleted', 'Report', id, null, { reference: report.reference, by: 'ADMIN' });
+  res.json({ ok: true });
+});
+
+/** Deleted reports, newest deletion first: restore them, or delete them for good. */
+adminRouter.get('/trash', async (_req, res) => {
+  const rows = await prisma.report.findMany({
+    where: { deletedAt: { not: null } },
+    orderBy: { deletedAt: 'desc' },
+    take: 500,
+    select: {
+      id: true, reference: true, status: true, summary: true, description: true, createdAt: true, deletedAt: true, deletedBy: true,
+      category: { select: { nameAr: true, nameEn: true, color: true } }, area: { select: { name: true } }, author: { select: { name: true } },
+      images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { thumbPath: true } },
+    },
+  });
+  res.json({
+    reports: rows.map(({ images, description, ...r }) => ({
+      ...r, summary: r.summary ?? description.slice(0, 160), thumbUrl: images[0] ? `/uploads/${images[0].thumbPath}` : null,
+    })),
+  });
+});
+
+adminRouter.post('/trash/:id/restore', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const report = await trashedReport(id);
+  if (!report) throw HttpError.notFound();
+  await restoreReport(id);
+  await audit(req, 'report.restored', 'Report', id, null, { reference: report.reference });
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/trash/:id', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  const report = await trashedReport(id);
+  if (!report) throw HttpError.notFound();
+  await purgeReport(id);
+  await audit(req, 'report.purged', 'Report', id, { reference: report.reference }, null);
+  res.json({ ok: true });
 });
 
 // ───────── Organizations (page 35) ─────────

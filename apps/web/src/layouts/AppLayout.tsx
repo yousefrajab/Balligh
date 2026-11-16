@@ -1,7 +1,4 @@
-import {
-  BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, MessagesSquare, LayoutDashboard, ListChecks,
-  LogOut, Map, Menu, PlusCircle, ScrollText, Settings, Tags, User, Users, X, type LucideIcon,
-} from 'lucide-react';
+import { BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, LayoutDashboard, ListChecks, LogOut, Map, Menu, MessagesSquare, PlusCircle, ScrollText, Settings, Tags, Trash2, type LucideIcon, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
@@ -72,6 +69,7 @@ export function AppLayout() {
         { to: '/app/admin/organizations', label: tr('المنظمات'), Icon: Building2, ready: true },
         { to: '/app/admin/categories', label: tr('فئات المشكلات'), Icon: Tags, ready: true },
         { to: '/app/admin/reports', label: tr('كل البلاغات'), Icon: ListChecks, ready: true },
+        { to: '/app/admin/trash', label: tr('سلة المحذوفات'), Icon: Trash2, ready: true },
         { to: '/app/admin/audit', label: tr('سجل العمليات'), Icon: ScrollText, ready: true },
         { to: '/app/admin/analytics', label: tr('التقارير والإحصاءات'), Icon: BarChart3, ready: true },
         { to: '/app/admin/experiments', label: tr('التجربة البحثية'), Icon: FlaskConical, ready: true },

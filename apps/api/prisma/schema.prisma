@@ -298,6 +298,10 @@ model Report {
   resolutionCheck    Json?
   /// How many times the reporter said "not fixed" after closing (the report went back to in progress).
   reopenCount        Int           @default(0)
+  /// Soft delete: the report disappears from every list, the map and statistics, but is kept (admin "trash")
+  /// and can be restored. deletedBy: AUTHOR (the reporter removed it) or ADMIN.
+  deletedAt          DateTime?
+  deletedBy          String?       @db.VarChar(10)
   observedAt         DateTime      @default(now())
   reviewedAt         DateTime?
   closedAt           DateTime?
@@ -326,6 +330,7 @@ model Report {
   @@index([categoryId, createdAt])
   @@index([areaId, status])
   @@index([authorId, createdAt])
+  @@index([deletedAt])
   @@map("reports")
 }
 
