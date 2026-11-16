@@ -22,6 +22,20 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional().default(''),
   VAPID_PRIVATE_KEY: z.string().optional().default(''),
   VAPID_SUBJECT: z.string().default('mailto:admin@balligh.test'),
+  // "Continue with Google" (free): an OAuth client from Google Cloud Console. Empty = the button is hidden.
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  // Telegram bot (free): create it with @BotFather. Empty = the Telegram channel is off.
+  TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
+  TELEGRAM_BOT_USERNAME: z.string().optional().default(''),
+  // Set it in production to receive the bot's messages by webhook; without it the server polls Telegram.
+  TELEGRAM_WEBHOOK_SECRET: z.string().optional().default(''),
+  // SMS through Twilio. Empty = text messages are only logged (development).
+  TWILIO_ACCOUNT_SID: z.string().optional().default(''),
+  TWILIO_AUTH_TOKEN: z.string().optional().default(''),
+  TWILIO_FROM: z.string().optional().default(''),
+  // A safety cap on paid messages per day, whatever happens.
+  SMS_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
 });
 
 const parsed = envSchema.safeParse(process.env);

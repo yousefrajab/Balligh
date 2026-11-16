@@ -13,6 +13,11 @@ export type SessionUser = {
   locale: string;
   notificationPrefs: NotificationPrefs;
   memberships: { organizationId: number; organizationName: string; role: 'REVIEWER' | 'ORG_ADMIN' }[];
+  /** false for an account created with Google that never set a password. */
+  hasPassword: boolean;
+  googleLinked: boolean;
+  /** A new email waiting for confirmation from its inbox. */
+  pendingEmail: string | null;
 };
 
 type Session = {

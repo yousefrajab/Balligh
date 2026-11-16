@@ -3,6 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useSession, type SessionUser } from '../../auth/session';
 import { DeleteAccountCard, NotificationPrefsCard, SessionsCard } from './profile/AccountSettings';
+import { ChannelsCard } from './profile/ChannelsCard';
+import { EmailControl, LinkedAccountsCard, SetPasswordForm } from './profile/AccountSecurity';
 import { Alert, Button, Card, PageHeader, PasswordField, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { patch, post } from '../../lib/api';
@@ -15,8 +17,10 @@ export function ProfilePage() {
       <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
       <div className="grid gap-6 lg:grid-cols-2">
         <DetailsForm />
-        <PasswordForm />
+        {user!.hasPassword ? <PasswordForm /> : <SetPasswordForm />}
       </div>
+      <LinkedAccountsCard />
+      <ChannelsCard />
       <NotificationPrefsCard />
       <Card className="mt-6">
         <h2 className="mb-3 text-lg font-semibold">{t('profile.memberships')}</h2>
@@ -61,7 +65,7 @@ function DetailsForm() {
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <TextField label={t('auth.name')} value={form.name} error={errors.fields.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <TextField label={t('auth.email')} value={user!.email} disabled dir="ltr" />
+        <EmailControl />
         <TextField label={t('auth.phone')} type="tel" dir="ltr" optional value={form.phone} error={errors.fields.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         <Button type="submit" loading={save.isPending}>{t('common.save')}</Button>

@@ -57,17 +57,27 @@ export const LIMITS = {
   descriptionMax: 2000,
 } as const;
 
-/** Notification kinds grouped as the user sees them in the profile settings. */
-export const NOTIFICATION_GROUPS = ['reportUpdates', 'confirmations', 'messages', 'organization'] as const;
+/**
+ * Notification kinds grouped as the user sees them in the profile settings.
+ * teamAlerts: urgent reports in the team's areas and reports reopened by their reporter (staff only).
+ */
+export const NOTIFICATION_GROUPS = ['reportUpdates', 'confirmations', 'messages', 'teamAlerts', 'organization'] as const;
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
-/** inApp: the bell in the site · email · push: a notification on the device, even with the site closed. */
-export type NotificationPrefs = Record<NotificationGroup, { inApp: boolean; email: boolean; push: boolean }>;
+/**
+ * Where a notification can arrive:
+ *  inApp: the bell in the site · email · push: on the device even with the site closed ·
+ *  telegram: a message from the Balligh bot · sms: a text message (important events only).
+ */
+export const NOTIFICATION_CHANNELS = ['inApp', 'email', 'push', 'telegram', 'sms'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+export type NotificationPrefs = Record<NotificationGroup, Record<NotificationChannel, boolean>>;
 
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
-  reportUpdates: { inApp: true, email: true, push: true },
-  confirmations: { inApp: true, email: false, push: true },
-  messages: { inApp: true, email: true, push: true },
-  organization: { inApp: true, email: true, push: true },
+  reportUpdates: { inApp: true, email: true, push: true, telegram: true, sms: true },
+  confirmations: { inApp: true, email: false, push: true, telegram: false, sms: false },
+  messages: { inApp: true, email: true, push: true, telegram: true, sms: false },
+  teamAlerts: { inApp: true, email: true, push: true, telegram: true, sms: true },
+  organization: { inApp: true, email: true, push: true, telegram: true, sms: false },
 };
 
 /** Stored preferences (possibly partial or from an older version) merged over the defaults. */
@@ -75,10 +85,9 @@ export function resolveNotificationPrefs(stored: unknown): NotificationPrefs {
   const out = structuredClone(DEFAULT_NOTIFICATION_PREFS);
   if (stored && typeof stored === 'object') {
     for (const g of NOTIFICATION_GROUPS) {
-      const v = (stored as Record<string, { inApp?: unknown; email?: unknown; push?: unknown }>)[g];
-      if (v && typeof v.inApp === 'boolean') out[g].inApp = v.inApp;
-      if (v && typeof v.email === 'boolean') out[g].email = v.email;
-      if (v && typeof v.push === 'boolean') out[g].push = v.push;
+      const v = (stored as Record<string, Record<string, unknown> | undefined>)[g];
+      if (!v) continue;
+      for (const c of NOTIFICATION_CHANNELS) if (typeof v[c] === 'boolean') out[g][c] = v[c] as boolean;
     }
   }
   return out;

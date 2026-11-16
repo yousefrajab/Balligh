@@ -78,7 +78,11 @@ export function notificationText(n: Notification): string {
     case 'report.reopened': return t('notifications.reopened', { reference: String(d.reference ?? ''), comment: String(d.comment ?? '') });
     case 'chat.message': return t('notifications.chatMessage', { reference: String(d.reference ?? ''), team: String(d.team ?? '') });
     case 'org.added': return t('notifications.orgAdded', { organization: String(d.organization ?? ''), role: t(`roles.${d.role}`) });
-    case 'report.analysisDone': return t(d.category ? 'notifications.analysisDoneWithCategory' : 'notifications.analysisDone', vars);
+    case 'report.analysisDone':
+      if (d.severity === 'HIGH' || d.severity === 'CRITICAL') return t('notifications.analysisDoneSevere', { ...vars, severity: t(`severity.${d.severity}`) });
+      return t(d.category ? 'notifications.analysisDoneWithCategory' : 'notifications.analysisDone', vars);
+    case 'report.received': return t('notifications.received', vars);
+    case 'report.urgentInArea': return t('notifications.urgentInArea', { ...vars, area: String(d.area ?? ''), severity: d.severity ? t(`severity.${d.severity}`) : '' });
     default: return n.type;
   }
 }

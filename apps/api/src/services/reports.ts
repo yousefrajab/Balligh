@@ -8,7 +8,7 @@ import { createOneTimeToken, type SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { analyze, NOT_A_PROBLEM } from './ai.ts';
 import { detectDuplicates } from './duplicates.ts';
-import { notify } from './notifications.ts';
+import { notify, notifyTeam } from './notifications.ts';
 import { boundingBox, distanceMeters, pointInGeoJson, roundForPublic } from './geo.ts';
 import { storeReportImage, UPLOAD_ROOT, type StoredImage } from './images.ts';
 import { computePriority } from './priority.ts';
@@ -84,6 +84,11 @@ export async function createReport(user: SessionUser | null, input: CreateReport
   });
 
   await recomputePriority(report.id);
+  // "We got it, thank you": the first message of the report's story (a visitor has the tracking page instead).
+  await notify(user?.id, 'report.received', {
+    reportId: report.id, reference: report.reference,
+    category: chosenCategoryId ? (await prisma.category.findUnique({ where: { id: chosenCategoryId }, select: { nameAr: true } }))?.nameAr ?? null : null,
+  });
 
   // Analysis: awaited in mock mode (instant, deterministic for tests); in the background with real Gemini.
   const job = runAnalysis(report.id, images.map((i) => i.jpeg)).catch((err) => console.error('analysis failed', report.id, err));
@@ -161,8 +166,15 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
   await recomputePriority(reportId);
   await detectDuplicatesSafely(reportId);
   await notify(report.authorId, 'report.analysisDone', {
-    reportId, reference: report.reference, category: suggested?.nameAr ?? null,
+    reportId, reference: report.reference, category: suggested?.nameAr ?? null, severity: a.severity,
   });
+  // A serious problem: tell the responsible team at once, on every channel they connected.
+  if (a.severity === 'HIGH' || a.severity === 'CRITICAL') {
+    const where = await prisma.report.findUnique({ where: { id: reportId }, select: { area: { select: { name: true } }, category: { select: { nameAr: true } } } });
+    await notifyTeam(reportId, 'report.urgentInArea', {
+      reportId, reference: report.reference, severity: a.severity, category: where?.category?.nameAr ?? suggested?.nameAr ?? null, area: where?.area?.name ?? 'خارج المناطق المعرّفة',
+    });
+  }
   return a;
 }
 

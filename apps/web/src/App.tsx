@@ -20,6 +20,7 @@ const LoginPage = page(() => import('./pages/auth/AuthPages'), 'LoginPage');
 const RegisterPage = page(() => import('./pages/auth/AuthPages'), 'RegisterPage');
 const ResetPasswordPage = page(() => import('./pages/auth/AuthPages'), 'ResetPasswordPage');
 const VerifyEmailPage = page(() => import('./pages/auth/AuthPages'), 'VerifyEmailPage');
+const ConfirmEmailPage = page(() => import('./pages/auth/AuthPages'), 'ConfirmEmailPage');
 const DuplicatesPage = page(() => import('./pages/review/DuplicatesPage'), 'DuplicatesPage');
 const OperationsMapPage = page(() => import('./pages/review/OperationsMapPage'), 'OperationsMapPage');
 const ReviewQueuePage = page(() => import('./pages/review/ReviewQueuePage'), 'ReviewQueuePage');
@@ -40,6 +41,9 @@ const OrgDashboardPage = page(() => import('./pages/org/OrgDashboardPage'), 'Org
 const OrgMembersPage = page(() => import('./pages/org/OrgMembersPage'), 'OrgMembersPage');
 const OrgReportsPage = page(() => import('./pages/org/OrgReportsPage'), 'OrgReportsPage');
 const StatsPage = page(() => import('./pages/public/StatsPage'), 'StatsPage');
+const OrgPrintReport = page(() => import('./pages/report/PrintReportPage'), 'OrgPrintReport');
+const AdminPrintReport = page(() => import('./pages/report/PrintReportPage'), 'AdminPrintReport');
+const StatsPrintReport = page(() => import('./pages/report/PrintReportPage'), 'StatsPrintReport');
 const NotFoundPage = page(() => import('./pages/NotFoundPage'), 'NotFoundPage');
 const ContactPage = page(() => import('./pages/public/ContactPage'), 'ContactPage');
 const AboutPage = page(() => import('./pages/public/ContentPages'), 'AboutPage');
@@ -80,6 +84,7 @@ export default function App() {
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="verify-email" element={<VerifyEmailPage />} />
+          <Route path="confirm-email" element={<ConfirmEmailPage />} />
           <Route path="invite" element={<InvitePage />} />
         </Route>
 
@@ -112,6 +117,11 @@ export default function App() {
           <Route path="admin/messages" element={<RequireAuth access="admin"><AdminMessagesPage /></RequireAuth>} />
           <Route path="review/:id" element={<RequireAuth access="reviewer"><ReviewReportPage /></RequireAuth>} />
         </Route>
+
+        {/* Printable A4 reports: their own page, without the site's header and menus. */}
+        <Route path="print/org/:orgId" element={<RequireAuth access="orgAdmin"><OrgPrintReport /></RequireAuth>} />
+        <Route path="print/admin" element={<RequireAuth access="admin"><AdminPrintReport /></RequireAuth>} />
+        <Route path="print/stats" element={<StatsPrintReport />} />
 
         <Route element={<PublicLayout />}>
           <Route path="*" element={<NotFoundPage />} />

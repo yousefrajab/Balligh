@@ -11,6 +11,7 @@ import { Button, cx } from './ui';
 
 type Ready = Extract<VoiceDraft, { ok: true }>;
 type Input = { transcript: string } | { audio: Blob };
+const AUDIO_MODE_KEY = 'balligh:voice-audio-mode';
 
 /**
  * "Describe it by voice". Where the browser can (Chrome, Edge, Android, iPhone) the words are recognised
@@ -18,7 +19,11 @@ type Input = { transcript: string } | { audio: Blob };
  * seconds. Elsewhere the recording is sent and Gemini listens to it (slower). The audio is never stored.
  */
 export function VoiceRecorder({ guest, onUse }: { guest: boolean; onUse: (draft: Ready) => void }) {
-  const live = liveSpeechSupported();
+  // Live recognition when the browser has it; after it fails once on this device, record the audio instead.
+  const [live, setLive] = useState(() => {
+    try { return liveSpeechSupported() && sessionStorage.getItem(AUDIO_MODE_KEY) !== '1'; } catch { return liveSpeechSupported(); }
+  });
+  const [notice, setNotice] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'recording' | 'denied'>('idle');
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
@@ -36,6 +41,11 @@ export function VoiceRecorder({ guest, onUse }: { guest: boolean; onUse: (draft:
   });
   const { mutate } = send;
 
+  const switchToAudio = useCallback(() => {
+    setLive(false);
+    try { sessionStorage.setItem(AUDIO_MODE_KEY, '1'); } catch { /* ignore */ }
+  }, []);
+
   const stop = useCallback(async () => {
     setState('idle');
     if (speech.current) {
@@ -43,12 +53,17 @@ export function VoiceRecorder({ guest, onUse }: { guest: boolean; onUse: (draft:
       speech.current = null;
       const text = await s.stop();
       if (text) mutate({ transcript: text });
+      else {
+        // Nothing was recognised: next time, record the audio and let Gemini listen to it.
+        switchToAudio();
+        setNotice(tr('لم نلتقط أي كلام. اضغط الميكروفون مرة أخرى وسنسجّل صوتك ونرسله للتحليل.'));
+      }
     } else if (recording.current) {
       const r = recording.current;
       recording.current = null;
       mutate({ audio: await r.stop() });
     }
-  }, [mutate]);
+  }, [mutate, switchToAudio]);
 
   // Timer (and level meter when recording audio); stops by itself at the limit.
   useEffect(() => {
@@ -67,12 +82,26 @@ export function VoiceRecorder({ guest, onUse }: { guest: boolean; onUse: (draft:
 
   async function start() {
     send.reset();
+    setNotice(null);
     setHeard({ final: '', interim: '' });
     setSeconds(0);
     if (live) {
-      speech.current = startLiveSpeech(lang === 'en' ? 'en-US' : 'ar-PS',
-        (final, interim) => setHeard({ final, interim }),
-        (error) => { speech.current = null; setState(error === 'not-allowed' || error === 'service-not-allowed' ? 'denied' : 'idle'); });
+      const listen = (tag: string) => {
+        speech.current = startLiveSpeech(tag,
+          (final, interim) => setHeard({ final, interim }),
+          (error) => {
+            speech.current = null;
+            console.warn('speech recognition failed:', error, tag);
+            if (error === 'not-allowed' || error === 'service-not-allowed') return setState('denied');
+            // Some browsers lack the Palestinian variant: retry once with general Arabic.
+            if (error === 'language-not-supported' && tag === 'ar-PS') return listen('ar-SA');
+            // No speech service here (offline, blocked, unsupported): fall back to recording the audio.
+            setState('idle');
+            switchToAudio();
+            setNotice(tr('التعرّف المباشر على الكلام لا يعمل على هذا الجهاز الآن. اضغط الميكروفون مرة أخرى وسنسجّل صوتك ونرسله للتحليل.'));
+          });
+      };
+      listen(lang === 'en' ? 'en-US' : 'ar-PS');
       setState('recording');
       return;
     }
@@ -154,12 +183,12 @@ export function VoiceRecorder({ guest, onUse }: { guest: boolean; onUse: (draft:
           </button>
           <div className="min-w-48 flex-1">
             <p className="font-semibold">{tr('صِف المشكلة بصوتك')}</p>
-            <p className={cx('text-sm', state === 'denied' || send.isError || result ? 'text-amber-700 dark:text-amber-300' : 'text-ink-2')}>
-              {state === 'denied' ? tr('لم تسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح، أو اكتب الوصف.')
+            <p className={cx('text-sm', notice || state === 'denied' || send.isError || result ? 'text-amber-700 dark:text-amber-300' : 'text-ink-2')} role={notice ? 'status' : undefined}>
+              {notice ?? (state === 'denied' ? tr('لم تسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح، أو اكتب الوصف.')
                 : send.isError ? errorText(send.error)
                   : result && !result.ok ? tr('تعذّر فهم التسجيل الآن. جرّب مرة أخرى أو اكتب الوصف.')
                     : result?.ok ? tr('لم نسمع وصفاً لمشكلة. حاول مرة أخرى بجملة أوضح.')
-                      : tr('اضغط وتكلّم بلهجتك، حتى دقيقتين. نكتب البلاغ عنك، ولا نحفظ التسجيل.')}
+                      : tr('اضغط وتكلّم بلهجتك، حتى دقيقتين. نكتب البلاغ عنك، ولا نحفظ التسجيل.'))}
             </p>
           </div>
           {send.isSuccess && result?.ok && <span className="text-xs text-muted">{numberFormat.format(Math.round(result.latencyMs / 100) / 10)} {tr('ث')}</span>}

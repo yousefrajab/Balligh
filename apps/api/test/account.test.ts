@@ -16,7 +16,7 @@ describe('notification preferences', () => {
     const me = await request(app).get('/api/v1/auth/me').set('Cookie', cookie);
     expect(me.body.user.notificationPrefs).toEqual(DEFAULT_NOTIFICATION_PREFS);
 
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, messages: { inApp: false, email: false, push: false }, confirmations: { inApp: true, email: true, push: true } };
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, messages: { inApp: false, email: false, push: false, telegram: false, sms: false }, confirmations: { inApp: true, email: true, push: true, telegram: true, sms: false } };
     const res = await request(app).put('/api/v1/auth/notification-prefs').set('Cookie', cookie).send(prefs);
     expect(res.status).toBe(200);
     expect(res.body.user.notificationPrefs).toEqual(prefs);

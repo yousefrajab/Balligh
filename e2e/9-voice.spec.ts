@@ -40,3 +40,22 @@ test('a resident describes the problem by voice and sends the report', async ({ 
   await page.getByRole('button', { name: /التالي/ }).click();
   await expect(page.getByText(/دقة ممتازة|حُدّد يدوياً/).or(page.getByRole('button', { name: 'حدّد موقعي بدقة' }))).toBeVisible();
 });
+
+test('when live recognition is unavailable, it says so and records the audio instead', async ({ page }) => {
+  await page.addInitScript(() => {
+    class BrokenRecognition {
+      onresult = null; onend = null;
+      onerror: ((e: unknown) => void) | null = null;
+      start() { setTimeout(() => this.onerror?.({ error: 'network' }), 200); }
+      stop() { /* nothing */ }
+      abort() { /* nothing */ }
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = BrokenRecognition;
+  });
+  await login(page, USERS.citizen);
+  await page.goto('/app/reports/new');
+  await page.locator('input[type=file]:not([capture])').setInputFiles(PHOTO);
+  await page.getByRole('button', { name: /التالي/ }).click();
+  await page.getByRole('button', { name: 'صِف المشكلة بصوتك' }).click();
+  await expect(page.getByText(/التعرّف المباشر على الكلام لا يعمل على هذا الجهاز/)).toBeVisible();
+});

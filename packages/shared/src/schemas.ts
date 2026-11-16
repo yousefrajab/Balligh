@@ -45,6 +45,15 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+/** Changing the account email: the new address, and the current password to prove it is the owner. */
+export const changeEmailSchema = z.object({
+  newEmail: z.email('validation.email').toLowerCase().max(191),
+  password: z.string().min(1, 'validation.required'),
+});
+
+/** A first password for an account created with Google. */
+export const setPasswordSchema = z.object({ newPassword: passwordSchema });
+
 export const contactSchema = z.object({
   name: z.string().trim().min(2, 'validation.nameMin').max(80),
   email: z.email('validation.email'),
@@ -132,11 +141,22 @@ export const categorySchema = z.object({
 });
 export type CategoryInput = z.infer<typeof categorySchema>;
 
-// push defaults to on: it only reaches devices where the user switched notifications on.
-const channelPrefs = z.object({ inApp: z.boolean(), email: z.boolean(), push: z.boolean().default(true) });
+// Channels added later default to on (each only reaches people who connected it), so older clients still validate.
+const channelPrefs = z.object({
+  inApp: z.boolean(), email: z.boolean(), push: z.boolean().default(true), telegram: z.boolean().default(true), sms: z.boolean().default(false),
+});
 export const notificationPrefsSchema = z.object({
   reportUpdates: channelPrefs, confirmations: channelPrefs, messages: channelPrefs, organization: channelPrefs,
+  teamAlerts: channelPrefs.default({ inApp: true, email: true, push: true, telegram: true, sms: true }),
 });
+
+/** A mobile number in international form: +970 59…, 00970…, or a local 059/056 number (Palestine). */
+export const phoneSchema = z.string().trim().transform((v) => {
+  let s = v.replace(/[\s\-()]/g, '');
+  if (s.startsWith('00')) s = `+${s.slice(2)}`;
+  if (/^05\d{8}$/.test(s)) s = `+970${s.slice(1)}`;
+  return s;
+}).pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'validation.phone'));
 
 export const pushSubscriptionSchema = z.object({
   endpoint: z.url().max(700).refine((u) => u.startsWith('https://'), 'validation.invalid'),

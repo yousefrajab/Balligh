@@ -9,7 +9,12 @@ import type { OrgRole, UserRole } from '../generated/prisma/client.ts';
 import { HttpError } from './errors.ts';
 
 export const SESSION_COOKIE = 'balligh_session';
-const SESSION_DAYS = 1;
+/**
+ * A session ends after this much inactivity (login is asked again on the next visit); while the
+ * user is active it renews itself, so it never cuts them off in the middle of work.
+ */
+export const SESSION_IDLE_MINUTES = 30;
+const RENEW_AFTER_MINUTES = 5;
 const REMEMBER_DAYS = 30;
 
 export type SessionUser = {
@@ -22,6 +27,11 @@ export type SessionUser = {
   locale: string;
   notificationPrefs: NotificationPrefs;
   memberships: { organizationId: number; organizationName: string; role: OrgRole }[];
+  /** false for accounts created with Google that never set a password of their own. */
+  hasPassword: boolean;
+  googleLinked: boolean;
+  /** A new email waiting for its owner to confirm it. */
+  pendingEmail: string | null;
 };
 
 declare module 'express-serve-static-core' {
@@ -40,16 +50,24 @@ export function createOneTimeToken() {
 }
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
-export function setSessionCookie(res: Response, userId: number, remember = false) {
-  const days = remember ? REMEMBER_DAYS : SESSION_DAYS;
+/**
+ * `issuedAt` (seconds): used right after ending every older session, so this new one is dated exactly at
+ * the cut-off second and survives it while everything issued before is refused.
+ */
+export function setSessionCookie(res: Response, userId: number, remember = false, issuedAt?: number) {
   // jwtid: each session has its own id, so logging out can revoke exactly this session (see revokeSession).
-  const token = jwt.sign({ sub: String(userId) }, config.JWT_SECRET, { expiresIn: `${days}d`, jwtid: randomUUID() });
+  // rem: a "remember me" session (API only; the web app always uses short sessions).
+  const token = jwt.sign({ sub: String(userId), rem: remember, ...(issuedAt ? { iat: issuedAt } : {}) }, config.JWT_SECRET, {
+    expiresIn: remember ? `${REMEMBER_DAYS}d` : `${SESSION_IDLE_MINUTES}m`,
+    jwtid: randomUUID(),
+  });
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: isProduction,
     sameSite: 'lax',
     path: '/',
-    maxAge: remember ? days * 24 * 3600 * 1000 : undefined, // session cookie unless "remember me"
+    // Short sessions: a browser-session cookie (gone when the browser closes) that also expires on the server.
+    maxAge: remember ? REMEMBER_DAYS * 24 * 3600 * 1000 : undefined,
   });
 }
 
@@ -67,7 +85,8 @@ export async function revokeSession(token: string | undefined) {
     const payload = jwt.verify(token, config.JWT_SECRET) as { jti?: string; exp?: number };
     if (!payload.jti || !payload.exp) return;
     const expiresAt = new Date(payload.exp * 1000);
-    await prisma.revokedSession.upsert({ where: { jti: payload.jti }, update: {}, create: { jti: payload.jti, expiresAt } });
+    // Immediate, even if the token was already retired with a grace minute.
+    await prisma.revokedSession.upsert({ where: { jti: payload.jti }, update: { createdAt: new Date() }, create: { jti: payload.jti, expiresAt } });
     await prisma.revokedSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   } catch {
     /* already invalid: nothing to revoke */
@@ -98,21 +117,44 @@ export async function loadSessionUser(userId: number, issuedAt?: number): Promis
     phone: user.phone,
     locale: user.locale,
     notificationPrefs: resolveNotificationPrefs(user.notificationPrefs),
+    hasPassword: user.passwordSet,
+    googleLinked: !!user.googleSub,
+    pendingEmail: user.pendingEmail,
     memberships: user.memberships
       .filter((m) => m.status === 'ACTIVE' && m.organization.status === 'ACTIVE')
       .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role })),
   };
 }
 
+/** A cut-off one second ahead: every session issued before it (even this very second) ends. */
+export function nextSecond() {
+  const seconds = Math.floor(Date.now() / 1000) + 1;
+  return { at: new Date(seconds * 1000), seconds };
+}
+
 /** Reads the session cookie (if any) and sets req.user. Never fails: bad cookies just mean "guest". */
-export async function attachUser(req: Request, _res: Response, next: NextFunction) {
+export async function attachUser(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[SESSION_COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string; iat: number; jti?: string };
+      const payload = jwt.verify(token, config.JWT_SECRET) as { sub: string; iat: number; exp: number; jti?: string; rem?: boolean };
       // A logged-out session stays dead even if someone kept a copy of the cookie.
-      const revoked = payload.jti ? await prisma.revokedSession.findUnique({ where: { jti: payload.jti }, select: { jti: true } }) : null;
+      // A row takes effect at its createdAt: logout revokes at once; a renewed token keeps a minute of grace.
+      const row = payload.jti ? await prisma.revokedSession.findUnique({ where: { jti: payload.jti }, select: { createdAt: true } }) : null;
+      const revoked = row !== null && row.createdAt <= new Date();
       if (!revoked) req.user = (await loadSessionUser(Number(payload.sub), payload.iat)) ?? undefined;
+      // Active user on a short session: renew it (sliding expiry) and retire the old token after a minute's
+      // grace, so requests the page already sent with it in parallel still succeed.
+      if (req.user && !payload.rem && Date.now() / 1000 - payload.iat > RENEW_AFTER_MINUTES * 60 && req.path !== '/auth/logout') {
+        setSessionCookie(res, req.user.id, false);
+        if (payload.jti) {
+          await prisma.revokedSession.upsert({
+            where: { jti: payload.jti },
+            update: {},
+            create: { jti: payload.jti, expiresAt: new Date(payload.exp * 1000), createdAt: new Date(Date.now() + 60_000) },
+          });
+        }
+      }
     } catch {
       /* expired or tampered: treat as guest */
     }

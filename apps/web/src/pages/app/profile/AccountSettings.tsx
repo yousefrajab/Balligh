@@ -1,17 +1,24 @@
-import { NOTIFICATION_GROUPS, type NotificationGroup, type NotificationPrefs } from '@balligh/shared';
+import { NOTIFICATION_CHANNELS, NOTIFICATION_GROUPS, type NotificationChannel, type NotificationGroup, type NotificationPrefs } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Bell, LogOut, Mail, MonitorSmartphone, Smartphone, TriangleAlert } from 'lucide-react';
+import { Bell, LogOut, Mail, MessageSquareText, MonitorSmartphone, Send, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession, type SessionUser } from '../../../auth/session';
 import { Alert, Button, Card, cx, Modal, PasswordField } from '../../../components/ui';
-import { PushDeviceControl } from '../../../components/push';
 import { post, put } from '../../../lib/api';
 import { errorText, t, tr } from '../../../i18n';
 
-/** SPEC page 23: which notifications arrive in the app and which by email, per group. */
+const CHANNEL_UI: Record<NotificationChannel, { Icon: LucideIcon; label: () => string }> = {
+  inApp: { Icon: Bell, label: () => t('profile.inApp') },
+  email: { Icon: Mail, label: () => t('profile.byEmail') },
+  push: { Icon: Smartphone, label: () => t('profile.onDevice') },
+  telegram: { Icon: Send, label: () => t('profile.byTelegram') },
+  sms: { Icon: MessageSquareText, label: () => t('profile.bySms') },
+};
+
+/** SPEC page 23: which news arrives where — per group, on each of the five channels. */
 export function NotificationPrefsCard() {
-  const { user, setUser } = useSession();
+  const { user, setUser, isReviewer } = useSession();
   const [prefs, setPrefs] = useState<NotificationPrefs>(user!.notificationPrefs);
   const save = useMutation({
     meta: { success: tr('حُفظت تفضيلات الإشعارات.') },
@@ -19,36 +26,38 @@ export function NotificationPrefsCard() {
     onSuccess: ({ user: u }) => setUser(u),
   });
   const dirty = JSON.stringify(prefs) !== JSON.stringify(user!.notificationPrefs);
-  const flip = (g: NotificationGroup, channel: 'inApp' | 'email' | 'push') => {
+  const flip = (g: NotificationGroup, channel: NotificationChannel) => {
     save.reset();
     setPrefs({ ...prefs, [g]: { ...prefs[g], [channel]: !prefs[g][channel] } });
   };
+  // Team alerts only mean something to people who review reports.
+  const groups = NOTIFICATION_GROUPS.filter((g) => g !== 'teamAlerts' || isReviewer);
 
   return (
     <Card className="mt-6">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{t('profile.notifTitle')}</h2>
-          <p className="text-sm text-ink-2">{t('profile.notifSubtitle')}</p>
+          <p className="text-sm text-ink-2">{tr('اختر ما يصلك في كل قناة. رسائل SMS للأخبار المهمة فقط.')}</p>
         </div>
-        <div className="flex gap-6 text-xs font-medium text-muted max-sm:hidden" aria-hidden>
-          <span className="flex w-14 items-center justify-center gap-1"><Bell className="size-3.5" /> {t('profile.inApp')}</span>
-          <span className="flex w-14 items-center justify-center gap-1"><Mail className="size-3.5" /> {t('profile.byEmail')}</span>
-          <span className="flex w-14 items-center justify-center gap-1"><Smartphone className="size-3.5" /> {t('profile.onDevice')}</span>
+        <div className="flex gap-3 text-[11px] font-medium text-muted max-md:hidden" aria-hidden>
+          {NOTIFICATION_CHANNELS.map((c) => {
+            const { Icon, label } = CHANNEL_UI[c];
+            return <span key={c} className="flex w-14 flex-col items-center gap-0.5 text-center"><Icon className="size-3.5" />{label()}</span>;
+          })}
         </div>
       </div>
-      <PushDeviceControl />
       <ul className="divide-y divide-line">
-        {NOTIFICATION_GROUPS.map((g) => (
+        {groups.map((g) => (
           <li key={g} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
             <div className="min-w-48 flex-1">
               <p className="font-medium">{t(`profile.groups.${g}`)}</p>
               <p className="text-sm text-muted">{t(`profile.groups.${g}Hint`)}</p>
             </div>
-            <div className="flex gap-6">
-              <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.inApp')}`} short={t('profile.inApp')} on={prefs[g].inApp} onChange={() => flip(g, 'inApp')} />
-              <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.byEmail')}`} short={t('profile.byEmail')} on={prefs[g].email} onChange={() => flip(g, 'email')} />
-              <Toggle label={`${t(`profile.groups.${g}`)}: ${t('profile.onDevice')}`} short={t('profile.onDevice')} on={prefs[g].push} onChange={() => flip(g, 'push')} />
+            <div className="flex gap-3">
+              {NOTIFICATION_CHANNELS.map((c) => (
+                <Toggle key={c} label={`${t(`profile.groups.${g}`)}: ${CHANNEL_UI[c].label()}`} short={CHANNEL_UI[c].label()} on={prefs[g][c]} onChange={() => flip(g, c)} />
+              ))}
             </div>
           </li>
         ))}
@@ -69,7 +78,7 @@ function Toggle({ label, short, on, onChange }: { label: string; short: string; 
         on ? 'bg-brand-600' : 'bg-line')}>
         <span className={cx('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', on ? 'start-[1.375rem]' : 'start-0.5')} />
       </span>
-      <span className="text-[11px] text-muted sm:hidden" aria-hidden>{short}</span>
+      <span className="text-[10px] leading-tight text-muted md:hidden" aria-hidden>{short}</span>
     </label>
   );
 }

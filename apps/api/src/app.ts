@@ -19,6 +19,8 @@ import { pushRouter } from './routes/push.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { reportsRouter } from './routes/reports.ts';
 import { reviewRouter } from './routes/review.ts';
+import { channelsRouter, telegramWebhook } from './routes/channels.ts';
+import { googleRouter } from './routes/google.ts';
 import { UPLOAD_ROOT } from './services/images.ts';
 
 /** Builds the Express app (no listening), so tests can call it directly. */
@@ -75,12 +77,14 @@ export function createApp() {
     });
   });
 
+  api.use('/auth/google', googleRouter);
   api.use('/auth', authRouter);
   api.use('/public', publicRouter);
   api.use('/reports', reportsRouter);
   api.use('/review', reviewRouter);
   api.use('/notifications', notificationsRouter);
   api.use('/push', pushRouter);
+  api.use('/channels', channelsRouter);
   api.use('/org/:orgId', orgRouter);
   api.use('/admin/experiments', experimentsRouter);
   api.use('/admin', adminRouter);
@@ -88,6 +92,8 @@ export function createApp() {
   api.use('/conversations', conversationsRouter);
   api.use('/events', eventsRouter);
 
+  // Server-to-server from Telegram (no browser Origin, no session): checked by its secret token instead.
+  app.post('/api/v1/telegram/webhook', telegramWebhook);
   app.use('/api/v1', sameOriginWrites, attachUser, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.
   app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));

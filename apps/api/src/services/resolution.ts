@@ -10,7 +10,7 @@ import { Prisma } from '../generated/prisma/client.ts';
 import { HttpError } from '../lib/errors.ts';
 import { checkResolution } from './ai/resolution.ts';
 import { imageForAnalysis, storeReportImage, UPLOAD_ROOT } from './images.ts';
-import { notify } from './notifications.ts';
+import { notifyTeam } from './notifications.ts';
 
 /** The reporter can answer for 30 days after closing, once per closing. */
 export const FEEDBACK_DAYS = 30;
@@ -78,10 +78,7 @@ export async function submitFeedback(reportId: number, userId: number | null, in
     prisma.reportStatusHistory.create({ data: { reportId, fromStatus: 'CLOSED', toStatus: 'IN_PROGRESS', userId, reason: `أعاد المُبلّغ فتح البلاغ: ${comment}` } }),
   ]);
   // Everyone who can act on it: the area's organization team, or the system admins for reports outside every area.
-  const staff = report.area?.organizationId
-    ? await prisma.organizationMember.findMany({ where: { organizationId: report.area.organizationId, status: 'ACTIVE' }, select: { userId: true } })
-    : await prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } }).then((u) => u.map((x) => ({ userId: x.id })));
-  for (const s of staff) await notify(s.userId, 'report.reopened', { reportId, reference: report.reference, comment });
+  await notifyTeam(reportId, 'report.reopened', { reportId, reference: report.reference, comment });
 }
 
 /** What every view shows about the closing: after photos, the AI check, and the reporter's answers. */

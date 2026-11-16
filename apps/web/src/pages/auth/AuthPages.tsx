@@ -8,9 +8,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useSession, type SessionUser } from '../../auth/session';
 import { Alert, Button, buttonClass, Checkbox, PasswordField, Spinner, TextField } from '../../components/ui';
+import { OAuthNotice, SocialLogin } from '../../components/socialLogin';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { post } from '../../lib/api';
-import { errorText, t } from '../../i18n';
+import { errorText, t, tr } from '../../i18n';
 
 function Heading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -48,6 +49,8 @@ export function LoginPage() {
   return (
     <>
       <Heading title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')} />
+      <OAuthNotice code={params.get('oauth')} />
+      <SocialLogin next={safeNext(params.get('next'))} remember={!!form.remember} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <TextField label={t('auth.email')} type="email" autoComplete="email" dir="ltr"
@@ -115,6 +118,7 @@ export function RegisterPage() {
   return (
     <>
       <Heading title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')} />
+      <SocialLogin next={safeNext(params.get('next'))} label={tr('التسجيل باستخدام Google')} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors.general && <Alert tone="error">{errors.general}</Alert>}
         <TextField label={t('auth.name')} autoComplete="name" {...bind('name')} />
@@ -222,6 +226,38 @@ export function VerifyEmailPage() {
       {verify.isSuccess && (
         <Result icon={<CheckCircle2 className="size-12 text-brand-600" />} text={t('auth.verified')}>
           <Link to={user ? '/app' : '/login'} className={buttonClass('primary')}>{user ? t('nav.dashboard') : t('nav.login')}</Link>
+        </Result>
+      )}
+    </>
+  );
+}
+
+// ───────── Confirm a new account email (link sent to the new inbox) ─────────
+export function ConfirmEmailPage() {
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const { setUser } = useSession();
+  const confirm = useMutation({ mutationFn: () => post<{ ok: true; email: string }>('/auth/email/confirm', { token }) });
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (token && !started.current) {
+      started.current = true; // the link works once
+      // Every session ended on the server, this one too: sign in again with the new email.
+      confirm.mutate(undefined, { onSuccess: () => setUser(null) });
+    }
+  }, [token, confirm, setUser]);
+
+  return (
+    <>
+      <Heading title={tr('تأكيد البريد الجديد')} subtitle="" />
+      {!token && <Alert tone="error">{t('auth.missingToken')}</Alert>}
+      {confirm.isPending && <Spinner label={t('auth.verifying')} />}
+      {confirm.isError && <Alert tone="error">{errorText(confirm.error)}</Alert>}
+      {confirm.isSuccess && (
+        <Result icon={<MailCheck className="size-12 text-brand-600" />}
+          text={tr('أصبح بريد حسابك {0}. خرج الحساب من كل الأجهزة احتياطاً، فسجّل الدخول بالبريد الجديد.', confirm.data.email)}>
+          <Link to="/login" className={buttonClass('primary')}>{t('nav.login')}</Link>
         </Result>
       )}
     </>

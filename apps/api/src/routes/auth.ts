@@ -1,4 +1,5 @@
 import {
+  changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
   forgotPasswordSchema,
@@ -6,6 +7,7 @@ import {
   notificationPrefsSchema,
   registerSchema,
   resetPasswordSchema,
+  setPasswordSchema,
   tokenSchema,
   updateProfileSchema,
 } from '@balligh/shared';
@@ -19,6 +21,7 @@ import {
   createOneTimeToken,
   hashPassword,
   loadSessionUser,
+  nextSecond,
   requireAuth,
   revokeSession,
   SESSION_COOKIE,
@@ -40,14 +43,16 @@ const DUMMY_HASH = await hashPassword(randomBytes(16).toString('hex'));
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: 10, key: (r) => `${r.ip}|${String(r.body?.email ?? '').toLowerCase()}` });
 const mailLimiter = rateLimit({ windowMs: 60 * 60_000, max: 5 });
 
-async function issueToken(userId: number, type: 'EMAIL_VERIFY' | 'PASSWORD_RESET', minutes: number) {
+type TokenType = 'EMAIL_VERIFY' | 'PASSWORD_RESET' | 'EMAIL_CHANGE';
+
+async function issueToken(userId: number, type: TokenType, minutes: number) {
   await prisma.userToken.deleteMany({ where: { userId, type, usedAt: null } });
   const { token, tokenHash } = createOneTimeToken();
   await prisma.userToken.create({ data: { userId, type, tokenHash, expiresAt: new Date(Date.now() + minutes * 60_000) } });
   return token;
 }
 
-async function consumeToken(token: string, type: 'EMAIL_VERIFY' | 'PASSWORD_RESET') {
+async function consumeToken(token: string, type: TokenType) {
   const record = await prisma.userToken.findUnique({ where: { tokenHash: sha256(token) } });
   if (!record || record.type !== type || record.usedAt || record.expiresAt < new Date()) {
     throw HttpError.badRequest('auth.invalidToken');
@@ -143,7 +148,7 @@ authRouter.post('/reset-password', async (req, res) => {
   const { token, password } = resetPasswordSchema.parse(req.body);
   const userId = await consumeToken(token, 'PASSWORD_RESET');
   // Every existing session ends: whoever had the old password is signed out.
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), passwordChangedAt: new Date() } });
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(password), passwordSet: true, passwordChangedAt: new Date() } });
   await prisma.userToken.deleteMany({ where: { userId, type: 'PASSWORD_RESET' } });
   await audit(req, 'auth.passwordReset', 'User', userId);
   res.json({ ok: true });
@@ -151,9 +156,12 @@ authRouter.post('/reset-password', async (req, res) => {
 
 authRouter.patch('/profile', requireAuth, async (req, res) => {
   const input = updateProfileSchema.parse(req.body);
+  const before = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id }, select: { phone: true } });
+  const phone = input.phone || null;
   await prisma.user.update({
     where: { id: req.user!.id },
-    data: { name: input.name, phone: input.phone || null, ...(input.locale ? { locale: input.locale } : {}) },
+    // A new number has to be verified again before text messages go to it.
+    data: { name: input.name, phone, ...(phone !== before.phone ? { phoneVerifiedAt: null } : {}), ...(input.locale ? { locale: input.locale } : {}) },
   });
   res.json({ user: await loadSessionUser(req.user!.id) });
 });
@@ -161,14 +169,84 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
 authRouter.post('/change-password', requireAuth, async (req, res) => {
   const input = changePasswordSchema.parse(req.body);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!user.passwordSet) throw HttpError.badRequest('auth.setPasswordFirst');
   if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     throw HttpError.badRequest('auth.wrongCurrentPassword');
   }
   // Other sessions end; this one continues with a fresh cookie.
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(input.newPassword), passwordChangedAt: new Date() } });
-  setSessionCookie(res, user.id, true);
+  setSessionCookie(res, user.id, false);
   await audit(req, 'auth.passwordChanged', 'User', user.id);
   res.json({ ok: true });
+});
+
+/** A first password for an account created with Google (no current password to give). */
+authRouter.post('/set-password', requireAuth, async (req, res) => {
+  const { newPassword } = setPasswordSchema.parse(req.body);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id }, select: { passwordSet: true } });
+  if (user.passwordSet) throw HttpError.conflict('auth.passwordAlreadySet');
+  await prisma.user.update({ where: { id: req.user!.id }, data: { passwordHash: await hashPassword(newPassword), passwordSet: true } });
+  await audit(req, 'auth.passwordSet', 'User', req.user!.id);
+  res.json({ user: await loadSessionUser(req.user!.id) });
+});
+
+/**
+ * Changing the account email, the safe way:
+ *  1. the current password proves it is the owner (not someone at an unlocked computer);
+ *  2. nothing changes until the link sent to the NEW address is opened (proves that inbox is theirs);
+ *  3. the OLD address is told at once, so a stolen session cannot quietly take the account;
+ *  4. once applied, every session ends: sign in again with the new email.
+ */
+authRouter.post('/email/change', requireAuth, mailLimiter, async (req, res) => {
+  const { newEmail, password } = changeEmailSchema.parse(req.body);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!user.passwordSet) throw HttpError.badRequest('auth.setPasswordFirst');
+  if (!(await verifyPassword(password, user.passwordHash))) throw HttpError.badRequest('auth.wrongCurrentPassword');
+  if (newEmail === user.email) throw HttpError.badRequest('auth.sameEmail');
+  if (await prisma.user.findUnique({ where: { email: newEmail } })) throw HttpError.conflict('auth.emailTaken');
+
+  await prisma.user.update({ where: { id: user.id }, data: { pendingEmail: newEmail } });
+  const token = await issueToken(user.id, 'EMAIL_CHANGE', 60);
+  await sendMail({
+    to: newEmail, subject: 'أكّد بريدك الجديد في بلّغ',
+    text: `مرحباً ${user.name}، طلبت أن يصبح هذا البريد بريد حسابك في بلّغ. افتح الرابط خلال ساعة لتأكيد التغيير. إن لم تطلب ذلك فتجاهل الرسالة.`,
+    link: `${config.WEB_ORIGIN}/confirm-email?token=${token}`,
+  });
+  await sendMail({
+    to: user.email, subject: 'طلب تغيير بريد حسابك في بلّغ',
+    text: `مرحباً ${user.name}، طُلب تغيير بريد حسابك إلى ${newEmail}. لن يتغير شيء حتى يُفتح رابط التأكيد في البريد الجديد. إن لم تكن أنت، فغيّر كلمة المرور فوراً واخرج من كل الأجهزة.`,
+    link: `${config.WEB_ORIGIN}/app/profile`,
+  });
+  await audit(req, 'auth.emailChangeRequested', 'User', user.id, null, { to: newEmail });
+  res.json({ user: await loadSessionUser(user.id) });
+});
+
+authRouter.delete('/email/change', requireAuth, async (req, res) => {
+  await prisma.user.update({ where: { id: req.user!.id }, data: { pendingEmail: null } });
+  await prisma.userToken.deleteMany({ where: { userId: req.user!.id, type: 'EMAIL_CHANGE', usedAt: null } });
+  res.json({ user: await loadSessionUser(req.user!.id) });
+});
+
+/** Opened from the link in the new inbox (signed in or not). */
+authRouter.post('/email/confirm', async (req, res) => {
+  const { token } = tokenSchema.parse(req.body);
+  const userId = await consumeToken(token, 'EMAIL_CHANGE');
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!user.pendingEmail) throw HttpError.badRequest('auth.invalidToken');
+  if (await prisma.user.findUnique({ where: { email: user.pendingEmail } })) throw HttpError.conflict('auth.emailTaken');
+  const oldEmail = user.email;
+  await prisma.user.update({
+    where: { id: userId },
+    data: { email: user.pendingEmail, pendingEmail: null, emailVerifiedAt: new Date(), sessionsRevokedAt: nextSecond().at },
+  });
+  await sendMail({
+    to: oldEmail, subject: 'تغيّر بريد حسابك في بلّغ',
+    text: `أصبح بريد حسابك في بلّغ ${user.pendingEmail}، وخرج الحساب من كل الأجهزة. إن لم تكن أنت، فتواصل معنا فوراً.`,
+    link: `${config.WEB_ORIGIN}/contact`,
+  });
+  await audit(req, 'auth.emailChanged', 'User', userId, null, { from: oldEmail, to: user.pendingEmail });
+  clearSessionCookie(res);
+  res.json({ ok: true, email: user.pendingEmail });
 });
 
 authRouter.put('/notification-prefs', requireAuth, async (req, res) => {
@@ -185,6 +263,7 @@ authRouter.put('/notification-prefs', requireAuth, async (req, res) => {
 authRouter.post('/delete-account', requireAuth, async (req, res) => {
   const { password } = deleteAccountSchema.parse(req.body);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!user.passwordSet) throw HttpError.badRequest('auth.setPasswordFirst');
   if (!(await verifyPassword(password, user.passwordHash))) throw HttpError.badRequest('auth.wrongCurrentPassword');
   if (user.role === 'ADMIN') throw HttpError.conflict('auth.adminCannotDelete');
   const managed = await prisma.organizationMember.findMany({ where: { userId: user.id, role: 'ORG_ADMIN', status: 'ACTIVE' }, select: { organizationId: true } });

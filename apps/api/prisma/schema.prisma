@@ -108,6 +108,17 @@ model User {
   sessionsRevokedAt DateTime?
   /// Which notification groups the user gets in the app and by email (missing = defaults).
   notificationPrefs Json?
+  /// Telegram chat of the Balligh bot, once the user linked it (see /auth/telegram/link).
+  telegramChatId    String?    @unique @db.VarChar(32)
+  telegramLinkedAt  DateTime?
+  /// Text messages go only to a number the user proved is theirs with a code.
+  phoneVerifiedAt   DateTime?
+  /// "Continue with Google": Google's stable account id (sub), set once the account is linked.
+  googleSub         String?    @unique @db.VarChar(64)
+  /// false for accounts created with Google: they have no password of their own until they set one.
+  passwordSet       Boolean    @default(true)
+  /// A requested new email, applied only after its owner opens the link sent to it.
+  pendingEmail      String?    @db.VarChar(191)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -125,6 +136,7 @@ model User {
   pushSubscriptions PushSubscription[]
   resolutionImages ResolutionImage[]
   feedback         ReportFeedback[]
+  deliveries       NotificationDelivery[]
 
   @@map("users")
 }
@@ -662,7 +674,9 @@ model PushSubscription {
 /// soon as its owner logs out. Rows are deleted once the session would have expired anyway.
 model RevokedSession {
   jti       String   @id @db.VarChar(64)
+  /// When the token would have expired anyway: the row can be deleted after this.
   expiresAt DateTime
+  /// When the revocation takes effect: now for a logout, a minute later for a token replaced by renewal.
   createdAt DateTime @default(now())
 
   @@index([expiresAt])
@@ -705,4 +719,22 @@ model ReportFeedback {
 
   @@index([reportId, createdAt])
   @@map("report_feedback")
+}
+
+/// One attempt to deliver a notification on one channel (email, push, telegram, sms): what was sent,
+/// and whether it worked — so a missing message can be explained, and SMS use can be counted.
+model NotificationDelivery {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  type      String   @db.VarChar(40)
+  channel   String   @db.VarChar(10)
+  status    String   @db.VarChar(10) // SENT | FAILED | LOGGED (no provider configured)
+  error     String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([channel, createdAt])
+  @@map("notification_deliveries")
 }
