@@ -2,8 +2,11 @@
 import { ChevronDown, Eye, EyeOff, Lock, Target, Users2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { ReportStatus } from '@balligh/shared';
+import { StatusBadge } from '../../components/report';
 import { buttonClass } from '../../components/ui';
-import { numberFormat, t, tr } from '../../i18n';
+import { t, tr } from '../../i18n';
+import { JourneyMap, RolesGrid } from './JourneyMap';
 
 function PageHero({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -67,45 +70,37 @@ export function AboutPage() {
 
 // ───────── How it works ─────────
 export function HowItWorksPage() {
-  const stages = [
-    { title: tr('إرسال البلاغ'), text: tr('تلتقط صورة (حتى 4 صور) وتكتب وصفاً، وتحدد الموقع من هاتفك أو على الخريطة. إن كان الاتصال ضعيفاً، يُحفظ البلاغ على جهازك ويُرسل لاحقاً.') },
-    { title: tr('التصنيف التلقائي'), text: tr('يرسل الخادم الصورة والوصف إلى Gemini بتعليمات ثابتة، ويستقبل اقتراحاً منظّماً: الفئة، ودرجة الثقة، والخطورة، وملخصاً، والمخاطر الظاهرة. يُعرض عليك الاقتراح لتؤكده أو تصححه.') },
-    { title: tr('اكتشاف التكرار'), text: tr('يبحث النظام عن بلاغات قريبة (150 متراً) وحديثة (14 يوماً)، ويقارن الفئة والنص والصورة. إن وُجد بلاغ مشابه يُعرض عليك لتؤكده بدل إنشاء بلاغ جديد، ويُعرض على المراجع ليقرر.') },
-    { title: tr('حساب الأولوية'), text: tr('تُحسب درجة من 100 بحسب الخطورة، ونوع المشكلة، وعدد التأكيدات، وحداثة البلاغ، وحساسية الموقع (مواقع النزوح أعلى). هي تقدير مساعد يستطيع المراجع تعديله.') },
-    { title: tr('المراجعة والتوثيق'), text: tr('يراجع عضو من المنظمة المسؤولة عن المنطقة البلاغ: يصحح التصنيف إن لزم، ويغيّر حالته إلى قيد المراجعة ثم موثّق، أو يرفضه أو يربطه ببلاغ أصلي مكرر.') },
-    { title: tr('المتابعة والإغلاق'), text: tr('تصلك إشعارات بكل تغيير. عند انتهاء المشكلة يُغلق البلاغ مع ذكر السبب، ويبقى في السجل والتقارير.') },
-  ];
-  const statuses = [
-    [tr('جديد'), tr('وصل البلاغ وحُلّل آلياً بانتظار المراجعة'), 'bg-sky-100 text-sky-800'],
-    [tr('قيد المراجعة'), tr('يعمل عليه مراجع من المنظمة'), 'bg-amber-100 text-amber-800'],
-    [tr('موثّق'), tr('تأكد المراجع من صحته وتصنيفه'), 'bg-emerald-100 text-emerald-800'],
-    [tr('مغلق'), tr('انتهت متابعته'), 'bg-slate-200 text-slate-800'],
-    [tr('مكرر'), tr('رُبط ببلاغ أصلي عن المشكلة نفسها'), 'bg-violet-100 text-violet-800'],
-    [tr('مرفوض'), tr('غير صالح، مع ذكر السبب'), 'bg-red-100 text-red-800'],
+  const statuses: [ReportStatus, string][] = [
+    ['NEW', tr('وصل البلاغ وحُلّل آلياً بانتظار المراجعة')],
+    ['UNDER_REVIEW', tr('يعمل عليه مراجع من المنظمة')],
+    ['VERIFIED', tr('تأكد المراجع من صحته ونُشر على الخريطة')],
+    ['IN_PROGRESS', tr('بدأت الجهة العمل على حل المشكلة')],
+    ['CLOSED', tr('حُلّت المشكلة وأُغلق البلاغ مع ذكر السبب')],
+    ['DUPLICATE', tr('رُبط ببلاغ أصلي عن المشكلة نفسها')],
+    ['REJECTED', tr('غير صالح، مع ذكر السبب')],
   ];
   return (
     <>
       <PageHero title={tr('كيف يعمل بلّغ؟')} subtitle={tr('من لحظة رؤية المشكلة حتى إغلاقها: ما يحدث لبلاغك في كل خطوة.')} />
-      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-        <ol className="relative space-y-8 border-s-2 border-brand-200 ps-8 dark:border-brand-800">
-          {stages.map((s, i) => (
-            <li key={s.title} className="relative">
-              <span className="absolute -start-[49px] flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
-                {numberFormat.format(i + 1)}
-              </span>
-              <h2 className="text-xl font-semibold">{s.title}</h2>
-              <p className="mt-2 leading-7 text-ink-2">{s.text}</p>
-            </li>
-          ))}
-        </ol>
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <h2 className="mb-2 text-center text-2xl font-bold">{tr('خريطة رحلة البلاغ')}</h2>
+        <p className="mx-auto mb-4 max-w-2xl text-center text-ink-2">{tr('كل عمود يمثّل طرفاً، وكل بطاقة خطوة بالترتيب. تابع الأسهم من الخطوة 1 حتى 9.')}</p>
+        <JourneyMap />
+      </section>
+      <section className="border-t border-line py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="mb-2 text-center text-2xl font-bold">{tr('من يفعل ماذا؟')}</h2>
+          <p className="mx-auto mb-8 max-w-2xl text-center text-ink-2">{tr('أربعة أنواع من الحسابات، لكل منها صفحاته وصلاحياته.')}</p>
+          <RolesGrid />
+        </div>
       </section>
       <section className="bg-surface py-14">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <h2 className="mb-6 text-2xl font-bold">{tr('حالات البلاغ')}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {statuses.map(([name, text, cls]) => (
-              <div key={name} className="flex items-center gap-3 rounded-xl border border-line p-4">
-                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${cls}`}>{name}</span>
+            {statuses.map(([status, text]) => (
+              <div key={status} className="flex items-center gap-3 rounded-xl border border-line p-4">
+                <span className="shrink-0"><StatusBadge status={status} /></span>
                 <span className="text-ink-2">{text}</span>
               </div>
             ))}
