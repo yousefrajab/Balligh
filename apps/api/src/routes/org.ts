@@ -13,6 +13,7 @@ import { boxOf, checkPolygon, reassignReports } from '../services/areas.ts';
 import { createBriefing, latestBriefing } from '../services/briefing.ts';
 import { notify } from '../services/notifications.ts';
 import { recomputePriority } from '../services/reports.ts';
+import { reportWorkbook, sendXlsx } from '../services/reportWorkbook.ts';
 
 /**
  * Organization admin workspace (SPEC pages 29–31): dashboard, members and invitations, areas.
@@ -281,6 +282,18 @@ orgRouter.get('/export.csv', async (req, res) => {
   const { csv, count } = await reportsCsv(orgReports(id), range);
   await audit(req, 'export.csv', 'Organization', id, null, { from: range.from, to: range.to, rows: count });
   sendCsv(res, `balligh-org-${id}-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.csv`, csv);
+});
+
+/** The illustrated Excel report: summary, charts, tables and every report (no reporter identity). */
+orgRouter.get('/export.xlsx', async (req, res) => {
+  const id = orgId(req);
+  const q = rangeQuery.parse(req.query);
+  const range = parseRange(q.from, q.to);
+  const org = await prisma.organization.findUnique({ where: { id }, select: { name: true } });
+  if (!org) throw HttpError.notFound();
+  const { buffer, rows } = await reportWorkbook(orgReports(id), range, org.name);
+  await audit(req, 'export.xlsx', 'Organization', id, null, { from: range.from, to: range.to, rows });
+  sendXlsx(res, `balligh-org-${id}-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.xlsx`, buffer);
 });
 
 export function sendCsv(res: Response, filename: string, csv: string) {

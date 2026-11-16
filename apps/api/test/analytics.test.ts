@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs';
+import { strFromU8, unzipSync } from 'fflate';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -117,5 +119,31 @@ describe('CSV export', () => {
   it('is closed to reviewers and citizens', async () => {
     expect((await request(app).get(`/api/v1/org/${orgId}/export.csv`).set('Cookie', reviewer)).status).toBe(403);
     expect((await request(app).get('/api/v1/admin/export.csv').set('Cookie', citizen)).status).toBe(403);
+  });
+});
+
+describe('Excel report', () => {
+  it('builds an illustrated workbook: summary, charts, every report, no reporter identity', async () => {
+    const res = await request(app).get(`/api/v1/org/${orgId}/export.xlsx`).set('Cookie', orgAdmin).buffer(true)
+      .parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('spreadsheetml');
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="balligh-org-\d+-.*\.xlsx"/);
+    const files = unzipSync(new Uint8Array(res.body as Buffer));
+    const names = Object.keys(files);
+    expect(names).toContain('xl/workbook.xml');
+    expect(names.filter((n) => /^xl\/charts\/chart\d+\.xml$/.test(n)).length).toBeGreaterThanOrEqual(4);
+    const all = names.map((n) => strFromU8(files[n])).join(' ');
+    expect(strFromU8(files['xl/workbook.xml'])).toContain('الملخص');
+    expect(all).toContain('rightToLeft="1"');
+    expect(all).not.toContain('citizen@balligh.test');
+    expect(all).not.toContain('مواطن مُبلّغ');
+    if (process.env.XLSX_OUT) writeFileSync(process.env.XLSX_OUT, res.body as Buffer);
+    expect(await prisma.auditLog.count({ where: { action: 'export.xlsx' } })).toBe(1);
+  });
+
+  it('is closed to reviewers and citizens', async () => {
+    expect((await request(app).get(`/api/v1/org/${orgId}/export.xlsx`).set('Cookie', reviewer)).status).toBe(403);
+    expect((await request(app).get('/api/v1/admin/export.xlsx').set('Cookie', citizen)).status).toBe(403);
   });
 });

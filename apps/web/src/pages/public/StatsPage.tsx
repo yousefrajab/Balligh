@@ -19,7 +19,7 @@ export function StatsPage() {
           <h1 className="text-3xl font-bold">{tr('الإحصائيات')}</h1>
           <p className="mt-1.5 text-ink-2">{tr('ما تكشفه بلاغات السكان عن مشكلات الأحياء ومواقع النزوح.')}</p>
         </div>
-        <ExportButtons />
+        <ExportButtons reportHref={`/print/stats?${range.query}`} />
       </div>
       <div className="mb-6"><RangePicker range={range} /></div>
       {q.isLoading && <Spinner />}

@@ -88,6 +88,14 @@ body {
   main { max-width: none !important; padding: 0 !important; }
   section, .print-avoid-break { break-inside: avoid; box-shadow: none !important; }
   .print-only { display: block !important; }
+  /* The illustrated report: one sheet per printed page, colours kept. */
+  .report-root { background: #fff !important; padding: 0 !important; }
+  .report-page { break-after: page; }
+  .report-page:last-child { break-after: auto; }
+}
+.report-root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@page {
+  @bottom-center { content: counter(page); font-size: 9pt; color: #7a847e; }
 }
 .print-only { display: none; }
 

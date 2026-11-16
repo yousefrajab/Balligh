@@ -31,7 +31,7 @@ export function AdminAnalyticsPage() {
           </select>
           <RangePicker range={range} />
         </div>
-        <ExportButtons csvHref={`/api/v1/admin/export.csv?${query}`} />
+        <ExportButtons reportHref={`/print/admin?${query}`} xlsxHref={`/api/v1/admin/export.xlsx?${query}`} csvHref={`/api/v1/admin/export.csv?${query}`} />
       </div>
       {q.isLoading && <Spinner />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}

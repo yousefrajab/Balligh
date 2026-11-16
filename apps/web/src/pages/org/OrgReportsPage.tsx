@@ -16,7 +16,7 @@ export function OrgReportsPage() {
       <div className="no-print"><OrgTabs /></div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <RangePicker range={range} />
-        <ExportButtons csvHref={`/api/v1/org/${orgId}/export.csv?${range.query}`} />
+        <ExportButtons reportHref={`/print/org/${orgId}?${range.query}`} xlsxHref={`/api/v1/org/${orgId}/export.xlsx?${range.query}`} csvHref={`/api/v1/org/${orgId}/export.csv?${range.query}`} />
       </div>
       {q.isLoading && <Spinner />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}

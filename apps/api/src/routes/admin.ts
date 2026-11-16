@@ -12,6 +12,7 @@ import { analytics, parseRange, rangeQuery, reportsCsv } from '../services/analy
 import { createBriefing, latestBriefing } from '../services/briefing.ts';
 import { notify } from '../services/notifications.ts';
 import { sendCsv } from './org.ts';
+import { reportWorkbook, sendXlsx } from '../services/reportWorkbook.ts';
 import { OPEN_STATUSES, recomputePriority } from '../services/reports.ts';
 import { clearSettingsCache, DEFAULT_SETTINGS, getSettings, setSetting, type SettingKey } from '../services/settings.ts';
 
@@ -308,5 +309,16 @@ adminRouter.get('/export.csv', async (req, res) => {
   const range = parseRange(q.from, q.to);
   const { csv, count } = await reportsCsv(orgScope(orgId), range);
   await audit(req, 'export.csv', 'Report', null, null, { orgId: orgId ?? null, from: range.from, to: range.to, rows: count });
+
+adminRouter.get('/export.xlsx', async (req, res) => {
+  const q = rangeQuery.parse(req.query);
+  const { orgId } = scopeQuery.parse(req.query);
+  const range = parseRange(q.from, q.to);
+  const org = orgId ? await prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } }) : null;
+  if (orgId && !org) throw HttpError.notFound();
+  const { buffer, rows } = await reportWorkbook(orgScope(orgId), range, org?.name ?? 'منصة بلّغ (كل الجهات)');
+  await audit(req, 'export.xlsx', 'Report', null, null, { orgId: orgId ?? null, from: range.from, to: range.to, rows });
+  sendXlsx(res, `balligh-reports-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.xlsx`, buffer);
+});
   sendCsv(res, `balligh-reports-${range.from.toISOString().slice(0, 10)}_${range.to.toISOString().slice(0, 10)}.csv`, csv);
 });

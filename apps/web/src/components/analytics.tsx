@@ -1,7 +1,7 @@
 /** The statistics layout shared by the public stats page, organization reports and admin analytics. */
 import type { ReportStatus, Severity } from '@balligh/shared';
-import { Bot, CheckCircle2, Clock, Download, Inbox, Printer, ShieldX, ThumbsUp, Users } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Bot, CheckCircle2, Clock, Download, FileSpreadsheet, FileText, Inbox, Printer, ShieldX, ThumbsUp, Users } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
 import { dateFormat, numberFormat, t, tr, categoryName } from '../i18n';
 import { BarList, DataTable, LineChart } from './charts';
 import { StatusBadge } from './report';
@@ -66,12 +66,18 @@ export function RangePicker({ range }: { range: ReturnType<typeof useRange> }) {
   );
 }
 
-/** CSV download (the API sends it as an attachment) and print/save as PDF. */
-export function ExportButtons({ csvHref }: { csvHref?: string }) {
+/**
+ * Export: the illustrated A4 report (print / save as PDF), the Excel workbook with native charts,
+ * and the raw CSV for people who want to analyse the data themselves.
+ */
+export function ExportButtons({ reportHref, xlsxHref, csvHref }: { reportHref?: string; xlsxHref?: string; csvHref?: string }) {
   return (
-    <div className="no-print flex gap-2">
-      {csvHref && <a href={csvHref} className={buttonClass('secondary', 'sm')} download><Download className="size-4" />{' '}{tr('تصدير CSV')}</a>}
-      <button type="button" onClick={() => window.print()} className={buttonClass('secondary', 'sm')}><Printer className="size-4" />{' '}{tr('طباعة / PDF')}</button>
+    <div className="no-print flex flex-wrap items-center gap-2">
+      {reportHref
+        ? <Link to={reportHref} className={buttonClass('primary', 'sm')}><FileText className="size-4" />{' '}{tr('التقرير المصوّر (PDF)')}</Link>
+        : <button type="button" onClick={() => window.print()} className={buttonClass('secondary', 'sm')}><Printer className="size-4" />{' '}{tr('طباعة / PDF')}</button>}
+      {xlsxHref && <a href={xlsxHref} className={buttonClass('secondary', 'sm')} download><FileSpreadsheet className="size-4" />{' '}{tr('Excel مع رسوم بيانية')}</a>}
+      {csvHref && <a href={csvHref} className="px-1 text-xs text-muted underline-offset-4 hover:underline" download title={tr('بيانات خام بلا تنسيق، لبرامج التحليل')}><Download className="inline size-3.5" />{' '}{tr('CSV خام')}</a>}
     </div>
   );
 }
