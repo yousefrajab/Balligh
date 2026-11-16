@@ -17,3 +17,6 @@ e2e/report/
 test-results/
 apps/api/uploads-e2e/
 backups/
+
+# Load-test run logs (results are kept as JSON)
+apps/api/loadtest/*.log

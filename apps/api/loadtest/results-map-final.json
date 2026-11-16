@@ -1,0 +1,58 @@
+{
+  "when": "2026-11-16T10:49:08.682Z",
+  "seconds": 12,
+  "results": [
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 10,
+      "requests": 2117,
+      "perSecond": 176,
+      "p50": 51,
+      "p95": 102,
+      "p99": 137,
+      "errors": 0,
+      "codes": {
+        "200": 2117
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 50,
+      "requests": 2324,
+      "perSecond": 194,
+      "p50": 255,
+      "p95": 344,
+      "p99": 382,
+      "errors": 0,
+      "codes": {
+        "200": 2324
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 100,
+      "requests": 2516,
+      "perSecond": 210,
+      "p50": 485,
+      "p95": 604,
+      "p99": 705,
+      "errors": 0,
+      "codes": {
+        "200": 2516
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 200,
+      "requests": 2492,
+      "perSecond": 208,
+      "p50": 1035,
+      "p95": 1237,
+      "p99": 1288,
+      "errors": 0,
+      "codes": {
+        "200": 2492
+      }
+    }
+  ]
+}

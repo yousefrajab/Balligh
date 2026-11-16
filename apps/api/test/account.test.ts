@@ -76,3 +76,17 @@ describe('account deletion', () => {
     expect(m.body.error).toBe('auth.lastOrgAdmin');
   });
 });
+
+describe('password hashing', () => {
+  it('an older bcrypt password still signs in, and is upgraded to scrypt on that sign-in', async () => {
+    const bcrypt = (await import('bcryptjs')).default;
+    await prisma.user.create({ data: { name: 'حساب قديم', email: 'legacy@balligh.test', passwordHash: await bcrypt.hash('Legacy1234', 10) } });
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'legacy@balligh.test', password: 'Legacy1234' });
+    expect(res.status).toBe(200);
+    const after = await prisma.user.findUniqueOrThrow({ where: { email: 'legacy@balligh.test' } });
+    expect(after.passwordHash.startsWith('scrypt$')).toBe(true);
+    // …and the new hash works, while a wrong password still fails.
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'legacy@balligh.test', password: 'Legacy1234' })).status).toBe(200);
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'legacy@balligh.test', password: 'Wrong1234' })).status).toBe(401);
+  });
+});

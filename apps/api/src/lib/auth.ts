@@ -1,6 +1,6 @@
 import { resolveNotificationPrefs, type NotificationPrefs } from '@balligh/shared';
 import bcrypt from 'bcryptjs';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config, isProduction } from '../config.ts';
@@ -40,8 +40,40 @@ declare module 'express-serve-static-core' {
   }
 }
 
-export const hashPassword = (password: string) => bcrypt.hash(password, 12);
-export const verifyPassword = (password: string, hash: string) => bcrypt.compare(password, hash);
+/**
+ * Passwords: scrypt, built into Node, run on the thread pool so a crowd signing in never blocks the
+ * server (the load test showed pure-JS bcrypt queueing every request behind each login).
+ * Parameters follow OWASP's scrypt equivalents (N=2^14, r=8, p=5): about 16 MB per hash.
+ * Format: scrypt$N$r$p$salt$hash (base64url). Older bcrypt hashes still verify and are upgraded on sign-in.
+ */
+const SCRYPT = { N: 2 ** 14, r: 8, p: 5, keylen: 64 };
+const SCRYPT_PREFIX = ['scrypt', SCRYPT.N, SCRYPT.r, SCRYPT.p].join('$') + '$';
+
+function scryptAsync(pw: string, salt: Buffer, o: { N: number; r: number; p: number }, keylen: number) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scrypt(pw, salt, keylen, { N: o.N, r: o.r, p: o.p, maxmem: 256 * o.N * o.r }, (err, key) => (err ? reject(err) : resolve(key)));
+  });
+}
+
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(password, salt, SCRYPT, SCRYPT.keylen);
+  return SCRYPT_PREFIX + [salt.toString('base64url'), key.toString('base64url')].join('$');
+}
+
+export async function verifyPassword(password: string, hash: string) {
+  if (hash.startsWith('scrypt$')) {
+    const [, n, r, p, salt, expected] = hash.split('$');
+    const want = Buffer.from(expected ?? '', 'base64url');
+    if (!want.length) return false;
+    const got = await scryptAsync(password, Buffer.from(salt, 'base64url'), { N: Number(n), r: Number(r), p: Number(p) }, want.length);
+    return timingSafeEqual(got, want);
+  }
+  return bcrypt.compare(password, hash);
+}
+
+/** True for hashes made before the switch to scrypt (or with other settings): rehash after a good sign-in. */
+export const needsRehash = (hash: string) => !hash.startsWith(SCRYPT_PREFIX);
 
 /** Random token for links (email verification, password reset); only its SHA-256 is stored. */
 export function createOneTimeToken() {

@@ -1,0 +1,396 @@
+{
+  "when": "2026-11-16T10:44:02.853Z",
+  "seconds": 12,
+  "results": [
+    {
+      "scenario": "site: home page (HTML)",
+      "users": 10,
+      "requests": 16769,
+      "perSecond": 1397,
+      "p50": 5,
+      "p95": 16,
+      "p99": 33,
+      "errors": 0,
+      "codes": {
+        "200": 16769
+      }
+    },
+    {
+      "scenario": "site: home page (HTML)",
+      "users": 50,
+      "requests": 25314,
+      "perSecond": 2110,
+      "p50": 20,
+      "p95": 43,
+      "p99": 65,
+      "errors": 0,
+      "codes": {
+        "200": 25314
+      }
+    },
+    {
+      "scenario": "site: home page (HTML)",
+      "users": 100,
+      "requests": 23223,
+      "perSecond": 1935,
+      "p50": 43,
+      "p95": 101,
+      "p99": 152,
+      "errors": 0,
+      "codes": {
+        "200": 23223
+      }
+    },
+    {
+      "scenario": "site: home page (HTML)",
+      "users": 200,
+      "requests": 16131,
+      "perSecond": 1344,
+      "p50": 137,
+      "p95": 230,
+      "p99": 412,
+      "errors": 0,
+      "codes": {
+        "200": 16131
+      }
+    },
+    {
+      "scenario": "home: summary numbers",
+      "users": 10,
+      "requests": 21427,
+      "perSecond": 1786,
+      "p50": 5,
+      "p95": 11,
+      "p99": 30,
+      "errors": 0,
+      "codes": {
+        "200": 21427
+      }
+    },
+    {
+      "scenario": "home: summary numbers",
+      "users": 50,
+      "requests": 25539,
+      "perSecond": 2128,
+      "p50": 20,
+      "p95": 46,
+      "p99": 72,
+      "errors": 0,
+      "codes": {
+        "200": 25539
+      }
+    },
+    {
+      "scenario": "home: summary numbers",
+      "users": 100,
+      "requests": 24550,
+      "perSecond": 2046,
+      "p50": 41,
+      "p95": 87,
+      "p99": 146,
+      "errors": 0,
+      "codes": {
+        "200": 24550
+      }
+    },
+    {
+      "scenario": "home: summary numbers",
+      "users": 200,
+      "requests": 28674,
+      "perSecond": 2390,
+      "p50": 78,
+      "p95": 121,
+      "p99": 147,
+      "errors": 0,
+      "codes": {
+        "200": 28674
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 10,
+      "requests": 541,
+      "perSecond": 45,
+      "p50": 213,
+      "p95": 292,
+      "p99": 325,
+      "errors": 0,
+      "codes": {
+        "200": 541
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 50,
+      "requests": 617,
+      "perSecond": 51,
+      "p50": 1031,
+      "p95": 1199,
+      "p99": 1226,
+      "errors": 0,
+      "codes": {
+        "200": 617
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 100,
+      "requests": 654,
+      "perSecond": 55,
+      "p50": 1999,
+      "p95": 3058,
+      "p99": 3220,
+      "errors": 0,
+      "codes": {
+        "200": 654
+      }
+    },
+    {
+      "scenario": "public map: up to 1000 reports",
+      "users": 200,
+      "requests": 716,
+      "perSecond": 60,
+      "p50": 3901,
+      "p95": 5768,
+      "p99": 5876,
+      "errors": 0,
+      "codes": {
+        "200": 716
+      }
+    },
+    {
+      "scenario": "public statistics (90 days)",
+      "users": 10,
+      "requests": 19795,
+      "perSecond": 1650,
+      "p50": 5,
+      "p95": 13,
+      "p99": 22,
+      "errors": 0,
+      "codes": {
+        "200": 19795
+      }
+    },
+    {
+      "scenario": "public statistics (90 days)",
+      "users": 50,
+      "requests": 21211,
+      "perSecond": 1768,
+      "p50": 26,
+      "p95": 46,
+      "p99": 61,
+      "errors": 0,
+      "codes": {
+        "200": 21211
+      }
+    },
+    {
+      "scenario": "public statistics (90 days)",
+      "users": 100,
+      "requests": 12005,
+      "perSecond": 1000,
+      "p50": 90,
+      "p95": 190,
+      "p99": 322,
+      "errors": 0,
+      "codes": {
+        "200": 12005
+      }
+    },
+    {
+      "scenario": "public statistics (90 days)",
+      "users": 200,
+      "requests": 12129,
+      "perSecond": 1011,
+      "p50": 171,
+      "p95": 365,
+      "p99": 698,
+      "errors": 0,
+      "codes": {
+        "200": 12129
+      }
+    },
+    {
+      "scenario": "sign in (password check)",
+      "users": 5,
+      "requests": 71,
+      "perSecond": 6,
+      "p50": 792,
+      "p95": 1446,
+      "p99": 1737,
+      "errors": 0,
+      "codes": {
+        "200": 71
+      }
+    },
+    {
+      "scenario": "sign in (password check)",
+      "users": 20,
+      "requests": 92,
+      "perSecond": 8,
+      "p50": 3076,
+      "p95": 3512,
+      "p99": 3626,
+      "errors": 0,
+      "codes": {
+        "200": 92
+      }
+    },
+    {
+      "scenario": "sign in (password check)",
+      "users": 50,
+      "requests": 122,
+      "perSecond": 10,
+      "p50": 7606,
+      "p95": 8362,
+      "p99": 8567,
+      "errors": 0,
+      "codes": {
+        "200": 122
+      }
+    },
+    {
+      "scenario": "citizen: my reports",
+      "users": 10,
+      "requests": 526,
+      "perSecond": 44,
+      "p50": 126,
+      "p95": 215,
+      "p99": 5172,
+      "errors": 0,
+      "codes": {
+        "200": 526
+      }
+    },
+    {
+      "scenario": "citizen: my reports",
+      "users": 50,
+      "requests": 984,
+      "perSecond": 82,
+      "p50": 612,
+      "p95": 753,
+      "p99": 797,
+      "errors": 0,
+      "codes": {
+        "200": 984
+      }
+    },
+    {
+      "scenario": "citizen: my reports",
+      "users": 100,
+      "requests": 819,
+      "perSecond": 68,
+      "p50": 1445,
+      "p95": 2171,
+      "p99": 2389,
+      "errors": 0,
+      "codes": {
+        "200": 819
+      }
+    },
+    {
+      "scenario": "citizen: my reports",
+      "users": 200,
+      "requests": 820,
+      "perSecond": 68,
+      "p50": 3031,
+      "p95": 3666,
+      "p99": 3814,
+      "errors": 0,
+      "codes": {
+        "200": 820
+      }
+    },
+    {
+      "scenario": "reviewer: review queue",
+      "users": 10,
+      "requests": 696,
+      "perSecond": 58,
+      "p50": 166,
+      "p95": 250,
+      "p99": 284,
+      "errors": 0,
+      "codes": {
+        "200": 696
+      }
+    },
+    {
+      "scenario": "reviewer: review queue",
+      "users": 50,
+      "requests": 669,
+      "perSecond": 56,
+      "p50": 893,
+      "p95": 1167,
+      "p99": 1277,
+      "errors": 0,
+      "codes": {
+        "200": 669
+      }
+    },
+    {
+      "scenario": "reviewer: review queue",
+      "users": 100,
+      "requests": 602,
+      "perSecond": 50,
+      "p50": 2132,
+      "p95": 2409,
+      "p99": 2533,
+      "errors": 0,
+      "codes": {
+        "200": 602
+      }
+    },
+    {
+      "scenario": "reviewer: review queue",
+      "users": 200,
+      "requests": 748,
+      "perSecond": 62,
+      "p50": 3856,
+      "p95": 4246,
+      "p99": 4417,
+      "errors": 0,
+      "codes": {
+        "200": 748
+      }
+    },
+    {
+      "scenario": "send a report with a photo",
+      "users": 5,
+      "requests": 66,
+      "perSecond": 6,
+      "p50": 870,
+      "p95": 1351,
+      "p99": 1932,
+      "errors": 0,
+      "codes": {
+        "201": 66
+      }
+    },
+    {
+      "scenario": "send a report with a photo",
+      "users": 10,
+      "requests": 46,
+      "perSecond": 4,
+      "p50": 3044,
+      "p95": 4100,
+      "p99": 4876,
+      "errors": 0,
+      "codes": {
+        "201": 46
+      }
+    },
+    {
+      "scenario": "send a report with a photo",
+      "users": 20,
+      "requests": 60,
+      "perSecond": 5,
+      "p50": 4382,
+      "p95": 5012,
+      "p99": 5205,
+      "errors": 0,
+      "codes": {
+        "201": 60
+      }
+    }
+  ]
+}

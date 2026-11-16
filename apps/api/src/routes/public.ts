@@ -6,6 +6,7 @@ import { prisma } from '../db.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 import { audit } from '../lib/audit.ts';
+import { cachedJson } from '../lib/cache.ts';
 import { sha256 } from '../lib/auth.ts';
 import { uploadAudio, uploadImages } from '../lib/upload.ts';
 import { createReport, publicView, reportInclude } from '../services/reports.ts';
@@ -28,14 +29,17 @@ publicRouter.get('/categories', async (_req, res) => {
 /** Headline numbers for the home page. */
 publicRouter.get('/stats/summary', async (_req, res) => {
   const visible = { isPubliclyVisible: true };
-  const [reports, verified, closed, organizations, areas] = await Promise.all([
-    prisma.report.count({ where: visible }),
-    prisma.report.count({ where: { ...visible, status: 'VERIFIED' } }),
-    prisma.report.count({ where: { ...visible, status: 'CLOSED' } }),
-    prisma.organization.count({ where: { status: 'ACTIVE', isPublic: true } }),
-    prisma.area.count(),
-  ]);
-  res.json({ reports, verified, closed, organizations, areas });
+  res.setHeader('Cache-Control', 'public, max-age=30');
+  res.type('json').send(await cachedJson('public:summary', 30_000, async () => {
+    const [reports, verified, closed, organizations, areas] = await Promise.all([
+      prisma.report.count({ where: visible }),
+      prisma.report.count({ where: { ...visible, status: 'VERIFIED' } }),
+      prisma.report.count({ where: { ...visible, status: 'CLOSED' } }),
+      prisma.organization.count({ where: { status: 'ACTIVE', isPublic: true } }),
+      prisma.area.count(),
+    ]);
+    return { reports, verified, closed, organizations, areas };
+  }));
 });
 
 /**
@@ -44,13 +48,17 @@ publicRouter.get('/stats/summary', async (_req, res) => {
  */
 publicRouter.get('/stats', async (req, res) => {
   const q = rangeQuery.parse(req.query);
-  const range = parseRange(q.from, q.to);
-  const [stats, received] = await Promise.all([
-    analytics({ isPubliclyVisible: true }, range),
-    prisma.report.count({ where: { createdAt: { gte: range.from, lte: range.to } } }),
-  ]);
+  // Keyed on what was asked (the dates as written), so "the last 90 days" is shared by everyone for a minute.
+  const key = `public:stats:${String(req.query.from ?? '')}:${String(req.query.to ?? '')}`;
   res.set('Cache-Control', 'public, max-age=300');
-  res.json({ ...stats, byArea: stats.byArea.filter((a) => a.id !== null), received, ai: undefined, reviewers: undefined });
+  res.type('json').send(await cachedJson(key, 60_000, async () => {
+    const range = parseRange(q.from, q.to);
+    const [stats, received] = await Promise.all([
+      analytics({ isPubliclyVisible: true }, range),
+      prisma.report.count({ where: { createdAt: { gte: range.from, lte: range.to } } }),
+    ]);
+    return { ...stats, byArea: stats.byArea.filter((a) => a.id !== null), received, ai: undefined, reviewers: undefined };
+  }));
 });
 
 publicRouter.get('/organizations', async (_req, res) => {
@@ -78,19 +86,34 @@ publicRouter.get('/reports', async (req, res) => {
     to: z.coerce.date().optional(),
   }).parse(req.query);
   const box = q.bbox?.split(',').map(Number);
-  const rows = await prisma.report.findMany({
-    where: {
-      isPubliclyVisible: true,
-      status: q.status ?? { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] },
-      ...(q.category ? { category: { code: q.category } } : {}),
-      ...(q.from || q.to ? { observedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
-      ...(box ? { publicLongitude: { gte: box[0], lte: box[2] }, publicLatitude: { gte: box[1], lte: box[3] } } : {}),
-    },
-    include: { ...reportInclude, analyses: { select: { containsPeople: true } } },
-    orderBy: { createdAt: 'desc' },
-    take: 1000,
-  });
-  res.json({ reports: rows.map(publicView) });
+  // Only what a map marker and the list beside it show; photos, "after" photos and ratings belong to
+  // the report's own page. Cached for 20 s: a crowd opening the map costs one query, not one each.
+  res.setHeader('Cache-Control', 'public, max-age=20');
+  res.type('json').send(await cachedJson(`public:map:${JSON.stringify(q)}`, 20_000, async () => {
+    const rows = await prisma.report.findMany({
+      where: {
+        isPubliclyVisible: true,
+        status: q.status ?? { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] },
+        ...(q.category ? { category: { code: q.category } } : {}),
+        ...(q.from || q.to ? { observedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
+        ...(box ? { publicLongitude: { gte: box[0], lte: box[2] }, publicLatitude: { gte: box[1], lte: box[3] } } : {}),
+      },
+      select: {
+        reference: true, status: true, summary: true, description: true, severity: true, publicLatitude: true, publicLongitude: true,
+        confirmationsCount: true, observedAt: true, createdAt: true,
+        category: reportInclude.category, area: { select: { name: true, type: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 1000,
+    });
+    return {
+      reports: rows.map((r) => ({
+        reference: r.reference, status: r.status, summary: r.summary ?? r.description.slice(0, 160), category: r.category, severity: r.severity,
+        latitude: Number(r.publicLatitude), longitude: Number(r.publicLongitude), area: r.area,
+        confirmationsCount: r.confirmationsCount, observedAt: r.observedAt, createdAt: r.createdAt,
+      })),
+    };
+  }));
 });
 
 publicRouter.get('/reports/:reference', async (req, res) => {
