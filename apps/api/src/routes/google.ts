@@ -17,7 +17,7 @@ import jwt from 'jsonwebtoken';
 import { config, isProduction } from '../config.ts';
 import { prisma } from '../db.ts';
 import { audit } from '../lib/audit.ts';
-import { hashPassword, loadSessionUser, nextSecond, requireAuth, setSessionCookie } from '../lib/auth.ts';
+import { hashPassword, loadSessionUser, nextSecond, requireAuth, setMfaCookie, setSessionCookie } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 
@@ -140,6 +140,13 @@ googleRouter.get('/callback', async (req, res) => {
     }
   }
   if (user.status !== 'ACTIVE') { fail('suspended'); return; }
+  // Google proves the email, not the second step: an account with an authenticator still needs its code.
+  if (user.totpEnabledAt) {
+    setMfaCookie(res, user.id, flow.remember, flow.next);
+    await audit(req, 'auth.mfaChallenge', 'User', user.id, null, { via: 'google' });
+    res.redirect(`/login?mfa=1`);
+    return;
+  }
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   setSessionCookie(res, user.id, flow.remember, cutoff?.seconds);
   req.user = (await loadSessionUser(user.id)) ?? undefined;

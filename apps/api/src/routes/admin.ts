@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { config } from '../config.ts';
 import { prisma } from '../db.ts';
-import type { Prisma } from '../generated/prisma/client.ts';
+import { Prisma } from '../generated/prisma/client.ts';
 import { audit } from '../lib/audit.ts';
 import { createOneTimeToken, requireAdmin } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
@@ -79,7 +79,7 @@ adminRouter.get('/users', async (req, res) => {
     prisma.user.findMany({
       where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * 20, take: 20,
       select: {
-        id: true, name: true, email: true, phone: true, role: true, status: true, emailVerifiedAt: true, lastLoginAt: true, createdAt: true,
+        id: true, name: true, email: true, phone: true, role: true, status: true, emailVerifiedAt: true, lastLoginAt: true, createdAt: true, totpEnabledAt: true,
         memberships: { select: { role: true, status: true, organization: { select: { id: true, name: true } } } },
         _count: { select: { reports: true } },
       },
@@ -101,6 +101,21 @@ adminRouter.patch('/users/:id', async (req, res) => {
   const user = await prisma.user.update({ where: { id }, data: input, select: { id: true, role: true, status: true } });
   await audit(req, 'user.update', 'User', id, { role: before.role, status: before.status }, user);
   res.json({ user });
+});
+
+/**
+ * A user lost the phone with their authenticator: an admin turns two-step sign-in off for them, so they
+ * can sign in with their password and set it up again. Audited, and the user is told by email.
+ */
+adminRouter.post('/users/:id/reset-2fa', async (req, res) => {
+  const id = idParam.parse(req.params.id);
+  if (id === req.user!.id) throw HttpError.conflict('admin.notYourself');
+  const before = await prisma.user.findUnique({ where: { id }, select: { email: true, name: true, totpEnabledAt: true } });
+  if (!before) throw HttpError.notFound();
+  await prisma.user.update({ where: { id }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecoveryCodes: Prisma.DbNull } });
+  await audit(req, 'user.mfaReset', 'User', id, { twoFactor: !!before.totpEnabledAt }, { twoFactor: false });
+  await sendMail({ to: before.email, subject: 'أُعيد ضبط التحقق بخطوتين في بلّغ', text: `مرحباً ${before.name}، أوقف مدير النظام التحقق بخطوتين على حسابك بناءً على طلبك. ادخل بكلمة المرور ثم فعّله من جديد من صفحة الأمان.` });
+  res.json({ ok: true });
 });
 
 /** Deletes an account (its reports stay as anonymous records). Admins are demoted first; never yourself. */
@@ -297,6 +312,8 @@ const settingsSchema = z.object({
     .refine((w) => Object.values(w).some((x) => x > 0), 'validation.weightsZero'),
   'priority.recencyDays': z.number().int().min(1).max(365),
   'privacy.publicRoundingMeters': z.number().int().min(50).max(1000),
+  'privacy.campRoundingMeters': z.number().int().min(50).max(2000),
+  'privacy.publicDelayMinutes': z.number().int().min(0).max(1440),
   'reports.maxPerHour': z.number().int().min(1).max(100),
   'reports.allowGuests': z.boolean(),
   'ai.minConfidence': z.number().min(0).max(1),

@@ -26,6 +26,7 @@ import {
   requireAuth,
   revokeSession,
   SESSION_COOKIE,
+  setMfaCookie,
   setSessionCookie,
   sha256,
   verifyPassword,
@@ -92,6 +93,14 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
 
   // An older (bcrypt) hash is replaced with scrypt now that we know the password.
   const rehash = needsRehash(user.passwordHash) ? { passwordHash: await hashPassword(input.password) } : {};
+  // Two-step sign-in: the password was right, but the session waits for the code from the app.
+  if (user.totpEnabledAt) {
+    if (rehash.passwordHash) await prisma.user.update({ where: { id: user.id }, data: rehash });
+    setMfaCookie(res, user.id, input.remember);
+    await audit(req, 'auth.mfaChallenge', 'User', user.id);
+    res.json({ mfaRequired: true });
+    return;
+  }
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), ...rehash } });
   setSessionCookie(res, user.id, input.remember);
   req.user = (await loadSessionUser(user.id)) ?? undefined;

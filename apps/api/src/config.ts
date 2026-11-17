@@ -36,6 +36,14 @@ const envSchema = z.object({
   TWILIO_FROM: z.string().optional().default(''),
   // A safety cap on paid messages per day, whatever happens.
   SMS_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
+  // Where vulnerabilities are reported (/.well-known/security.txt).
+  SECURITY_CONTACT: z.string().default('security@balligh.app'),
+  // Two-step sign-in. "required": admins, reviewers and organization admins keep no staff powers until
+  // they turn it on. Empty = required in production, optional elsewhere.
+  STAFF_2FA: z.enum(['required', 'optional', '']).optional().default(''),
+  // 32 random bytes in base64 that encrypt the authenticator secrets in the database
+  // (openssl rand -base64 32). Empty = derived from JWT_SECRET. Never change it after launch.
+  TOTP_ENCRYPTION_KEY: z.string().optional().default('').refine((v) => !v || Buffer.from(v, 'base64').length === 32, 'TOTP_ENCRYPTION_KEY must be 32 bytes in base64'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -46,3 +54,4 @@ if (!parsed.success) {
 
 export const config = parsed.data;
 export const isProduction = config.NODE_ENV === 'production';
+if (!config.STAFF_2FA) config.STAFF_2FA = isProduction ? 'required' : 'optional';

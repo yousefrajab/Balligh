@@ -12,7 +12,7 @@ import { notify, notifyTeam } from './notifications.ts';
 import { boundingBox, distanceMeters, pointInGeoJson, roundForPublic } from './geo.ts';
 import { storeReportImage, UPLOAD_ROOT, type StoredImage } from './images.ts';
 import { computePriority } from './priority.ts';
-import { getSettings } from './settings.ts';
+import { getSettings, type Settings } from './settings.ts';
 import { resolutionView } from './resolution.ts';
 
 /** Statuses that still need attention (used for "nearby open reports" and duplicates). */
@@ -54,8 +54,8 @@ export async function createReport(user: SessionUser | null, input: CreateReport
   const images: StoredImage[] = [];
   for (const file of files) images.push(await storeReportImage(file));
 
-  const pub = roundForPublic(input.latitude, input.longitude, settings['privacy.publicRoundingMeters']);
   const area = await findArea(input.latitude, input.longitude);
+  const pub = roundForPublic(input.latitude, input.longitude, publicGridMeters(settings, area?.type));
 
   const report = await prisma.$transaction(async (tx) => {
     const created = await tx.report.create({
@@ -102,6 +102,15 @@ export async function createReport(user: SessionUser | null, input: CreateReport
  * Areas may nest (a camp inside a city): the smallest containing area wins, so the more specific one
  * decides who reviews the report and how sensitive the location is.
  */
+/** The public grid for a place: coarser inside camps and displacement sites (tents are metres apart). */
+export function publicGridMeters(settings: Pick<Settings, 'privacy.publicRoundingMeters' | 'privacy.campRoundingMeters'>, areaType?: string | null) {
+  const base = settings['privacy.publicRoundingMeters'];
+  return areaType === 'CAMP' || areaType === 'DISPLACEMENT_SITE' ? Math.max(base, settings['privacy.campRoundingMeters']) : base;
+}
+
+/** Public times are given to the hour: the minute a report was sent says when someone stood there. */
+export const toHour = (d: Date) => new Date(Math.floor(d.getTime() / 3_600_000) * 3_600_000);
+
 export async function findArea(lat: number, lng: number) {
   const candidates = await prisma.area.findMany({
     where: { minLat: { lte: lat }, maxLat: { gte: lat }, minLng: { lte: lng }, maxLng: { gte: lng } },
@@ -302,8 +311,8 @@ export function publicView(r: FullReport & { analyses?: { containsPeople: boolea
     longitude: Number(r.publicLongitude),
     area: r.area ? { name: r.area.name, type: r.area.type } : null,
     confirmationsCount: r.confirmationsCount,
-    observedAt: r.observedAt,
-    createdAt: r.createdAt,
+    observedAt: toHour(r.observedAt),
+    createdAt: toHour(r.createdAt),
     images: peopleSeen ? [] : imageUrls(r),
     ...resolutionView(r, { publicView: true }),
   };

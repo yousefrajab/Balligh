@@ -163,6 +163,13 @@ export const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),
 });
 
+/** Two-step sign-in: a 6-digit code from the app, or a recovery code such as "K7Q2M-XR4TZ". */
+export const twoFactorCodeSchema = z.object({
+  code: z.string().trim().min(6, 'validation.otp').max(20, 'validation.otp'),
+});
+export const twoFactorSetupSchema = z.object({ password: z.string().optional() });
+export const twoFactorDisableSchema = twoFactorCodeSchema.extend({ password: z.string().optional() });
+
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, 'validation.required'),
 });

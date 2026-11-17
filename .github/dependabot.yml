@@ -1,0 +1,18 @@
+# GitHub opens a pull request when a library we use gets a security fix (or a new version), so the
+# site never sits on a known vulnerability. CI runs every test on each one before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: saturday }
+    open-pull-requests-limit: 5
+    groups:
+      # Small updates together in one pull request; security fixes always come on their own at once.
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: monthly }

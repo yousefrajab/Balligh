@@ -9,13 +9,18 @@ import { audit } from '../lib/audit.ts';
 import { cachedJson } from '../lib/cache.ts';
 import { sha256 } from '../lib/auth.ts';
 import { uploadAudio, uploadImages } from '../lib/upload.ts';
-import { createReport, publicView, reportInclude } from '../services/reports.ts';
+import { createReport, publicView, reportInclude, toHour } from '../services/reports.ts';
 import { getSettings } from '../services/settings.ts';
 import { draftForPhotos, draftForVoice, feedbackSchema, parseReportForm } from './reports.ts';
 import { resolutionView, submitFeedback } from '../services/resolution.ts';
 
 /** Endpoints for visitors (no sign-in). Only published, anonymised information. */
 export const publicRouter = Router();
+
+/** Reports newer than this stay off the public map (privacy.publicDelayMinutes): never "someone is here now". */
+async function publicCutoff() {
+  return new Date(Date.now() - (await getSettings())['privacy.publicDelayMinutes'] * 60_000);
+}
 
 publicRouter.get('/categories', async (_req, res) => {
   const categories = await prisma.category.findMany({
@@ -93,6 +98,7 @@ publicRouter.get('/reports', async (req, res) => {
     const rows = await prisma.report.findMany({
       where: {
         isPubliclyVisible: true,
+        createdAt: { lte: await publicCutoff() },
         status: q.status ?? { in: ['VERIFIED', 'IN_PROGRESS', 'CLOSED'] },
         ...(q.category ? { category: { code: q.category } } : {}),
         ...(q.from || q.to ? { observedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
@@ -110,7 +116,7 @@ publicRouter.get('/reports', async (req, res) => {
       reports: rows.map((r) => ({
         reference: r.reference, status: r.status, summary: r.summary ?? r.description.slice(0, 160), category: r.category, severity: r.severity,
         latitude: Number(r.publicLatitude), longitude: Number(r.publicLongitude), area: r.area,
-        confirmationsCount: r.confirmationsCount, observedAt: r.observedAt, createdAt: r.createdAt,
+        confirmationsCount: r.confirmationsCount, observedAt: toHour(r.observedAt), createdAt: toHour(r.createdAt),
       })),
     };
   }));
@@ -119,7 +125,7 @@ publicRouter.get('/reports', async (req, res) => {
 publicRouter.get('/reports/:reference', async (req, res) => {
   const reference = z.string().regex(/^BL-\d{4}-\d{6}$/).parse(req.params.reference);
   const report = await prisma.report.findFirst({
-    where: { reference, isPubliclyVisible: true },
+    where: { reference, isPubliclyVisible: true, createdAt: { lte: await publicCutoff() } },
     include: { ...reportInclude, analyses: { select: { containsPeople: true } } },
   });
   if (!report) throw HttpError.notFound('reports.notFound');

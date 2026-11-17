@@ -10,6 +10,13 @@ export const DEFAULT_SETTINGS = {
   'priority.weights': { severity: 40, category: 20, confirmations: 15, recency: 15, location: 10 },
   'priority.recencyDays': 30,
   'privacy.publicRoundingMeters': 100,
+  /**
+   * Inside camps and displacement sites, where tents stand a few metres apart, a 100 m cell can still
+   * point at a handful of families: the public position there uses this coarser grid.
+   */
+  'privacy.campRoundingMeters': 250,
+  /** A report appears on the public map only after this many minutes, so it never shows where someone is right now. */
+  'privacy.publicDelayMinutes': 60,
   'reports.maxPerHour': 10,
   /** Visitors may report without an account (research doc FR-03); limited per network address. */
   'reports.allowGuests': true,

@@ -21,6 +21,7 @@ import { reportsRouter } from './routes/reports.ts';
 import { reviewRouter } from './routes/review.ts';
 import { channelsRouter, telegramWebhook } from './routes/channels.ts';
 import { googleRouter } from './routes/google.ts';
+import { twoFactorRouter } from './routes/twoFactor.ts';
 import { UPLOAD_ROOT } from './services/images.ts';
 
 /** Builds the Express app (no listening), so tests can call it directly. */
@@ -56,9 +57,27 @@ export function createApp() {
     // HTTPS only, remembered by browsers for 180 days (production only: localhost has no certificate).
     strictTransportSecurity: isProduction ? { maxAge: 180 * 24 * 3600, includeSubDomains: true } : false,
   }));
+  // Powerful browser features only for this site, and only the ones it uses (photo, voice, GPS, share).
+  // Anything embedded or injected cannot ask for them; the rest (payment, USB, sensors…) are off.
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), web-share=(self), fullscreen=(self), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), browsing-topics=(), interest-cohort=()');
+    next();
+  });
   app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+
+  // RFC 9116: where a security researcher reports a vulnerability (and in which languages).
+  app.get('/.well-known/security.txt', (_req, res) => {
+    const expires = new Date(Date.now() + 180 * 24 * 3600 * 1000).toISOString();
+    res.type('text/plain').send([
+      `Contact: mailto:${config.SECURITY_CONTACT}`,
+      `Expires: ${expires}`,
+      'Preferred-Languages: ar, en',
+      `Canonical: ${config.WEB_ORIGIN}/.well-known/security.txt`,
+      '',
+    ].join('\n'));
+  });
 
   const api = express.Router();
 
@@ -78,6 +97,7 @@ export function createApp() {
   });
 
   api.use('/auth/google', googleRouter);
+  api.use('/auth/2fa', twoFactorRouter);
   api.use('/auth', authRouter);
   api.use('/public', publicRouter);
   api.use('/reports', reportsRouter);

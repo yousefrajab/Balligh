@@ -39,6 +39,8 @@ export const en: Dict<typeof ar> = {
     backToLogin: 'Back to sign in', missingToken: 'The link is incomplete. Open it directly from the email.',
     devAccounts: 'Demo accounts',
     sessionNote: 'For your safety, the session ends after 30 minutes of inactivity and when the browser closes.',
+    invalidMfaCode: 'Wrong code, or it was already used. Wait for the next code in the app and try again.', mfaExpired: 'The time to enter the code ran out. Sign in again.',
+    mfaAlreadyOn: 'Two-step sign-in is already on for your account.', mfaNoSetup: 'Start the setup first to show the QR code.',
     invalidCredentials: 'Wrong email or password.',
     emailTaken: 'This email is already registered. Try signing in.',
     suspended: 'This account is suspended. Contact the platform administrators.',

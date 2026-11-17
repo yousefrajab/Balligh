@@ -1,5 +1,5 @@
 /** Shared building blocks. Styling uses the design tokens from index.css (surface, line, ink, muted, brand). */
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2, Moon, Sun, X, type LucideIcon, Languages } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Eye, EyeOff, Info, Loader2, Moon, Sun, X, type LucideIcon, Languages } from 'lucide-react';
 import {
   forwardRef, useEffect, useId, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
@@ -118,6 +118,7 @@ const alertTones = {
   error: { cls: 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200', Icon: AlertCircle },
   success: { cls: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200', Icon: CheckCircle2 },
   info: { cls: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200', Icon: Info },
+  warning: { cls: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100', Icon: AlertTriangle },
 };
 
 export function Alert({ tone = 'info', children }: { tone?: keyof typeof alertTones; children: ReactNode }) {

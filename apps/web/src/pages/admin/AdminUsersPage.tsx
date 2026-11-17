@@ -1,16 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MailCheck, Search, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX } from 'lucide-react';
+import { MailCheck, Search, ShieldCheck, ShieldOff, Smartphone, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert, Button, Card, cx, Modal, PageHeader, TextField } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
-import { del, get, patch } from '../../lib/api';
+import { del, get, patch, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { dateFormat, errorText, numberFormat, t, tr } from '../../i18n';
 
 type User = {
   id: number; name: string; email: string; phone: string | null; role: 'USER' | 'ADMIN'; status: 'ACTIVE' | 'SUSPENDED';
-  emailVerifiedAt: string | null; lastLoginAt: string | null; createdAt: string; reportsCount: number; isMe: boolean;
+  emailVerifiedAt: string | null; lastLoginAt: string | null; createdAt: string; reportsCount: number; isMe: boolean; totpEnabledAt: string | null;
   memberships: { role: string; status: string; organization: { id: number; name: string } }[];
 };
 
@@ -37,6 +37,11 @@ export function AdminUsersPage() {
 
   const qs = new URLSearchParams({ page: String(page), ...(params.get('q') ? { search: params.get('q')! } : {}), ...(role ? { role } : {}), ...(status ? { status } : {}) });
   const q = useQuery({ queryKey: ['admin', 'users', qs.toString()], queryFn: () => get<{ users: User[]; total: number; pageSize: number }>(`/admin/users?${qs}`), placeholderData: keepPreviousData });
+  const resetMfa = useMutation({
+    mutationFn: (id: number) => post(`/admin/users/${id}/reset-2fa`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'users'] }),
+    meta: { success: tr('أُوقف التحقق بخطوتين لهذا الحساب، وأُبلغ صاحبه بالبريد.') },
+  });
   const change = useMutation({
     meta: { success: tr('حُفظ التغيير على الحساب.') },
     mutationFn: ({ id, ...body }: { id: number; role?: string; status?: string }) => patch(`/admin/users/${id}`, body),
@@ -100,6 +105,7 @@ export function AdminUsersPage() {
                           </span>
                         ))}
                         {u.role !== 'ADMIN' && !u.memberships.length && <span className="text-xs text-muted">{t('roles.USER')}</span>}
+                        {u.totpEnabledAt && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" title={tr('التحقق بخطوتين مفعّل')}><Smartphone className="size-3" />{' '}2FA</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 tabular-nums">{numberFormat.format(u.reportsCount)}</td>
@@ -113,6 +119,10 @@ export function AdminUsersPage() {
                           {u.status === 'ACTIVE'
                             ? <Button size="sm" variant="ghost" title={tr('إيقاف الحساب')} className="hover:text-red-600" onClick={() => confirm(tr('إيقاف حساب {0}؟ سيُسجَّل خروجه فوراً.', u.name)) && change.mutate({ id: u.id, status: 'SUSPENDED' })}><UserX className="size-4" /></Button>
                             : <Button size="sm" variant="ghost" title={tr('إعادة تفعيل')} onClick={() => change.mutate({ id: u.id, status: 'ACTIVE' })}><UserCheck className="size-4" /></Button>}
+                          {u.totpEnabledAt && (
+                            <Button size="sm" variant="ghost" title={tr('إعادة ضبط التحقق بخطوتين (فقد جواله)')} aria-label={tr('إعادة ضبط التحقق بخطوتين (فقد جواله)')}
+                              onClick={() => confirm(tr('إيقاف التحقق بخطوتين عن {0}؟ افعل هذا فقط إن تأكدت أنه صاحب الحساب وفقد جواله. سيصله بريد بذلك.', u.name)) && resetMfa.mutate(u.id)}><Smartphone className="size-4" /></Button>
+                          )}
                           {u.role !== 'ADMIN' && (
                             <Button size="sm" variant="ghost" title={tr('حذف الحساب')} aria-label={tr('حذف الحساب')} className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" onClick={() => setToDelete(u)}><Trash2 className="size-4" /></Button>
                           )}

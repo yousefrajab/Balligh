@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, LayoutDashboard, ListChecks, LogOut, Map, Menu, MessagesSquare, PlusCircle, ScrollText, Settings, Tags, Trash2, type LucideIcon, User, Users, X } from 'lucide-react';
+import { BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, LayoutDashboard, ListChecks, LogOut, Map, Menu, MessagesSquare, PlusCircle, ScrollText, Settings, ShieldAlert, Tags, Trash2, type LucideIcon, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
@@ -162,6 +162,15 @@ export function AppLayout() {
         </div>
       </header>
       <OutboxBanner />
+      {session.user?.twoFactorSetupRequired && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1">
+            <ShieldAlert className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1">{tr('لحماية بلاغات الناس، أدوات فريق العمل تحتاج التحقق بخطوتين. فعّله مرة واحدة ويعود كل شيء.')}</span>
+            <Link to="/app/profile#two-factor" className="font-semibold underline">{tr('فعّله الآن')}</Link>
+          </div>
+        </div>
+      )}
 
       <main id="main" className="mx-auto max-w-6xl p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
         <PageOutlet />

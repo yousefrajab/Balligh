@@ -9,7 +9,7 @@ type Settings = {
   'duplicates.radiusMeters': number; 'duplicates.windowDays': number; 'duplicates.threshold': number;
   'duplicates.weights': { distance: number; time: number; category: number; text: number; image: number };
   'priority.weights': { severity: number; category: number; confirmations: number; recency: number; location: number };
-  'priority.recencyDays': number; 'privacy.publicRoundingMeters': number; 'reports.maxPerHour': number; 'reports.allowGuests': boolean; 'ai.minConfidence': number; 'experiments.requestsPerMinute': number;
+  'priority.recencyDays': number; 'privacy.publicRoundingMeters': number; 'privacy.campRoundingMeters': number; 'privacy.publicDelayMinutes': number; 'reports.maxPerHour': number; 'reports.allowGuests': boolean; 'ai.minConfidence': number; 'experiments.requestsPerMinute': number;
 };
 type Response = { settings: Settings; defaults: Settings; environment: { aiMode: 'live' | 'mock'; geminiModel: string } };
 
@@ -72,6 +72,8 @@ export function AdminSettingsPage() {
 
         <Section Icon={ShieldCheck} title={tr('الخصوصية والحماية')}>
           <NumberRow label={tr('تقريب الموقع العام')} unit={tr('م')} min={50} max={1000} step={10} value={form['privacy.publicRoundingMeters']} onChange={(v) => set('privacy.publicRoundingMeters', v)} />
+          <NumberRow label={tr('تقريب الموقع داخل المخيمات ومواقع النزوح')} unit={tr('م')} min={50} max={2000} step={10} value={form['privacy.campRoundingMeters']} onChange={(v) => set('privacy.campRoundingMeters', v)} />
+          <NumberRow label={tr('تأخير الظهور على الخريطة العامة')} unit={tr('دقيقة')} min={0} max={1440} step={5} value={form['privacy.publicDelayMinutes']} onChange={(v) => set('privacy.publicDelayMinutes', v)} />
           <NumberRow label={tr('حد البلاغات لكل مستخدم في الساعة')} min={1} max={100} value={form['reports.maxPerHour']} onChange={(v) => set('reports.maxPerHour', v)} />
           <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
             <input id="allow-guests" type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={form['reports.allowGuests']} onChange={(e) => set('reports.allowGuests', e.target.checked)}

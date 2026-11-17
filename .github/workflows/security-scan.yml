@@ -1,0 +1,72 @@
+# بلّغ — a weekly attack simulation: OWASP ZAP, the open-source scanner security teams use, probes the
+# running site (built exactly as in production) for the common web weaknesses: missing protections,
+# leaking headers, cookies without flags, cross-site scripting hints, information disclosure…
+#
+# It runs here on GitHub, never on the live site. The full report is kept as a download on the run
+# ("zap-report"), ready to attach to the project report. It does not fail the build: it informs.
+name: Security scan
+
+on:
+  schedule:
+    - cron: '0 3 * * 6' # every Saturday, 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: mysql://root:@localhost:3306/balligh_scan
+      JWT_SECRET: scan-only-secret-that-is-long-enough-for-the-config-check
+      NODE_ENV: production
+      PORT: '4000'
+      WEB_ORIGIN: http://localhost:4000
+      STATIC_DIR: ../web/dist
+      AI_MODE: mock
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: balligh_scan
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install and build as in production
+        run: |
+          npm ci --no-audit --no-fund
+          npm run db:generate -w @balligh/api
+          npm run build -w web
+      - name: Database with demo accounts
+        working-directory: apps/api
+        run: |
+          npx prisma migrate deploy
+          npx tsx prisma/seed.ts
+      - name: Start the site
+        working-directory: apps/api
+        run: |
+          nohup node --import tsx src/server.ts > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4000/api/v1/health && break; sleep 2; done
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: http://localhost:4000
+          # Findings that do not apply here (each with its reason) are listed in this file.
+          rules_file_name: .github/zap-rules.tsv
+          cmd_options: '-a -j'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-report
+      - name: Server log
+        if: always()
+        run: tail -50 apps/api/server.log

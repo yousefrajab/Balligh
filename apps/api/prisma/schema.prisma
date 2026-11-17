@@ -119,6 +119,14 @@ model User {
   passwordSet       Boolean    @default(true)
   /// A requested new email, applied only after its owner opens the link sent to it.
   pendingEmail      String?    @db.VarChar(191)
+  /// Two-step sign-in: the authenticator secret, AES-256-GCM encrypted (see src/lib/totp.ts).
+  /// Set during setup; active only once totpEnabledAt is set.
+  totpSecret        String?    @db.VarChar(255)
+  totpEnabledAt     DateTime?
+  /// The last 30-second step whose code was accepted: a code never works twice.
+  totpLastStep      Int?
+  /// SHA-256 of the unused recovery codes.
+  totpRecoveryCodes Json?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

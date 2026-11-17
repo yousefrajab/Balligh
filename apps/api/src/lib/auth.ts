@@ -1,6 +1,6 @@
 import { resolveNotificationPrefs, type NotificationPrefs } from '@balligh/shared';
 import bcrypt from 'bcryptjs';
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, hkdfSync, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { config, isProduction } from '../config.ts';
@@ -32,6 +32,13 @@ export type SessionUser = {
   googleLinked: boolean;
   /** A new email waiting for its owner to confirm it. */
   pendingEmail: string | null;
+  /** Two-step sign-in is on for this account. */
+  twoFactor: boolean;
+  /**
+   * Staff (admin, reviewer, organization admin) on a server that requires two-step sign-in, without it
+   * yet: the session carries no staff powers (role USER, no memberships) until they turn it on.
+   */
+  twoFactorSetupRequired: boolean;
 };
 
 declare module 'express-serve-static-core' {
@@ -103,6 +110,37 @@ export function setSessionCookie(res: Response, userId: number, remember = false
   });
 }
 
+// ───────── Between the password and the code ─────────
+
+/**
+ * After a correct password on an account with two-step sign-in, the browser gets this short-lived,
+ * signed note instead of a session. It is signed with its own key (derived from JWT_SECRET), so it can
+ * never pass for a session cookie, and it only lets its holder try codes for five minutes.
+ */
+export const MFA_COOKIE = 'balligh_mfa';
+const MFA_MINUTES = 5;
+const mfaKey = Buffer.from(hkdfSync('sha256', config.JWT_SECRET, 'balligh', 'mfa-pending', 32)).toString('hex');
+
+export function setMfaCookie(res: Response, userId: number, remember = false, next?: string) {
+  const token = jwt.sign({ sub: String(userId), rem: remember, next }, mfaKey, { expiresIn: `${MFA_MINUTES}m`, audience: 'mfa' });
+  res.cookie(MFA_COOKIE, token, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/api/v1/auth', maxAge: MFA_MINUTES * 60_000 });
+}
+
+export function readMfaCookie(req: Request): { userId: number; remember: boolean; next?: string } | null {
+  const token = req.cookies?.[MFA_COOKIE];
+  if (!token) return null;
+  try {
+    const p = jwt.verify(token, mfaKey, { audience: 'mfa' }) as { sub: string; rem?: boolean; next?: string };
+    return { userId: Number(p.sub), remember: !!p.rem, next: p.next };
+  } catch {
+    return null;
+  }
+}
+
+export function clearMfaCookie(res: Response) {
+  res.clearCookie(MFA_COOKIE, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/api/v1/auth' });
+}
+
 export function clearSessionCookie(res: Response) {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' });
 }
@@ -140,11 +178,17 @@ export async function loadSessionUser(userId: number, issuedAt?: number): Promis
   for (const cutoff of [user.passwordChangedAt, user.sessionsRevokedAt]) {
     if (issuedAt !== undefined && cutoff && issuedAt < Math.floor(cutoff.getTime() / 1000)) return null;
   }
+  const memberships = user.memberships
+    .filter((m) => m.status === 'ACTIVE' && m.organization.status === 'ACTIVE')
+    .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role }));
+  const isStaff = user.role === 'ADMIN' || memberships.length > 0;
+  // Staff powers are the keys to everyone's reports: without the second step they are simply not granted.
+  const setupRequired = config.STAFF_2FA === 'required' && isStaff && !user.totpEnabledAt;
   return {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role,
+    role: setupRequired ? 'USER' : user.role,
     emailVerified: !!user.emailVerifiedAt,
     phone: user.phone,
     locale: user.locale,
@@ -152,9 +196,9 @@ export async function loadSessionUser(userId: number, issuedAt?: number): Promis
     hasPassword: user.passwordSet,
     googleLinked: !!user.googleSub,
     pendingEmail: user.pendingEmail,
-    memberships: user.memberships
-      .filter((m) => m.status === 'ACTIVE' && m.organization.status === 'ACTIVE')
-      .map((m) => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role })),
+    twoFactor: !!user.totpEnabledAt,
+    twoFactorSetupRequired: setupRequired,
+    memberships: setupRequired ? [] : memberships,
   };
 }
 

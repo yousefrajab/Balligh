@@ -18,6 +18,10 @@ export type SessionUser = {
   googleLinked: boolean;
   /** A new email waiting for confirmation from its inbox. */
   pendingEmail: string | null;
+  /** Two-step sign-in (authenticator app) is on. */
+  twoFactor: boolean;
+  /** Staff who must turn on two-step sign-in before their staff tools open. */
+  twoFactorSetupRequired: boolean;
 };
 
 type Session = {

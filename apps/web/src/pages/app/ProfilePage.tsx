@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useSession, type SessionUser } from '../../auth/session';
 import { DeleteAccountCard, NotificationPrefsCard, SessionsCard } from './profile/AccountSettings';
 import { ChannelsCard } from './profile/ChannelsCard';
+import { TwoFactorCard } from './profile/TwoFactorCard';
 import { EmailControl, LinkedAccountsCard, SetPasswordForm } from './profile/AccountSecurity';
 import { Alert, Button, Card, PageHeader, PasswordField, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
@@ -19,6 +20,7 @@ export function ProfilePage() {
         <DetailsForm />
         {user!.hasPassword ? <PasswordForm /> : <SetPasswordForm />}
       </div>
+      <TwoFactorCard />
       <LinkedAccountsCard />
       <ChannelsCard />
       <NotificationPrefsCard />

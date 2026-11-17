@@ -12,6 +12,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The workflow's GitHub token can only read the code (least privilege).
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -41,6 +45,8 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
+      - name: No known vulnerabilities in the libraries the site runs on
+        run: npm audit --omit=dev --audit-level=high
       - name: Database client
         run: npm run db:generate -w @balligh/api
       - name: Lint

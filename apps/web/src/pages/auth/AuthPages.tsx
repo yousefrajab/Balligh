@@ -1,9 +1,9 @@
 /** Sign in, sign up, forgot password, reset password, verify email. */
 import {
-  forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, type LoginInput, type RegisterInput,
+  forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, twoFactorCodeSchema, type LoginInput, type RegisterInput,
 } from '@balligh/shared';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, MailCheck } from 'lucide-react';
+import { CheckCircle2, MailCheck, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useSession, type SessionUser } from '../../auth/session';
@@ -35,15 +35,25 @@ export function LoginPage() {
   const [form, setForm] = useState<LoginInput>({ email: '', password: '', remember: false });
   const errors = useFormErrors();
 
+  // After the password (or Google), an account with two-step sign-in asks for the code from the app.
+  const [mfa, setMfa] = useState(params.get('mfa') === '1');
   const login = useMutation({
-    mutationFn: (input: LoginInput) => post<{ user: SessionUser }>('/auth/login', input),
-    onSuccess: ({ user }) => { setUser(user); navigate(safeNext(params.get('next')), { replace: true }); },
+    mutationFn: (input: LoginInput) => post<{ user?: SessionUser; mfaRequired?: boolean }>('/auth/login', input),
+    onSuccess: (r) => {
+      if (r.mfaRequired) { setMfa(true); return; }
+      setUser(r.user!); navigate(safeNext(params.get('next')), { replace: true });
+    },
     onError: errors.fromApi,
   });
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (errors.validate(loginSchema, form)) login.mutate(form);
+  }
+
+  if (mfa) {
+    return <SecondStep onDone={(user, next) => { setUser(user); navigate(safeNext(next ?? params.get('next')), { replace: true }); }}
+      onRestart={() => { setMfa(false); navigate('/login', { replace: true }); }} />;
   }
 
   return (
@@ -69,6 +79,50 @@ export function LoginPage() {
         {t('auth.noAccount')} <Link to={`/register${params.get('next') ? `?next=${encodeURIComponent(params.get('next')!)}` : ''}`} className="font-semibold text-brand-700 dark:text-brand-300">{t('nav.register')}</Link>
       </p>
       {import.meta.env.DEV && <DevAccounts onPick={(email) => setForm({ email, password: 'Balligh@2026', remember: false })} />}
+    </>
+  );
+}
+
+/** The code from the authenticator app, or a recovery code when the phone is lost. */
+function SecondStep({ onDone, onRestart }: { onDone: (user: SessionUser, next: string | null) => void; onRestart: () => void }) {
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const errors = useFormErrors();
+  const verify = useMutation({
+    mutationFn: () => post<{ user: SessionUser; next: string | null }>('/auth/2fa/verify', { code }),
+    onSuccess: (r) => onDone(r.user, r.next),
+    onError: (e) => { setCode(''); errors.fromApi(e); },
+  });
+  const expired = errors.general === t('auth.mfaExpired');
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (errors.validate(twoFactorCodeSchema, { code })) verify.mutate();
+  }
+  return (
+    <>
+      <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+        <ShieldCheck className="size-7" aria-hidden />
+      </div>
+      <Heading title={tr('التحقق بخطوتين')}
+        subtitle={recovery ? tr('أدخل أحد الرموز الاحتياطية التي حفظتها عند التفعيل. كل رمز يعمل مرة واحدة.') : tr('افتح تطبيق المصادقة على جوالك وأدخل الرمز المكوّن من 6 أرقام لحساب بلّغ.')} />
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {errors.general && <Alert tone="error">{errors.general}</Alert>}
+        {expired ? <Button type="button" block size="lg" onClick={onRestart}>{tr('سجّل الدخول من جديد')}</Button> : <>
+          <TextField key={String(recovery)} label={recovery ? tr('الرمز الاحتياطي') : tr('رمز التحقق')} dir="ltr" autoFocus
+            inputMode={recovery ? 'text' : 'numeric'} autoComplete="one-time-code" maxLength={recovery ? 11 : 6}
+            placeholder={recovery ? 'XXXXX-XXXXX' : '123456'}
+            className={recovery ? 'text-center font-mono tracking-widest' : 'text-center font-mono text-2xl tracking-[0.5em]'}
+            value={code} error={errors.fields.code}
+            onChange={(e) => setCode(recovery ? e.target.value.toUpperCase() : e.target.value.replace(/\D/g, ''))} />
+          <Button type="submit" block size="lg" loading={verify.isPending}>{tr('تحقق وادخل')}</Button>
+        </>}
+      </form>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <button type="button" className="font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => { setRecovery(!recovery); setCode(''); errors.reset(); }}>
+          {recovery ? tr('استخدم رمز التطبيق') : tr('فقدت جوالك؟ استخدم رمزاً احتياطياً')}
+        </button>
+        <button type="button" className="text-muted hover:underline" onClick={onRestart}>{tr('رجوع')}</button>
+      </div>
     </>
   );
 }
