@@ -10,6 +10,7 @@ import { QueuedReports } from '../../components/outbox';
 import { get } from '../../lib/api';
 import type { Report } from '../../lib/reports';
 import { errorText, numberFormat, t, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 type Page = { reports: Report[]; total: number; page: number; pageSize: number; countsByStatus: Partial<Record<ReportStatus, number>> };
 
@@ -66,7 +67,7 @@ export function MyReportsPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
-          <FileSearch className="size-12 text-muted" />
+          <EmptyArt Icon={FileSearch} />
           <p className="mt-4 text-lg font-semibold">{all === 0 ? tr('لم ترسل أي بلاغ بعد') : tr('لا توجد بلاغات مطابقة')}</p>
           {all === 0 && <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>{tr('أرسل بلاغك الأول')}</Link>}
         </div>

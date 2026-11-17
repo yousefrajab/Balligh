@@ -8,6 +8,7 @@ import { del, get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import type { ReportStatus } from '@balligh/shared';
 import { categoryName, dateTimeFormat, errorText, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 type Trashed = {
   id: number; reference: string; status: ReportStatus; summary: string; createdAt: string; deletedAt: string; deletedBy: 'AUTHOR' | 'ADMIN' | null;
@@ -26,7 +27,7 @@ export function AdminTrashPage() {
       <PageHeader title={tr('سلة المحذوفات')} subtitle={tr('البلاغات المحذوفة لا تظهر في أي مكان، لكنها محفوظة هنا. استرجعها، أو احذفها نهائياً مع صورها.')} />
       {q.isLoading && <ListSkeleton />}
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
-      {q.data && q.data.reports.length === 0 && <Card className="py-12 text-center"><Trash2 className="mx-auto mb-3 size-10 text-muted" /><p className="font-semibold">{tr('السلة فارغة')}</p><p className="text-sm text-muted">{tr('لم يُحذف أي بلاغ.')}</p></Card>}
+      {q.data && q.data.reports.length === 0 && <Card className="py-12 text-center"><EmptyArt Icon={Trash2} tone="slate" className="mb-4" /><p className="font-semibold">{tr('السلة فارغة')}</p><p className="text-sm text-muted">{tr('لم يُحذف أي بلاغ.')}</p></Card>}
       <div className="space-y-3">
         {q.data?.reports.map((r) => (
           <Card key={r.id} className="flex flex-wrap items-center gap-4">

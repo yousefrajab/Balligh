@@ -4,11 +4,12 @@ import { AlertTriangle, Inbox, Mail, Map, Pencil, Timer, Users } from 'lucide-re
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { BriefingCard } from '../../components/briefing';
-import { StatusBadge } from '../../components/report';
+import { DonutChart } from '../../components/charts';
+import { CategoryIcon } from '../../components/categoryIcon';
 import { Alert, Button, Card, Modal, Spinner, StatTile, TextArea, TextField } from '../../components/ui';
 import { useFormErrors } from '../../hooks/useFormErrors';
 import { get, patch } from '../../lib/api';
-import type { Category } from '../../lib/reports';
+import { STATUS_HEX, type Category } from '../../lib/reports';
 import { errorText, numberFormat, t, tr, categoryName } from '../../i18n';
 import { OrgTabs, useOrgId, type OrgSummary } from './OrgTabs';
 
@@ -35,7 +36,6 @@ export function OrgDashboardPage() {
   const d = q.data!;
   const c = d.countsByStatus;
   const waiting = (c.NEW ?? 0) + (c.UNDER_REVIEW ?? 0);
-  const total = Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
   const maxCat = Math.max(1, ...d.openByCategory.map((x) => x.count));
   const maxActions = Math.max(1, ...d.team.map((x) => x.actions30d));
 
@@ -54,16 +54,8 @@ export function OrgDashboardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-4 text-lg font-semibold">{tr('البلاغات حسب الحالة (')}{numberFormat.format(total)})</h2>
-          <ul className="space-y-2.5">
-            {STATUSES.map((s) => (
-              <li key={s} className="flex items-center gap-3">
-                <span className="w-28"><StatusBadge status={s} /></span>
-                <Bar value={c[s] ?? 0} max={total} color="var(--color-brand-500)" />
-                <span className="w-10 text-end text-sm tabular-nums">{numberFormat.format(c[s] ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
+          <DonutChart title={tr('البلاغات حسب الحالة')} centerLabel={tr('بلاغ')}
+            slices={STATUSES.map((st) => ({ key: st, label: t(`status.${st}`), value: c[st] ?? 0, color: STATUS_HEX[st] }))} />
         </Card>
 
         <Card>
@@ -72,7 +64,7 @@ export function OrgDashboardPage() {
             <ul className="space-y-2.5">
               {d.openByCategory.map((x) => (
                 <li key={x.category?.code ?? 'none'} className="flex items-center gap-3 text-sm">
-                  <span className="w-36 truncate">{categoryName(x.category) ?? tr('بانتظار التصنيف')}</span>
+                  <span className="flex w-40 min-w-0 items-center gap-2"><CategoryIcon icon={x.category?.icon} color={x.category?.color ?? '#94a3b8'} size="sm" /><span className="truncate">{categoryName(x.category) ?? tr('بانتظار التصنيف')}</span></span>
                   <Bar value={x.count} max={maxCat} color={x.category?.color ?? '#94a3b8'} />
                   <span className="w-10 text-end tabular-nums">{numberFormat.format(x.count)}</span>
                 </li>

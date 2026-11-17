@@ -1,3 +1,4 @@
+import { CategoryIcon } from './categoryIcon';
 /** Small pieces for showing reports: badges, card, timeline. */
 import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
 import { Clock, ImageOff, MapPin, Users } from 'lucide-react';
@@ -23,11 +24,11 @@ export function PriorityBadge({ level, score }: { level: PriorityLevel; score?: 
   );
 }
 
-export function CategoryChip({ category }: { category: (Pick<Category, 'nameAr' | 'color'> & { nameEn?: string | null }) | null }) {
+export function CategoryChip({ category }: { category: (Pick<Category, 'nameAr' | 'color'> & { nameEn?: string | null; icon?: string | null }) | null }) {
   if (!category) return <span className="text-sm text-muted">{tr('بانتظار التصنيف')}</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-      <span className="size-2.5 rounded-full" style={{ background: category.color }} aria-hidden />
+    <span className="inline-flex items-center gap-2 text-sm font-medium">
+      <CategoryIcon icon={category.icon} color={category.color} size="sm" />
       {categoryName(category)}
     </span>
   );
@@ -36,10 +37,11 @@ export function CategoryChip({ category }: { category: (Pick<Category, 'nameAr' 
 export function ReportCard({ report, to }: { report: Report; to: string }) {
   const img = report.images[0];
   return (
-    <Link to={to} className="group flex flex-col overflow-hidden rounded-card border border-line bg-surface transition hover:border-brand-300 hover:shadow-md">
-      <div className="relative aspect-[16/10] bg-surface-2">
-        {img ? <img src={img.thumbUrl} alt="" loading="lazy" className="size-full object-cover" /> : <ImageOff className="m-auto size-8 text-muted" />}
-        <span className="absolute top-3 start-3"><StatusBadge status={report.status} /></span>
+    <Link to={to} className="group flex flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+      <div className="relative aspect-[16/10] overflow-hidden bg-surface-2">
+        {img ? <img src={img.thumbUrl} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <ImageOff className="m-auto mt-[18%] size-8 text-muted" />}
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/25 to-transparent" aria-hidden />
+        <span className="absolute top-3 start-3 shadow-sm"><StatusBadge status={report.status} /></span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">

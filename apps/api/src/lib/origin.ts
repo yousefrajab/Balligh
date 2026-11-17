@@ -15,9 +15,12 @@ import { config, isProduction } from '../config.ts';
  */
 const PRIVATE = /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d{2,5})?$/;
 
+/** A free Cloudflare quick tunnel to this PC (`npm run share`), trusted in development only. */
+const TUNNEL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+
 export function isTrustedOrigin(origin: string) {
   const extra = (process.env.EXTRA_WEB_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  return origin === config.WEB_ORIGIN || extra.includes(origin) || (!isProduction && PRIVATE.test(origin));
+  return origin === config.WEB_ORIGIN || extra.includes(origin) || (!isProduction && (PRIVATE.test(origin) || TUNNEL.test(origin)));
 }
 
 export function linkOrigin(req: Request) {

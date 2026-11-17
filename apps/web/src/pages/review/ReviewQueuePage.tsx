@@ -2,7 +2,7 @@ import { PRIORITY_LEVELS, REPORT_STATUSES } from '@balligh/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ClipboardCheck, ImageOff, MapPin, Search, SlidersHorizontal, Users, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge } from '../../components/report';
 import { Alert, Button, cx, PageHeader } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
@@ -10,6 +10,7 @@ import { get } from '../../lib/api';
 import { timeAgo, type Category } from '../../lib/reports';
 import type { QueuePage, ReviewArea } from '../../lib/review';
 import { errorText, numberFormat, t, tr, categoryName } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 const FILTER_KEYS = ['category', 'areaId', 'priority', 'aiFailed', 'from', 'to'] as const;
 
@@ -19,6 +20,8 @@ const FILTER_KEYS = ['category', 'areaId', 'priority', 'aiFailed', 'from', 'to']
  */
 export function ReviewQueuePage() {
   const [params, setParams] = useSearchParams();
+  // The same queue serves the system admin's "all reports" (every organization, and reports outside every area).
+  const allReports = useLocation().pathname.startsWith('/app/admin');
   const view = params.get('status') ?? 'open';
   const page = Number(params.get('page') ?? 1);
   const sort = params.get('sort') ?? 'priority';
@@ -58,7 +61,8 @@ export function ReviewQueuePage() {
 
   return (
     <>
-      <PageHeader title={tr('قائمة المراجعة')} subtitle={tr('بلاغات مناطق منظمتك، الأعلى أولوية أولاً.')} />
+      <PageHeader title={allReports ? tr('كل البلاغات') : tr('قائمة المراجعة')}
+        subtitle={allReports ? tr('بلاغات المنصة كلها: كل الجهات، ومن خارج المناطق المعرّفة، الأعلى أولوية أولاً.') : tr('بلاغات مناطق منظمتك، الأعلى أولوية أولاً.')} />
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         <Tab active={view === 'open'} onClick={() => update({ status: null, page: null })} label={tr('بانتظار المراجعة')} count={openCount} />
@@ -124,18 +128,20 @@ export function ReviewQueuePage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && q.data.reports.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
-          <ClipboardCheck className="size-12 text-emerald-600" />
+          <EmptyArt Icon={ClipboardCheck} />
           <p className="mt-4 text-lg font-semibold">{view === 'open' && !activeFilters && !params.get('q') ? tr('لا شيء بانتظارك. أحسنت!') : tr('لا توجد بلاغات مطابقة')}</p>
         </div>
       )}
 
       {q.data && q.data.reports.length > 0 && (
-        <ul className={cx('divide-y divide-line overflow-hidden rounded-card border border-line bg-surface', q.isFetching && !q.isLoading && 'opacity-60')}>
+        <ul className={cx('divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card', q.isFetching && !q.isLoading && 'opacity-60')}>
           {q.data.reports.map((r) => (
             <li key={r.id}>
-              <Link to={`/app/review/${r.id}`} className="flex gap-4 p-4 transition hover:bg-surface-2">
-                <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:size-24">
-                  {r.images[0] ? <img src={r.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover" /> : <ImageOff className="m-auto mt-7 size-6 text-muted" />}
+              <Link to={`/app/review/${r.id}`} className="group relative flex gap-4 p-4 transition hover:bg-surface-2">
+                <span className={cx('absolute inset-y-3 start-0 w-1 rounded-e-full', r.priorityLevel === 'URGENT' || r.priorityLevel === 'HIGH' ? 'bg-signal-500' : r.priorityLevel === 'MEDIUM' ? 'bg-amber-400' : 'bg-transparent')} aria-hidden />
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-line sm:size-28">
+                  {r.images[0] ? <img src={r.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" /> : <ImageOff className="m-auto mt-7 size-6 text-muted sm:mt-10" />}
+                  {r.images.length > 1 && <span className="absolute bottom-1 end-1 rounded-md bg-black/60 px-1.5 text-[11px] font-semibold text-white">+{numberFormat.format(r.images.length - 1)}</span>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

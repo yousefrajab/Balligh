@@ -42,6 +42,12 @@ ssh root@SERVER_IP
 curl -fsSL https://get.docker.com | sh
 ```
 
+**1.5. أضف ذاكرة احتياطية (swap)** إن كانت ذاكرة الخادم 1 GB، كخادم الطلاب المجاني B1s. بدونها قد يتوقف بناء الموقع لنفاد الذاكرة:
+
+```bash
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
 **2. افتح منافذ الويب** (إن كان على الخادم جدار حماية):
 
 ```bash
@@ -102,6 +108,11 @@ curl https://YOUR_DOMAIN/api/v1/health
 
 يجب أن يظهر `"database":"ok"`.
 
+**8. الخدمات المرتبطة بالعنوان الجديد:**
+- **Google:** في Google Cloud Console ← Clients ← العميل نفسه، أضف رابط العودة `https://نطاقك/api/v1/auth/google/callback`. ثم من Audience اضغط **Publish app** ليدخل أي شخص، لا مستخدمو التجربة فقط.
+- **تيليجرام:** مع `TELEGRAM_WEBHOOK_SECRET` يسجّل الخادم عنوانه لدى تيليجرام وحده عند التشغيل. استخدم بوتاً منفصلاً لجهازك.
+- **Gmail:** تعمل كلمة مرور التطبيقات نفسها.
+
 ## النسخ الاحتياطي (مهم)
 
 ```bash
@@ -115,6 +126,22 @@ chmod +x deploy/backup.sh && ./deploy/backup.sh
 ```
 
 النسخ تُحفظ في `backups/` وتبقى 14 يوماً. طريقة الاستعادة مكتوبة في آخر `deploy/backup.sh`. انسخ مجلد `backups` دورياً خارج الخادم أيضاً.
+
+## التحديث التلقائي مع GitHub (مثل Vercel)
+
+الملف `.github/workflows/ci.yml` يعمل مع كل رفع إلى GitHub:
+
+1. **الفحوص:** يفحص الكود، ويبني الموقع، ويتأكد أن كل نص مترجم، ويشغّل كل اختبارات السيرفر على MariaDB حقيقية.
+2. **النشر:** فقط على `main` وفقط إن نجحت الفحوص كلها. يدخل GitHub إلى الخادم ويحدّث الموقع وحده. إن فشل أي اختبار **لا يُنشر شيء**.
+
+يبقى النشر نائماً حتى تضيف في GitHub ← Settings ← Secrets and variables ← Actions هذه القيم:
+
+| الاسم | القيمة |
+|---|---|
+| `DEPLOY_HOST` | عنوان IP الخادم |
+| `DEPLOY_USER` | اسم المستخدم على الخادم (مثل `azureuser`) |
+| `DEPLOY_SSH_KEY` | مفتاح SSH **خاص** مخصص للنشر فقط، ومفتاحه العام مضاف في `~/.ssh/authorized_keys` على الخادم |
+| `DEPLOY_KNOWN_HOSTS` | ناتج `ssh-keyscan عنوان_الخادم`، ليتأكد GitHub أنه يكلّم خادمك فعلاً |
 
 ## التحديث بعد أي تعديل
 

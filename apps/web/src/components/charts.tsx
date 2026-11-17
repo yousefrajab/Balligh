@@ -37,6 +37,24 @@ function niceMax(v: number) {
   return Math.max(4, Math.ceil(step) * 4);
 }
 
+/**
+ * A smooth path through the points that never overshoots them (monotone cubic, Fritsch–Carlson):
+ * a day with 0 reports stays on 0, no curve dips below the axis or peaks above the real value.
+ */
+function smoothPath(pts: [number, number][]) {
+  const n = pts.length;
+  if (n < 3) return pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px},${py}`).join('');
+  const dx: number[] = []; const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); m.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
+  const t = [m[0], ...m.slice(1).map((mi, i) => (m[i] * mi <= 0 ? 0 : (3 * (dx[i] + dx[i + 1])) / ((2 * dx[i + 1] + dx[i]) / m[i] + (dx[i + 1] + 2 * dx[i]) / mi))), m[n - 2]];
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h3 = dx[i] / 3;
+    d += `C${pts[i][0] + h3},${pts[i][1] + t[i] * h3} ${pts[i + 1][0] - h3},${pts[i + 1][1] - t[i + 1] * h3} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return d;
+}
+
 /** Hook: width of an element, kept up to date. */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -56,7 +74,7 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
-  const pad = { top: 16, right: 56, bottom: 28, left: 36 };
+  const pad = { top: 16, right: 16, bottom: 28, left: 36 };
   const w = width - pad.left - pad.right;
   const h = height - pad.top - pad.bottom;
   const value = (row: T, key: string) => Number((row as Record<string, unknown>)[key] ?? 0);
@@ -67,15 +85,6 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
   const labelEvery = Math.max(1, Math.ceil(data.length / Math.floor(w / 78)));
   // Axis labels counted back from the newest bucket, so the latest is always labelled and none collide.
   const showLabel = (i: number) => (data.length - 1 - i) % labelEvery === 0;
-  // End labels: keep at least 13px apart when the last values are close.
-  const endY = (() => {
-    const last = data[data.length - 1];
-    if (!last) return {} as Record<string, number>;
-    const ys = series.map((s) => ({ key: s.key, y: y(value(last, s.key)) })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < ys.length; i++) if (ys[i].y - ys[i - 1].y < 13) ys[i].y = ys[i - 1].y + 13;
-    return Object.fromEntries(ys.map((e) => [e.key, e.y]));
-  })();
-
   function onMove(e: React.PointerEvent<SVGRectElement>) {
     const box = (e.currentTarget as SVGRectElement).getBoundingClientRect();
     const rel = (e.clientX - box.left) / box.width;
@@ -112,17 +121,23 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
             {data.map((d, i) => showLabel(i) && (
               <text key={d.start} x={x(i)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">{axisLabel(d.start, bucket)}</text>
             ))}
-            {series.map((s) => (
-              <g key={s.key}>
-                <path d={data.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(value(d, s.key))}`).join('')} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                {data.length > 0 && (
-                  // Direct label at the line end: identity never relies on colour alone.
-                  <text x={x(data.length - 1) + 8} y={endY[s.key]} dy="0.32em" fontSize={11} fill="var(--ink-2)">
-                    {numberFormat.format(value(data[data.length - 1], s.key))}
-                  </text>
-                )}
-              </g>
-            ))}
+            {series.map((s, si) => {
+              const pts = data.map((d, i) => [x(i), y(value(d, s.key))] as [number, number]);
+              const line = smoothPath(pts);
+              const gid = `lc-${s.key}-${si}`;
+              return (
+                <g key={s.key}>
+                  <defs>
+                    <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor={s.color} stopOpacity={si === 0 ? 0.18 : 0.1} />
+                      <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  {pts.length > 1 && <path d={`${line}L${pts[pts.length - 1][0]},${pad.top + h}L${pts[0][0]},${pad.top + h}Z`} fill={`url(#${gid})`} />}
+                  <path d={line} fill="none" stroke={s.color} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+                </g>
+              );
+            })}
             {hover !== null && (
               <g>
                 <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + h} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />
@@ -184,8 +199,8 @@ export function BarList({ rows, title, color = 'var(--chart-1)', empty = tr('ل�
                   {r.marker && <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.marker }} aria-hidden />}
                   <span className="truncate">{r.label}</span>
                 </span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-e bg-surface-2">
-                  <span className="block h-full rounded-e" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                  <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(r.value / max) * 100}%`, background: r.marker ?? color }} />
                 </span>
                 <span className="w-10 text-end tabular-nums text-ink">{numberFormat.format(r.value)}</span>
               </div>
@@ -221,5 +236,86 @@ export function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] 
         </tbody>
       </table>
     </div>
+  );
+}
+
+// ───────── Doughnut (parts of a whole) ─────────
+
+export type DonutSlice = { key: string; label: string; value: number; color: string };
+
+/**
+ * Parts of one total (reports by status, by category). A 2px surface gap between slices; the total in
+ * the middle; hovering a slice or its legend row shows its count and share. The legend is always shown,
+ * so a colour never carries the meaning alone.
+ */
+export function DonutChart({ slices, title, centerLabel, size = 168 }: { slices: DonutSlice[]; title?: string; centerLabel?: string; size?: number }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const shown = slices.filter((s) => s.value > 0);
+  const total = shown.reduce((a, s) => a + s.value, 0);
+  const r = 42; const c = 2 * Math.PI * r; const stroke = 13;
+  let offset = 0;
+  const active = shown.find((s) => s.key === hover);
+  return (
+    <figure className="m-0">
+      {title && <figcaption className="mb-3 font-semibold">{title}</figcaption>}
+      <div className="flex flex-wrap items-center gap-5">
+        <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={title ?? centerLabel} className="shrink-0 -rotate-90">
+          <circle cx="50" cy="50" r={r} fill="none" stroke="var(--chart-grid)" strokeWidth={stroke} />
+          {total > 0 && shown.map((s) => {
+            const len = (s.value / total) * c;
+            const el = (
+              <circle key={s.key} cx="50" cy="50" r={r} fill="none" stroke={s.color} strokeWidth={hover === s.key ? stroke + 3 : stroke}
+                strokeDasharray={`${Math.max(0, len - (shown.length > 1 ? 1.2 : 0))} ${c}`} strokeDashoffset={-offset}
+                className="cursor-pointer transition-[stroke-width] duration-150" onPointerEnter={() => setHover(s.key)} onPointerLeave={() => setHover(null)} />
+            );
+            offset += len;
+            return el;
+          })}
+          <g className="rotate-90" style={{ transformOrigin: '50px 50px' }}>
+            <text x="50" y={active ? 47 : 50} textAnchor="middle" dominantBaseline="middle" fontSize="17" fontWeight="700" fill="var(--ink)">
+              {numberFormat.format(active ? active.value : total)}
+            </text>
+            <text x="50" y={active ? 61 : 63} textAnchor="middle" dominantBaseline="middle" fontSize="7" fill="var(--muted)">
+              {active ? `${numberFormat.format(Math.round((active.value / total) * 100))}%` : centerLabel ?? ''}
+            </text>
+          </g>
+        </svg>
+        <ul className="w-full min-w-52 max-w-md flex-1 space-y-1 text-sm">
+          {slices.map((s) => {
+            const pct = total ? Math.round((s.value / total) * 100) : 0;
+            return (
+              <li key={s.key} onPointerEnter={() => setHover(s.key)} onPointerLeave={() => setHover(null)}
+                className={cx('grid grid-cols-[auto_6.5rem_1fr_2.25rem_3rem] items-center gap-2.5 rounded-lg px-2 py-1 transition-colors', hover === s.key && 'bg-surface-2', !s.value && 'opacity-50')}>
+                <span className="size-2.5 rounded-full" style={{ background: s.color }} aria-hidden />
+                <span className="truncate text-ink-2">{s.label}</span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                  <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: s.color }} />
+                </span>
+                <span className="text-end font-semibold tabular-nums">{numberFormat.format(s.value)}</span>
+                <span className="rounded-md bg-surface-2 py-0.5 text-center text-xs text-muted tabular-nums" dir="ltr">{numberFormat.format(pct)}%</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </figure>
+  );
+}
+
+// ───────── Sparkline (a trend in a tile) ─────────
+
+/** A tiny trend line with a soft area under it; decorative next to a number that says the same. */
+export function Sparkline({ values, color = 'var(--chart-1)', className }: { values: number[]; color?: string; className?: string }) {
+  if (values.length < 2) return null;
+  const W = 120; const H = 36;
+  const max = Math.max(1, ...values);
+  const x = (i: number) => (i / (values.length - 1)) * W;
+  const y = (v: number) => H - 3 - (v / max) * (H - 6);
+  const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={cx('block h-9 w-full', className)} preserveAspectRatio="none" aria-hidden style={{ direction: 'ltr' }}>
+      <path d={`${line}L${W},${H}L0,${H}Z`} fill={color} opacity="0.12" />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }

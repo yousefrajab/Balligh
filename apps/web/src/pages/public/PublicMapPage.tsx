@@ -22,7 +22,8 @@ const RANGES = [
 
 /** SPEC page 4: published reports at their approximate positions, with category / status / time filters. */
 export function PublicMapPage() {
-  const [category, setCategory] = useState('');
+  // ?category=WASTE (from the home page's problem types) opens the map already filtered.
+  const [category, setCategory] = useState(() => new URLSearchParams(window.location.search).get('category') ?? '');
   const [status, setStatus] = useState('');
   const [days, setDays] = useState('');
 

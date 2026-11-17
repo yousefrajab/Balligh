@@ -1,12 +1,14 @@
-import type { ReportStatus } from '@balligh/shared';
+import { REPORT_STATUSES, type ReportStatus } from '@balligh/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Activity, AlertTriangle, Camera, CheckCircle2, ClipboardCheck, FileText, Hourglass, Inbox, Map, PlusCircle, Timer } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSession } from '../../auth/session';
 import { CategoryChip, PriorityBadge, ReportCard, StatusBadge } from '../../components/report';
+import { DonutChart } from '../../components/charts';
+import { EmptyArt } from '../../components/illustrations';
 import { Alert, Button, buttonClass, Card, cx, PageHeader } from '../../components/ui';
 import { get, post } from '../../lib/api';
-import { timeAgo, type Report } from '../../lib/reports';
+import { STATUS_HEX, timeAgo, type Report } from '../../lib/reports';
 import type { QueuePage, ReviewStats } from '../../lib/review';
 import { errorText, numberFormat, t, tr } from '../../i18n';
 
@@ -30,10 +32,20 @@ export function DashboardPage() {
       {!user.emailVerified && <div className="mb-6"><VerifyBanner /></div>}
       {session.isReviewer && <ReviewerPanel />}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
-        <Stat Icon={FileText} label={tr('كل بلاغاتي')} value={mine.data?.total} to="/app/reports" />
-        <Stat Icon={Hourglass} label={tr('قيد المتابعة')} value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
-        <Stat Icon={CheckCircle2} label={tr('موثّقة أو قيد المعالجة أو مغلقة')} value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
+      {!(session.isReviewer && mine.data?.total === 0) && <>
+      <div className={cx('grid gap-4', !!mine.data?.total && 'lg:grid-cols-[1fr_1.1fr]')}>
+        <div className="grid grid-cols-2 content-start gap-3 sm:gap-4">
+          <Stat Icon={FileText} label={tr('كل بلاغاتي')} value={mine.data?.total} to="/app/reports" />
+          <Stat Icon={Hourglass} label={tr('قيد المتابعة')} value={mine.data ? open : undefined} to="/app/reports?status=NEW" tone="amber" />
+          <Stat Icon={CheckCircle2} label={tr('موثّقة أو قيد المعالجة أو مغلقة')} value={mine.data ? done : undefined} to="/app/reports?status=VERIFIED" tone="emerald" />
+          <Stat Icon={ClipboardCheck} label={tr('تم حلّها')} value={mine.data ? (c.CLOSED ?? 0) : undefined} to="/app/reports?status=CLOSED" tone="brand" />
+        </div>
+        {!!mine.data?.total && (
+          <Card>
+            <DonutChart title={tr('بلاغاتي حسب الحالة')} centerLabel={tr('بلاغ')}
+              slices={REPORT_STATUSES.filter((st) => c[st]).map((st) => ({ key: st, label: t(`status.${st}`), value: c[st] ?? 0, color: STATUS_HEX[st] }))} />
+          </Card>
+        )}
       </div>
 
       <div className="mt-8 flex items-center justify-between">
@@ -43,7 +55,7 @@ export function DashboardPage() {
       {mine.isError && <Alert tone="error">{errorText(mine.error)}</Alert>}
       {mine.data && mine.data.total === 0 ? (
         <Card className="mt-4 flex flex-col items-center py-12 text-center">
-          <Camera className="size-12 text-brand-600" />
+          <EmptyArt Icon={Camera} />
           <p className="mt-4 text-lg font-semibold">{tr('شاهدت مشكلة في حيّك؟')}</p>
           <p className="mt-1 text-ink-2">{tr('صوّرها وحدّد مكانها، ونحن نتكفّل بالباقي.')}</p>
           <Link to="/app/reports/new" className={cx(buttonClass('primary'), 'mt-5')}>{tr('أرسل بلاغك الأول')}</Link>
@@ -53,6 +65,7 @@ export function DashboardPage() {
           {mine.data?.reports.map((r) => <ReportCard key={r.id} report={r} to={`/app/reports/${r.id}`} />)}
         </div>
       )}
+      </>}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Shortcut to="/map" Icon={Map} title={tr('الخريطة العامة')} text={tr('شاهد البلاغات الموثّقة في منطقتك.')} />
@@ -78,27 +91,35 @@ function ReviewerPanel() {
         <Stat Icon={Activity} label={tr('إجراءاتي اليوم')} value={s?.myActionsToday} to="/app/review?status=all" tone="emerald" />
         <Stat Icon={Timer} label={tr('متوسط زمن المراجعة (ساعة)')} value={s?.avgHoursToReview ?? undefined} to="/app/review?status=VERIFIED" tone="amber" />
       </div>
-      {!!top.data?.reports.length && (
-        <Card className="mt-4 p-0">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <span className="font-semibold">{tr('الأعلى أولوية الآن')}</span>
-            <Link to="/app/review" className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('فتح القائمة')}</Link>
-          </div>
-          <ul className="divide-y divide-line">
-            {top.data.reports.map((r) => (
-              <li key={r.id}>
-                <Link to={`/app/review/${r.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-surface-2">
-                  <PriorityBadge level={r.priorityLevel} score={r.priorityScore} />
-                  <CategoryChip category={r.category} />
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink-2">{r.summary ?? r.description}</span>
-                  <StatusBadge status={r.status} />
-                  <span className="text-xs text-muted">{timeAgo(r.createdAt)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
+        {!!top.data?.reports.length && (
+          <Card className="p-0">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3">
+              <span className="font-semibold">{tr('الأعلى أولوية الآن')}</span>
+              <Link to="/app/review" className="text-sm font-medium text-brand-700 dark:text-brand-300">{tr('فتح القائمة')}</Link>
+            </div>
+            <ul className="divide-y divide-line">
+              {top.data.reports.map((r) => (
+                <li key={r.id}>
+                  <Link to={`/app/review/${r.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                    <PriorityBadge level={r.priorityLevel} score={r.priorityScore} />
+                    <CategoryChip category={r.category} />
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink-2">{r.summary ?? r.description}</span>
+                    <StatusBadge status={r.status} />
+                    <span className="text-xs text-muted">{timeAgo(r.createdAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {s && Object.values(s.countsByStatus).some(Boolean) && (
+          <Card>
+            <DonutChart title={tr('بلاغات مناطقك حسب الحالة')} centerLabel={tr('بلاغ')}
+              slices={REPORT_STATUSES.filter((st) => s.countsByStatus[st]).map((st) => ({ key: st, label: t(`status.${st}`), value: s.countsByStatus[st] ?? 0, color: STATUS_HEX[st] }))} />
+          </Card>
+        )}
+      </div>
       {s && (
         <p className="mt-3 text-sm text-muted">
           {tr('وصل اليوم')}{' '}{numberFormat.format(s.newToday)}{' '}{tr('بلاغ جديد إلى مناطقك.')}
@@ -117,7 +138,7 @@ function Stat({ Icon, label, value, to, tone = 'brand' }: { Icon: typeof FileTex
     emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
   };
   return (
-    <Link to={to} className="flex flex-col items-start gap-2 rounded-card border border-line bg-surface p-4 transition hover:border-brand-300 hover:shadow-sm sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+    <Link to={to} className="flex flex-col items-start gap-2 rounded-card border border-line bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift sm:flex-row sm:items-center sm:gap-4 sm:p-5">
       <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12', tones[tone])}><Icon className="size-5 sm:size-6" /></span>
       <span>
         <span className="block text-sm text-muted">{label}</span>
@@ -129,8 +150,8 @@ function Stat({ Icon, label, value, to, tone = 'brand' }: { Icon: typeof FileTex
 
 function Shortcut({ to, Icon, title, text }: { to: string; Icon: typeof Map; title: string; text: string }) {
   return (
-    <Link to={to} className="flex items-start gap-4 rounded-card border border-line bg-surface p-5 hover:border-brand-300">
-      <Icon className="size-7 shrink-0 text-brand-600 dark:text-brand-400" />
+    <Link to={to} className="flex items-start gap-4 rounded-card border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"><Icon className="size-6" /></span>
       <span><span className="block font-semibold">{title}</span><span className="block text-sm text-ink-2">{text}</span></span>
     </Link>
   );

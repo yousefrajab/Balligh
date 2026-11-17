@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
-import { ArrowLeft, Crosshair, Loader2, LocateFixed, MapPin, Plus } from 'lucide-react';
+import { Crosshair, Loader2, LocateFixed, MapPin, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Marker, Popup, useMap } from 'react-leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { Link, useNavigate } from 'react-router';
 import { accuracyQuality, BaseMap, usePreciseLocation, type PickedLocation } from '../../components/map';
+import { HomeSections } from './HomeSections';
 import { cx } from '../../components/ui';
 import { get } from '../../lib/api';
 import { DEFAULT_CENTER, distanceMeters, formatDistance, timeAgo, type PublicReport } from '../../lib/reports';
@@ -171,34 +172,8 @@ export function HomePage() {
         </aside>
       </section>
 
-      {/* Below the fold: short, plain explanation */}
-      <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="text-2xl font-bold">{tr('كيف يصل بلاغك؟')}</h2>
-            <p className="mt-2 text-ink-2">{tr('لا يُنشر شيء دون مراجعة، ولا يظهر اسمك ولا موقعك الدقيق لأحد غير المراجعين.')}</p>
-            <Link to="/how-it-works" className="mt-4 inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300">{tr('التفاصيل')}{' '}<ArrowLeft className="flip-ltr size-4" /></Link>
-          </div>
-          <ol className="space-y-5">
-            {[
-              [tr('صوّر وحدّد المكان'), tr('صورة واحدة ووصف قصير، والموقع من GPS جوالك بدقة أمتار.')],
-              [tr('يُصنَّف ويُرتَّب'), tr('يُقترح نوع المشكلة وخطورتها، ويُجمع ما يتكرر عن المكان نفسه.')],
-              [tr('تراجعه المنظمة المسؤولة'), tr('بلدية أو جمعية أو لجنة المخيم، فتوثّقه وتتابعه حتى الإغلاق.')],
-              [tr('تصلك كل خطوة'), tr('إشعار عند المراجعة والتوثيق والحل.')],
-            ].map(([title, text], i) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 font-bold text-white dark:bg-brand-500">{numberFormat.format(i + 1)}</span>
-                <span><span className="block font-semibold">{title}</span><span className="block text-ink-2">{text}</span></span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-ink-2"><b className="text-ink">{tr('بلدية أو جمعية أو لجنة مخيم؟')}</b>{' '}{tr('استقبل بلاغات مناطقك مرتبة حسب الأولوية.')}</p>
-          <Link to="/contact" className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold hover:bg-surface-2">{tr('انضم كمنظمة')}</Link>
-        </div>
-      </section>
+      {/* Below the fold: live numbers, how it works, problem types, trust, organizations */}
+      <HomeSections summary={summary.data} />
     </>
   );
 }

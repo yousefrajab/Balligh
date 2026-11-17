@@ -39,6 +39,26 @@
   --color-muted: var(--muted);
 
   --radius-card: 1rem;
+
+  /* Elevation: soft, warm, layered — present but never heavy. */
+  --shadow-card: 0 1px 2px rgb(29 33 27 / 0.04), 0 2px 8px -2px rgb(29 33 27 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(29 33 27 / 0.05), 0 12px 28px -8px rgb(29 33 27 / 0.14);
+
+  /* Gentle motion (turned off for people who ask for reduced motion). */
+  --animate-float: float 4s ease-in-out infinite;
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* A faint dotted texture for feature areas (sand with a little grain). */
+.bg-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-brand-500) 13%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
 }
 
 :root {

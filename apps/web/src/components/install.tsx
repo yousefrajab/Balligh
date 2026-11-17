@@ -1,6 +1,5 @@
 import { Download, MonitorDown, MoreVertical, Share, Smartphone, SquarePlus, X } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
 import { tr } from '../i18n';
 import { BrandMark } from './brand';
 import { Button, Modal } from './ui';
@@ -110,8 +109,7 @@ function InstallGuide({ onClose }: { onClose: () => void }) {
       { Icon: Download, text: tr('يفتح بلّغ في نافذته الخاصة، ويُضاف إلى قائمة ابدأ وسطح المكتب.') },
     ],
   };
-  // Rendered at the page level: the header's blurred backdrop would otherwise trap (and clip) the window.
-  return createPortal(
+  return (
     <Modal title={tr('ثبّت بلّغ كتطبيق')} onClose={onClose}>
       <ol className="space-y-3">
         {steps[d].map(({ Icon, text }, i) => (
@@ -126,7 +124,6 @@ function InstallGuide({ onClose }: { onClose: () => void }) {
           ? tr('أنت على عنوان تجربة محلي: بعض المتصفحات لا تعرض التثبيت عليه. بعد نشر الموقع على الإنترنت يعمل التثبيت بضغطة واحدة.')
           : tr('بعد التثبيت يفتح بلّغ بضغطة من شاشتك الرئيسية، دون شريط المتصفح، وتصلك منه الإشعارات.')}
       </p>
-    </Modal>,
-    document.body,
+    </Modal>
   );
 }

@@ -1,0 +1,78 @@
+# بلّغ — on every push: check everything; on main, if all is green, update the live site by itself.
+#
+#   checks  → lint, build the site, translations complete, the 175+ API tests on a real MariaDB
+#   deploy  → only on main and only after checks pass: SSH to the server, pull, rebuild, restart.
+#             Asleep until the server exists: add the repository secrets DEPLOY_HOST, DEPLOY_USER,
+#             DEPLOY_SSH_KEY (and DEPLOY_KNOWN_HOSTS) in GitHub → Settings → Secrets → Actions.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: balligh_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Database client
+        run: npm run db:generate -w @balligh/api
+      - name: Lint
+        run: npm run lint
+      - name: Type-check the API
+        run: npm run typecheck -w @balligh/api
+      - name: Build the site
+        run: npm run build -w web
+      - name: Every text has its English translation
+        working-directory: apps/web
+        run: python3 scripts/i18n-missing.py
+      - name: API tests (balligh_test on MariaDB)
+        run: npm test -w @balligh/api
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: production
+    steps:
+      - name: Update the live site
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "No server yet (DEPLOY_HOST is not set): nothing to deploy. Checks passed."
+            exit 0
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts; CHECK=yes; else CHECK=accept-new; fi
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=$CHECK "${USER:-azureuser}@$HOST" \
+            'set -e; cd /opt/balligh; git pull --ff-only; docker compose up -d --build; docker image prune -f'
+          echo "Deployed $(git rev-parse --short HEAD 2>/dev/null || echo "${GITHUB_SHA::7}")"

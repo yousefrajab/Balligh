@@ -9,6 +9,7 @@ import { get } from '../../lib/api';
 import type { Conversation } from '../../lib/chat';
 import { timeAgo } from '../../lib/reports';
 import { errorText, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 /** Conversations inbox: about my reports, and (for reviewers) with reporters in my organization's areas. */
 export function MessagesPage() {
@@ -40,7 +41,7 @@ export function MessagesPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.conversations.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-14 text-center">
-          <MessagesSquare className="size-12 text-muted" />
+          <EmptyArt Icon={MessagesSquare} />
           <p className="mt-4 font-semibold">{tr('لا محادثات بعد')}</p>
           <p className="mt-1 max-w-sm text-sm text-ink-2">
             {as === 'STAFF' ? tr('حين يكتب مُبلّغ عن بلاغ في مناطقكم، تظهر رسالته هنا.') : tr('افتح أي بلاغ من «بلاغاتي» واكتب للفريق المسؤول عن منطقتك.')}

@@ -11,6 +11,7 @@ apps/api/src/generated/
 .vscode/
 .idea/
 apps/api/uploads-test/
+apps/api/uploads-tour/
 
 # End-to-end test output
 e2e/report/

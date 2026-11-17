@@ -22,9 +22,19 @@ export default defineConfig(({ mode }) => ({
     port: mode === 'phone' ? 5174 : 5173,
     strictPort: true,
     host: mode === 'phone' ? true : undefined,
+    // `npm run share` (a free Cloudflare quick tunnel) opens this dev server from the internet.
+    allowedHosts: ['.trycloudflare.com'],
     // The API runs on :4000; going through the dev server keeps cookies same-origin.
     // xfwd passes the address the page was opened on (X-Forwarded-Host), so the API's same-site check
     // accepts any port or the phone's network address, not only the default localhost:5173.
+    proxy: {
+      '/api': { target: api, changeOrigin: true, xfwd: true },
+      '/uploads': { target: api, changeOrigin: true, xfwd: true },
+    },
+  },
+  // `npm run share` serves the production build with `vite preview`: same proxy, same allowed hosts.
+  preview: {
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': { target: api, changeOrigin: true, xfwd: true },
       '/uploads': { target: api, changeOrigin: true, xfwd: true },

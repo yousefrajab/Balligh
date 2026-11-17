@@ -4,6 +4,7 @@ import {
   forwardRef, useEffect, useId, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { BrandMark } from './brand';
 import { numberFormat, t, lang, setLang } from '../i18n';
@@ -139,7 +140,7 @@ export function Spinner({ label = t('common.loading') }: { label?: string }) {
 
 // ───────── Layout pieces ─────────
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cx('rounded-card border border-line bg-surface p-6 shadow-sm', className)}>{children}</section>;
+  return <section className={cx('rounded-card border border-line bg-surface p-6 shadow-card', className)}>{children}</section>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -202,7 +203,12 @@ export function SelectField({ label, error, hint, optional, id, className, child
 }
 
 // ───────── Dialog ─────────
-/** Centered dialog (bottom sheet on phones). Escape and the backdrop close it. */
+/**
+ * Centered dialog (bottom sheet on phones). Escape and the backdrop close it.
+ * Drawn at the page level (portal), never inside the element that opened it: a dialog opened from inside
+ * a form would otherwise nest its own form in it (the outer one got submitted), and a blurred header
+ * would clip it. Submit events stop at the dialog for the same reason.
+ */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const titleId = useId();
   useEffect(() => {
@@ -212,8 +218,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; };
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[1000] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-labelledby={titleId}>
+  return createPortal(
+    <div className="fixed inset-0 z-[1000] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-labelledby={titleId}
+      onSubmit={(e) => e.stopPropagation()}>
       <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="absolute inset-0 cursor-default bg-black/50" />
       <div className={cx('relative max-h-[92vh] w-full overflow-y-auto rounded-t-card border border-line bg-surface p-6 shadow-xl sm:rounded-card', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -222,7 +229,8 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -236,8 +244,10 @@ const statTones = {
 };
 
 /** A number with an icon; a link when `to` is given. */
-export function StatTile({ Icon, label, value, to, tone = 'brand', hint }: {
+export function StatTile({ Icon, label, value, to, tone = 'brand', hint, trend }: {
   Icon: LucideIcon; label: string; value?: number | string | null; to?: string; tone?: keyof typeof statTones; hint?: string;
+  /** A small trend under the number (e.g. the last weeks), drawn in the tile's colour. */
+  trend?: ReactNode;
 }) {
   const body = (
     <>
@@ -247,9 +257,11 @@ export function StatTile({ Icon, label, value, to, tone = 'brand', hint }: {
         <span className="block text-2xl font-bold tabular-nums">{value === undefined || value === null ? '—' : typeof value === 'number' ? numberFormat.format(value) : value}</span>
         {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
       </span>
+      {trend && <span className="mt-1 block w-full sm:absolute sm:inset-x-5 sm:bottom-3 sm:mt-0 sm:w-auto sm:opacity-80">{trend}</span>}
     </>
   );
   // Phones: two tiles per row, icon above the number. Wider screens: icon beside it.
-  const cls = 'flex flex-col items-start gap-2 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5';
+  const cls = cx('relative flex flex-col items-start gap-2 overflow-hidden rounded-card border border-line bg-surface p-4 shadow-card transition sm:flex-row sm:items-center sm:gap-4 sm:p-5',
+    !!trend && 'sm:pb-14', !!to && 'hover:-translate-y-0.5 hover:shadow-lift');
   return to ? <Link to={to} className={cx(cls, 'transition hover:border-brand-300 hover:shadow-sm')}>{body}</Link> : <div className={cls}>{body}</div>;
 }

@@ -7,6 +7,7 @@ import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { METHOD_LABEL, STATUS_LABEL, type Experiment, type Method, type Progress } from '../../lib/experiments';
 import { dateFormat, errorText, numberFormat, t, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 type Row = Experiment & { samplesCount: number; runsCount: number; progress: Progress };
 
@@ -23,7 +24,7 @@ export function ExperimentsPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.experiments.length === 0 && (
         <Card className="flex flex-col items-center py-12 text-center">
-          <FlaskConical className="size-12 text-brand-600" />
+          <EmptyArt Icon={FlaskConical} />
           <p className="mt-4 font-semibold">{tr('لا تجارب بعد')}</p>
           <p className="mt-1 max-w-md text-sm text-ink-2">{tr('أنشئ تجربة، أضف عينات (صورة + وصف + الفئة الصحيحة) أو استوردها من البلاغات الموثّقة، ثم شغّلها.')}</p>
         </Card>

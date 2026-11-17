@@ -14,6 +14,7 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:phone": "npm run dev:phone --workspace=web",
+    "share": "node scripts/share.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "check": "npm run typecheck && npm run lint && npm test",
     "test:e2e": "playwright test"

@@ -11,6 +11,7 @@ import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import type { DuplicatePair, QueueReport } from '../../lib/review';
 import { dateTimeFormat, errorText, numberFormat, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 type Page = { candidates: DuplicatePair[]; total: number; pending: number; page: number; pageSize: number };
 type Decision = DuplicatePair['decision'];
@@ -50,7 +51,7 @@ export function DuplicatesPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.candidates.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
-          <Copy className="size-12 text-muted" />
+          <EmptyArt Icon={Copy} tone="slate" />
           <p className="mt-4 text-lg font-semibold">{decision === 'PENDING' ? tr('لا توجد بلاغات مشتبه بتكرارها الآن') : tr('لا شيء هنا بعد')}</p>
         </div>
       )}

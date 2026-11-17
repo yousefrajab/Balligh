@@ -46,17 +46,48 @@ const TEXTS: Record<string, { color: string; texts: string[] }> = {
   PEST: { color: '#65a30d', texts: ['انتشار الفئران بشكل كبير بين الخيام ليلاً', 'ذباب وبعوض كثير قرب مكب النفايات'] },
 };
 
-/** A simple synthetic "scene": sky, ground, and blobs in the category's colour. */
-async function sceneImage(color: string, seed: number) {
-  let s = seed;
+/**
+ * A drawn scene for each kind of problem (not a photo: no real people or places): sky and sun, tents
+ * and houses in the background, and the problem itself in front — rubbish bags, a pool of water, a pole
+ * with hanging wires, a cracked road… Each seed varies the light, the layout and the details.
+ */
+async function sceneImage(code: string, seed: number) {
+  let s = seed % 2147483646 || 1;
   const r = () => ((s = (s * 48271) % 2147483647) / 2147483647);
-  const blobs = Array.from({ length: 18 }, () =>
-    `<ellipse cx="${Math.round(r() * 640)}" cy="${Math.round(260 + r() * 200)}" rx="${Math.round(14 + r() * 30)}" ry="${Math.round(10 + r() * 18)}" fill="${color}" opacity="${(0.6 + r() * 0.4).toFixed(2)}"/>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">
-    <rect width="640" height="240" fill="#9cc3e6"/><rect y="240" width="640" height="240" fill="#a58b6a"/>
-    <polygon points="${Math.round(r() * 200)},240 ${Math.round(100 + r() * 200)},150 ${Math.round(250 + r() * 150)},240" fill="#e7e5e4" opacity=".9"/>
-    ${blobs}</svg>`;
-  return sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer();
+  const between = (a: number, b: number) => a + r() * (b - a);
+  const hour = r(); // light: morning to late afternoon
+  const sky = hour < 0.33 ? ['#bcd9ee', '#eaf3f8'] : hour < 0.66 ? ['#8ec3ea', '#dcedf7'] : ['#f2c79b', '#f8e6cf'];
+  const ground = r() < 0.5 ? '#c9b48f' : '#bfa57e';
+  const back: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const x = Math.round(between(-20, 600));
+    const w = Math.round(between(70, 120));
+    if (r() < 0.55) back.push(`<path d="M${x} 250 L${x + w / 2} ${Math.round(between(170, 195))} L${x + w} 250Z" fill="${r() < 0.5 ? '#efe7d6' : '#e3d7bd'}" stroke="#cdbf9f" stroke-width="2"/>`);
+    else back.push(`<rect x="${x}" y="${Math.round(between(160, 190))}" width="${w}" height="90" fill="${r() < 0.5 ? '#ece6da' : '#ddd3c2'}"/><rect x="${x + 12}" y="200" width="16" height="16" fill="#9aa9a2"/>`);
+  }
+  const front: Record<string, () => string> = {
+    WASTE: () => Array.from({ length: 9 }, () => {
+      const x = Math.round(between(120, 520)); const y = Math.round(between(300, 420)); const w = Math.round(between(40, 70));
+      const c = ['#262626', '#3f3f46', '#1e3a8a', '#14532d'][Math.floor(r() * 4)];
+      return `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${Math.round(w * 0.7)}" fill="${c}"/><path d="M${x - 6} ${y - w * 0.7}l6 -12 6 12" fill="none" stroke="#a3a3a3" stroke-width="4"/>`;
+    }).join('') + Array.from({ length: 14 }, () => `<rect x="${Math.round(between(100, 560))}" y="${Math.round(between(330, 450))}" width="${Math.round(between(8, 22))}" height="${Math.round(between(6, 14))}" fill="${['#f5f5f4', '#fbbf24', '#ef4444', '#60a5fa'][Math.floor(r() * 4)]}" transform="rotate(${Math.round(between(-40, 40))} 300 400)"/>`).join(''),
+    WATER_POOLING: () => `<ellipse cx="${Math.round(between(260, 380))}" cy="380" rx="${Math.round(between(220, 280))}" ry="70" fill="#5b8fb9" opacity=".85"/><ellipse cx="300" cy="370" rx="180" ry="38" fill="#9cc6e4" opacity=".55"/><path d="M180 360h80M330 392h110M240 410h60" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" opacity=".8"/>`,
+    BLOCKED_DRAIN: () => `<ellipse cx="320" cy="390" rx="200" ry="60" fill="#6b7d74" opacity=".8"/><ellipse cx="320" cy="385" rx="60" ry="22" fill="#3f3f46"/><path d="M270 385h100M285 375h70M285 395h70" stroke="#71717a" stroke-width="4"/><path d="M200 380c20-20 40 20 60 0s40 20 60 0" fill="none" stroke="#a7c4b5" stroke-width="5"/>`,
+    SEWAGE_LEAK: () => `<path d="M0 ${Math.round(between(360, 400))} C 140 330, 260 440, 400 370 S 600 360, 640 400 L640 430 C 520 420, 420 450, 300 420 S 80 410, 0 440Z" fill="#6b5428" opacity=".9"/><path d="M60 410c60-20 120 10 180-6" stroke="#8a7140" stroke-width="5" fill="none"/>`,
+    DAMAGED_WALKWAY: () => `<path d="M0 300 L640 300 L640 480 L0 480Z" fill="#78716c"/><path d="M0 390h640" stroke="#f5f5f4" stroke-width="6" stroke-dasharray="40 30"/><ellipse cx="${Math.round(between(220, 420))}" cy="400" rx="90" ry="34" fill="#44403c"/><path d="M180 330 l40 30 -20 25 50 30 M420 320 l-30 40 25 20" fill="none" stroke="#292524" stroke-width="5" stroke-linejoin="round"/>`,
+    ELECTRICAL_HAZARD: () => `<rect x="${Math.round(between(380, 460))}" y="110" width="16" height="290" fill="#57534e" transform="rotate(${Math.round(between(-12, -4))} 440 400)"/><path d="M0 170 C 150 260, 300 300, 450 160 M0 200 C 180 330, 320 350, 470 190 M200 270 C 230 330, 220 400, 260 430" fill="none" stroke="#1c1917" stroke-width="4"/><path d="M250 420 l12 -18 6 12 12 -18" fill="none" stroke="#facc15" stroke-width="5" stroke-linejoin="round"/>`,
+    WATER_SUPPLY: () => `<rect x="${Math.round(between(220, 330))}" y="230" width="150" height="130" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="5"/><path d="M300 360 l-10 50 20 0Z" fill="#60a5fa"/><ellipse cx="310" cy="430" rx="110" ry="24" fill="#7dd3fc" opacity=".7"/><path d="M330 260 l18 40" stroke="#475569" stroke-width="5"/>`,
+    PEST: () => `<ellipse cx="320" cy="400" rx="230" ry="50" fill="#8b7a5a" opacity=".6"/>` + Array.from({ length: 26 }, () => `<ellipse cx="${Math.round(between(80, 560))}" cy="${Math.round(between(330, 450))}" rx="${Math.round(between(7, 13))}" ry="${Math.round(between(4, 7))}" fill="#292524"/>`).join(''),
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 640 480">
+    <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="640" height="260" fill="url(#s)"/>
+    <circle cx="${Math.round(between(60, 580))}" cy="${Math.round(between(50, 110))}" r="34" fill="#fff6d5" opacity=".9"/>
+    <rect y="245" width="640" height="235" fill="${ground}"/>
+    ${back.join('')}
+    ${(front[code] ?? front.WASTE)()}
+  </svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 86 }).toBuffer();
 }
 
 function pointIn(box: readonly [number, number, number, number]) {
@@ -86,7 +117,7 @@ async function main() {
     const at = opts.at ?? pointIn(AREAS[area]);
     const seed = opts.seed ?? Math.floor(rand() * 1e6) + 1;
     const user = (await loadSessionUser(pick(citizens).id))!;
-    const report = await createReport(user, { description: text, categoryCode, latitude: at.latitude, longitude: at.longitude, accuracy: 8 + Math.round(rand() * 20) }, [await sceneImage(color, seed)]);
+    const report = await createReport(user, { description: text, categoryCode, latitude: at.latitude, longitude: at.longitude, accuracy: 8 + Math.round(rand() * 20) }, [await sceneImage(categoryCode, seed)]);
     // Backdate as if reported earlier.
     const when = new Date(Date.now() - ageHours * 3_600_000);
     await prisma.report.update({ where: { id: report.id }, data: { createdAt: when, observedAt: when } });

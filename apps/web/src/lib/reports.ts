@@ -66,6 +66,11 @@ export type NearbyReport = {
   distanceMeters: number; createdAt: string; confirmationsCount: number; thumbUrl: string | null; mine: boolean;
 };
 
+/** One colour per status for charts (the same hues as the badges, solid). */
+export const STATUS_HEX: Record<ReportStatus, string> = {
+  NEW: '#0ea5e9', UNDER_REVIEW: '#f59e0b', VERIFIED: '#10b981', IN_PROGRESS: '#0d9488', CLOSED: '#64748b', REJECTED: '#ef4444', DUPLICATE: '#8b5cf6',
+};
+
 export const STATUS_STYLE: Record<ReportStatus, string> = {
   NEW: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200',
   UNDER_REVIEW: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',

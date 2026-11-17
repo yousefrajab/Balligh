@@ -84,7 +84,13 @@ function ReportShell({ data, error, name, staff = false, showOrganization = fals
     return () => { if (wasDark) root.classList.add('dark'); };
   }, []);
   const title = staff ? tr('تقرير {0}', name ?? '…') : (name ?? '');
-  useEffect(() => { if (data && name) document.title = `${title} · ${tr('بلّغ')}`; }, [data, name, title]);
+  // The report's name in the tab (and as the PDF's file name); the site's own title comes back on leaving.
+  useEffect(() => {
+    if (!data || !name) return;
+    const before = document.title;
+    document.title = `${title} · ${tr('بلّغ')}`;
+    return () => { document.title = before; };
+  }, [data, name, title]);
 
   return (
     <div className="report-root min-h-dvh bg-[#e9e6dd] pb-16 text-[#1f2a24]">

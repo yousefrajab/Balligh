@@ -7,6 +7,7 @@ import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
 import { notificationText, type Notification } from '../../lib/review';
 import { errorText, numberFormat, tr } from '../../i18n';
+import { EmptyArt } from '../../components/illustrations';
 
 type Page = { notifications: Notification[]; total: number; unread: number; page: number };
 
@@ -41,7 +42,7 @@ export function NotificationsPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data?.notifications.length === 0 && (
         <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center">
-          <BellOff className="size-12 text-muted" />
+          <EmptyArt Icon={BellOff} tone="amber" />
           <p className="mt-4 text-lg font-semibold">{unreadOnly ? tr('لا إشعارات جديدة') : tr('لا إشعارات بعد')}</p>
         </div>
       )}

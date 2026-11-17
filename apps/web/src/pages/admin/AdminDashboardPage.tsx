@@ -2,19 +2,22 @@ import type { ReportStatus } from '@balligh/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Bot, Building2, Copy, FileText, Inbox, MapPinOff, Users } from 'lucide-react';
 import { Link } from 'react-router';
-import { StatusBadge } from '../../components/report';
+import type { Analytics } from '../../components/analytics';
+import { BarList, DonutChart, LineChart, Sparkline } from '../../components/charts';
 import { BriefingCard } from '../../components/briefing';
 import { Alert, Card, PageHeader, Spinner, StatTile } from '../../components/ui';
 import { get } from '../../lib/api';
 import { auditLabel, type AdminStats } from '../../lib/admin';
-import { timeAgo } from '../../lib/reports';
-import { errorText, numberFormat, tr } from '../../i18n';
+import { STATUS_HEX, timeAgo } from '../../lib/reports';
+import { categoryName, errorText, numberFormat, t, tr } from '../../i18n';
 
 const STATUSES: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'];
 
 /** SPEC page 33: the whole platform at a glance, and what needs an admin's attention. */
 export function AdminDashboardPage() {
   const q = useQuery({ queryKey: ['admin', 'stats'], queryFn: () => get<AdminStats>('/admin/stats') });
+  // The last 12 weeks (weekly points: steadier than days), for the trend and the breakdowns (same numbers as the analytics page).
+  const month = useQuery({ queryKey: ['admin', 'analytics', 'dashboard'], queryFn: () => get<Analytics>('/admin/analytics?from=' + new Date(Date.now() - 83 * 86_400_000).toISOString().slice(0, 10)) });
   if (q.isLoading) return <Spinner />;
   if (q.isError) return <Alert tone="error">{errorText(q.error)}</Alert>;
   const s = q.data!;
@@ -24,13 +27,27 @@ export function AdminDashboardPage() {
     <>
       <PageHeader title={tr('لوحة النظام')} subtitle={tr('نظرة عامة على المنصة وما يحتاج متابعتك.')} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile Icon={FileText} label={tr('كل البلاغات')} value={total} to="/app/admin/reports" hint={tr('{0} اليوم · {1} هذا الأسبوع', numberFormat.format(s.reportsToday), numberFormat.format(s.reportsWeek))} />
+        <StatTile Icon={FileText} label={tr('كل البلاغات')} value={total} to="/app/admin/reports" hint={tr('{0} اليوم · {1} هذا الأسبوع', numberFormat.format(s.reportsToday), numberFormat.format(s.reportsWeek))}
+          trend={month.data ? <Sparkline values={month.data.series.map((p) => p.received)} /> : undefined} />
         <StatTile Icon={Users} label={tr('المستخدمون')} value={s.users} to="/app/admin/users" tone="violet" hint={tr('{0} جديد هذا الأسبوع', numberFormat.format(s.newUsers))} />
         <StatTile Icon={Building2} label={tr('منظمات نشطة')} value={s.organizations} to="/app/admin/organizations" tone="emerald" />
         <StatTile Icon={Bot} label={tr('فشل التحليل الآلي')} tone={s.aiFailureRate && s.aiFailureRate > 10 ? 'red' : 'amber'}
           value={s.aiFailureRate === null ? null : `${numberFormat.format(s.aiFailureRate)}%`}
           hint={s.aiMode === 'live' ? tr('Gemini مفعّل · آخر 7 أيام') : tr('وضع تجريبي (بلا Gemini)')} />
       </div>
+
+      {month.data && (
+        <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+          <Card>
+            <LineChart title={tr('آخر 12 أسبوعاً: الوارد مقابل ما رُوجع')} bucket={month.data.range.bucket} data={month.data.series}
+              series={[{ key: 'received', label: tr('وصلت'), color: 'var(--chart-1)' }, { key: 'reviewed', label: tr('رُوجعت'), color: 'var(--chart-2)' }]} />
+          </Card>
+          <Card>
+            <BarList title={tr('أكثر الأنواع في آخر 12 أسبوعاً')} max={6}
+              rows={month.data.byCategory.map((c) => ({ key: c.code, label: categoryName(c), marker: c.color, value: c.count }))} />
+          </Card>
+        </div>
+      )}
 
       <div className="mt-6"><BriefingCard endpoint="/admin/briefing" reviewBase="/app/admin/reports" /></div>
 
@@ -44,18 +61,8 @@ export function AdminDashboardPage() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-4 text-lg font-semibold">{tr('البلاغات حسب الحالة')}</h2>
-          <ul className="space-y-2.5">
-            {STATUSES.map((st) => (
-              <li key={st} className="flex items-center gap-3">
-                <span className="w-28"><StatusBadge status={st} /></span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-                  <span className="block h-full rounded-full bg-brand-500" style={{ width: `${total ? ((s.countsByStatus[st] ?? 0) / total) * 100 : 0}%` }} />
-                </span>
-                <span className="w-10 text-end text-sm tabular-nums">{numberFormat.format(s.countsByStatus[st] ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
+          <DonutChart title={tr('البلاغات حسب الحالة')} centerLabel={tr('بلاغ')}
+            slices={STATUSES.map((st) => ({ key: st, label: t(`status.${st}`), value: s.countsByStatus[st] ?? 0, color: STATUS_HEX[st] }))} />
         </Card>
         <Card>
           <div className="mb-3 flex items-center justify-between">
