@@ -1,6 +1,6 @@
 # بلّغ — one image: builds the web app, then runs the API, which also serves the site.
 # Used by docker-compose.yml (with MariaDB and Caddy for HTTPS). See docs/DEPLOY.md.
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 
 # Prisma needs OpenSSL; CA certificates for calls to Gemini, SMTP and push services.
 RUN apt-get update \
