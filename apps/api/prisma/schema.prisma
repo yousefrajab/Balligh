@@ -95,7 +95,7 @@ model User {
   name            String     @db.VarChar(80)
   email           String     @unique @db.VarChar(191)
   phone           String?    @db.VarChar(20)
-  passwordHash    String     @db.VarChar(100)
+  passwordHash    String     @db.VarChar(255)
   role            UserRole   @default(USER)
   status          UserStatus @default(ACTIVE)
   emailVerifiedAt DateTime?
