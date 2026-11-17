@@ -10,6 +10,9 @@ updates:
       # Node's own types follow the Node version the server runs (24, the long-term supported one).
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # 1.0 changed its API and no longer builds with the operations heat map; 0.2 works and has no known issue.
+      - dependency-name: leaflet.heat
+        update-types: [version-update:semver-major]
     groups:
       # Small updates together in one pull request; security fixes always come on their own at once.
       minor-and-patch:
