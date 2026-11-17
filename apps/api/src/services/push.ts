@@ -3,9 +3,16 @@
  * The browser's own push service (Google, Mozilla, Apple) delivers it for free; we sign each message
  * with our VAPID keys. Without keys (VAPID_* empty) push is simply off and nothing else changes.
  */
-import webpush from 'web-push';
+// web-push 4 is an ES module with named exports only (no default export).
+import * as webpush from 'web-push';
 import { config } from '../config.ts';
 import { prisma } from '../db.ts';
+
+// Push is off in tests (no keys), so a broken import would only show on the server, silently. Fail
+// loudly instead, at load time: every test that touches notifications imports this file.
+if (typeof webpush.sendNotification !== 'function' || typeof webpush.setVapidDetails !== 'function') {
+  throw new Error('web-push: unexpected module shape (check the import after an upgrade)');
+}
 
 export type PushMessage = { title: string; body: string; url: string; tag?: string };
 
