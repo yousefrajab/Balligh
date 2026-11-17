@@ -19,6 +19,7 @@ import { pushRouter } from './routes/push.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { reportsRouter } from './routes/reports.ts';
 import { reviewRouter } from './routes/review.ts';
+import { healthRouter } from './routes/health.ts';
 import { channelsRouter, telegramWebhook } from './routes/channels.ts';
 import { googleRouter } from './routes/google.ts';
 import { twoFactorRouter } from './routes/twoFactor.ts';
@@ -101,6 +102,7 @@ export function createApp() {
   api.use('/auth', authRouter);
   api.use('/public', publicRouter);
   api.use('/reports', reportsRouter);
+  api.use('/review/health', healthRouter);
   api.use('/review', reviewRouter);
   api.use('/notifications', notificationsRouter);
   api.use('/push', pushRouter);

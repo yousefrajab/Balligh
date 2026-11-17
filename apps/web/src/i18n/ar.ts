@@ -5,6 +5,7 @@ export const ar = {
     tagline: 'منصة لرصد المشكلات في الأحياء ومواقع النزوح وتوثيقها',
   },
   nav: {
+    openData: 'البيانات المفتوحة',
     home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
     contact: 'تواصل معنا', privacy: 'الخصوصية', terms: 'شروط الاستخدام', login: 'تسجيل الدخول', register: 'إنشاء حساب',
     report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة',
@@ -107,8 +108,10 @@ export const ar = {
     alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.',
     alreadyDuplicate: 'هذا البلاغ مُعلَّم كمكرر بالفعل.',
   },
+  healthLevel: { WATCH: 'مراقبة', WARNING: 'تحذير', ALERT: 'إنذار' },
   notifications: {
     received: 'وصل بلاغك {reference}. شكراً لتعاونك، سنخبرك بكل خطوة.',
+    healthAlert: '{level} صحي في {area}: تجمّعت بلاغات تزيد خطر انتشار الأمراض. افتح الإنذار المبكر.',
     urgentInArea: 'بلاغ عاجل ({severity}) في {area}: {reference}. راجعه في أقرب وقت.',
     analysisDoneSevere: 'صُنّف بلاغك {reference} «{category}» بخطورة {severity}، فرُفعت أولويته.',
     chatMessage: 'رسالة جديدة من {team} بخصوص بلاغك {reference}.',

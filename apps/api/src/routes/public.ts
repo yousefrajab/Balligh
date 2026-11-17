@@ -6,7 +6,8 @@ import { prisma } from '../db.ts';
 import { HttpError } from '../lib/errors.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 import { audit } from '../lib/audit.ts';
-import { cachedJson } from '../lib/cache.ts';
+import { cached, cachedJson } from '../lib/cache.ts';
+import { areasDataset, reportsDataset, SECTOR, toCsv, type Dataset } from '../services/hxl.ts';
 import { sha256 } from '../lib/auth.ts';
 import { uploadAudio, uploadImages } from '../lib/upload.ts';
 import { createReport, publicView, reportInclude, toHour } from '../services/reports.ts';
@@ -64,6 +65,31 @@ publicRouter.get('/stats', async (req, res) => {
     ]);
     return { ...stats, byArea: stats.byArea.filter((a) => a.id !== null), received, ai: undefined, reviewers: undefined };
   }));
+});
+
+// ───────── Open data (HXL, for humanitarian partners and HDX) ─────────
+const OPEN_DATA_MS = 5 * 60_000;
+const openData = { reports: reportsDataset, areas: areasDataset } as const;
+
+/** What the open-data page shows: size, a preview, and the sector of every problem type. */
+publicRouter.get('/open-data', async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.type('json').send(await cachedJson('public:open-data', OPEN_DATA_MS, async () => {
+    const [reports, areas] = await Promise.all([reportsDataset(), areasDataset()]);
+    const preview = (d: Dataset) => ({ headers: d.headers, tags: d.tags, rows: d.rows.slice(0, 6), total: d.rows.length });
+    return { generatedAt: new Date(), reports: preview(reports), areas: preview(areas), sectors: SECTOR };
+  }));
+});
+
+publicRouter.get('/open-data/:name.csv', async (req, res) => {
+  const name = z.enum(['reports', 'areas']).parse(req.params.name);
+  const csv = await cached(`public:open-data:${name}`, OPEN_DATA_MS, async () => toCsv(await openData[name]()));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="balligh-${name}-hxl.csv"`);
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  // Other organizations' tools (HXL Proxy, dashboards) may read it straight from here.
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.send(csv);
 });
 
 publicRouter.get('/organizations', async (_req, res) => {

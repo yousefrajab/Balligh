@@ -37,7 +37,7 @@ export function PublicLayout() {
       <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Logo />
-          <nav className="ms-6 hidden items-center gap-1 lg:flex" aria-label={t('nav.menu')}>
+          <nav className="ms-6 hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label={t('nav.menu')}>
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
           </nav>
           <div className="ms-auto flex items-center gap-1 sm:gap-2">
@@ -52,14 +52,14 @@ export function PublicLayout() {
                 <Link to="/report" className={cx(buttonClass('primary', 'sm'), 'whitespace-nowrap')}>{t('nav.report')}</Link>
               </>
             )}
-            <button type="button" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden"
+            <button type="button" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 xl:hidden"
               aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="border-t border-line px-4 py-3 lg:hidden" aria-label={t('nav.menu')}>
+          <nav className="border-t border-line px-4 py-3 xl:hidden" aria-label={t('nav.menu')}>
             <div className="flex flex-col gap-1">
               {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
               {!user && <NavLink to="/login" className={navCls}>{t('nav.login')}</NavLink>}
@@ -79,7 +79,7 @@ export function PublicLayout() {
             <Logo />
             <p className="max-w-sm text-sm text-ink-2">{t('app.tagline')}</p>
           </div>
-          <FooterGroup title={t('nav.about')} links={[['/about', 'nav.about'], ['/how-it-works', 'nav.how'], ['/organizations', 'nav.organizations'], ['/faq', 'nav.faq']]} />
+          <FooterGroup title={t('nav.about')} links={[['/about', 'nav.about'], ['/how-it-works', 'nav.how'], ['/organizations', 'nav.organizations'], ['/open-data', 'nav.openData'], ['/faq', 'nav.faq']]} />
           <FooterGroup title={t('nav.contact')} links={[['/contact', 'nav.contact'], ['/privacy', 'nav.privacy'], ['/terms', 'nav.terms']]} />
         </div>
         <div className="border-t border-line py-4 text-center text-sm text-muted">

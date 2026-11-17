@@ -175,7 +175,7 @@ const STATUS_LABEL = (): Record<Outcome['status'], [string, string]> => ({
 const TYPE_LABEL = (): Record<string, string> => ({
   test: tr('رسالة تجريبية'), 'phone.verify': tr('رمز التحقق'), 'report.received': tr('وصول البلاغ'), 'report.analysisDone': tr('التصنيف والخطورة'),
   'report.statusChanged': tr('تغيّر الحالة'), 'report.categoryChanged': tr('تصحيح التصنيف'), 'report.confirmed': tr('تأكيد من الجيران'),
-  'report.markedDuplicate': tr('ربط بمكرر'), 'chat.message': tr('رسالة من الفريق'), 'report.urgentInArea': tr('بلاغ عاجل'), 'report.reopened': tr('إعادة فتح'), 'org.added': tr('إضافة إلى جهة'),
+  'report.markedDuplicate': tr('ربط بمكرر'), 'chat.message': tr('رسالة من الفريق'), 'report.urgentInArea': tr('بلاغ عاجل'), 'report.reopened': tr('إعادة فتح'), 'org.added': tr('إضافة إلى جهة'), 'health.alert': tr('إنذار صحي مبكر'),
 });
 
 /** One test message on every channel, then a line per channel saying what happened; and the recent log. */

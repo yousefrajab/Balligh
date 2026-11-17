@@ -132,6 +132,12 @@ async function main() {
   const codes = Object.keys(TEXTS);
   for (const [area, n] of plan) for (let i = 0; i < n; i++) await add(area, pick(codes), Math.round(rand() * 24 * 25));
 
+  // Early warning (services/healthRisk.ts): a health signal building up in Mawasi this week — sewage next
+  // to the tents, a contaminated water point, standing water and flies — and a lighter one in Nuseirat.
+  // The server's periodic check opens the alerts a few seconds after it starts.
+  for (const [code, hours] of [['SEWAGE_LEAK', 20], ['SEWAGE_LEAK', 50], ['WATER_SUPPLY', 30], ['WATER_POOLING', 70], ['PEST', 40]] as const) await add('mawasi', code, hours);
+  for (const [code, hours] of [['WASTE', 26], ['WATER_POOLING', 60], ['BLOCKED_DRAIN', 90]] as const) await add('nuseirat', code, hours);
+
   // Near-duplicates: the same problem reported again by someone else, a few metres away, a bit later.
   for (const original of created.filter((c) => c.ageHours > 30).slice(0, 5)) {
     const copy = await add('gaza', original.categoryCode, original.ageHours - 6 - Math.round(rand() * 20), {

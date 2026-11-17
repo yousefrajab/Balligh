@@ -3,6 +3,7 @@
  * same composed message in its own shape: a rich email card, a Telegram message with a button, a short
  * push notification, a two-segment SMS. Changing a sentence here changes it everywhere.
  */
+import { DEFAULT_CATEGORIES } from '@balligh/shared';
 import { config } from '../config.ts';
 
 export type NotificationType =
@@ -16,6 +17,7 @@ export type NotificationType =
   | 'report.urgentInArea'       // data: { reportId, reference, category, severity, area } — to the responsible team
   | 'report.reopened'           // data: { reportId, reference, comment } — to the responsible team
   | 'org.added'                 // data: { organizationId, organization, role }
+  | 'health.alert'              // data: { alertId, areaId, area, level, score, hazards[], signals "CODE:n,…", escalated } — early warning to the area's team
   | 'test';                     // data: {} — "send me a test" from the profile
 
 /** info: the bell, email, push, Telegram · important: also SMS · urgent: also SMS, for the team. */
@@ -43,6 +45,14 @@ export const STATUS_AR: Record<string, string> = {
 export const SEVERITY_AR: Record<string, string> = { LOW: 'منخفضة', MEDIUM: 'متوسطة', HIGH: 'عالية', CRITICAL: 'حرجة' };
 const SEVERITY_EMOJI: Record<string, string> = { LOW: '🟢', MEDIUM: '🟡', HIGH: '🟠', CRITICAL: '🔴' };
 const ROLE_AR: Record<string, string> = { ORG_ADMIN: 'مدير الجهة', REVIEWER: 'مراجع' };
+
+const CATEGORY_AR: Record<string, string> = Object.fromEntries(DEFAULT_CATEGORIES.map((c) => [c.code, c.nameAr]));
+export const HEALTH_LEVEL_AR: Record<string, string> = { WATCH: 'مراقبة', WARNING: 'تحذير', ALERT: 'إنذار' };
+const HAZARD_AR: Record<string, string> = { WATERBORNE: 'الأمراض المنقولة بالمياه (الإسهال، الكوليرا، التهاب الكبد أ)', VECTOR: 'الأمراض المنقولة بالحشرات والقوارض' };
+const HAZARD_ACTION_AR: Record<string, string> = {
+  WATERBORNE: 'إصلاح تسرّب الصرف وعزله عن مصادر المياه، تعقيم مياه الشرب بالكلور وفحصها، وتوزيع أدوات النظافة وأملاح الإماهة.',
+  VECTOR: 'تجفيف المياه الراكدة، جمع النفايات بانتظام، ورش المبيدات ووضع مصائد القوارض حول الخيام.',
+};
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const severityFact = (sev: unknown): [string, string][] => (sev ? [['الخطورة', `${SEVERITY_EMOJI[s(sev)] ?? ''} ${SEVERITY_AR[s(sev)] ?? s(sev)}`.trim()]] : []);
@@ -147,6 +157,29 @@ export function compose(type: NotificationType, d: Record<string, unknown>): Com
         lines: [`قال صاحب البلاغ: «${s(d.comment)}».`, 'عاد البلاغ إلى «قيد المعالجة». تحقق من المكان، وأضف صور «بعد» جديدة عند الحل.'],
         facts: [refFact, ['الحالة', STATUS_AR.IN_PROGRESS]], link: review, linkLabel: 'افتح البلاغ',
         sms: `بلّغ: أُعيد فتح البلاغ ${ref} - المُبلّغ يقول إن المشكلة لم تُحل.` };
+
+    case 'health.alert': {
+      const level = s(d.level);
+      const hazards = (Array.isArray(d.hazards) ? d.hazards : []) as string[];
+      const signals = s(d.signals).split(',').filter(Boolean).map((x) => {
+        const [code, n] = x.split(':');
+        return `${CATEGORY_AR[code] ?? code} (${n})`;
+      });
+      const what = hazards.map((h) => HAZARD_AR[h]).filter(Boolean).join(' و');
+      return {
+        level: 'urgent', tone: level === 'ALERT' ? 'danger' : 'warning', emoji: level === 'ALERT' ? '🦠' : '⚠️',
+        subject: `${d.escalated ? 'تصاعد ' : ''}${HEALTH_LEVEL_AR[level] ?? level} صحي في ${s(d.area)}`,
+        title: `${HEALTH_LEVEL_AR[level] ?? level}: خطر ${what || 'صحي'} في ${s(d.area)}`,
+        lines: [
+          `تجمّعت خلال الأيام السبعة الماضية بلاغات تزيد خطر ${what || 'انتشار الأمراض'}: ${signals.join('، ')}.`,
+          ...hazards.map((h) => `المطلوب: ${HAZARD_ACTION_AR[h]}`),
+          'هذا مؤشر بيئي مبكر وليس تشخيصاً طبياً. نسّقوا مع الجهات الصحية في المنطقة.',
+        ],
+        facts: [['المنطقة', s(d.area)], ['المستوى', HEALTH_LEVEL_AR[level] ?? level], ['مؤشر الخطر', s(d.score)]],
+        link: `${config.WEB_ORIGIN}/app/review/health`, linkLabel: 'افتح الإنذار المبكر',
+        sms: `بلّغ - ${HEALTH_LEVEL_AR[level] ?? level} صحي في ${s(d.area)}: ${what}. افتح الإنذار المبكر.`,
+      };
+    }
 
     case 'org.added':
       return { level: 'info', tone: 'brand', emoji: '🏢', subject: `أُضفت إلى ${s(d.organization)}`, title: `مرحباً بك في فريق ${s(d.organization)}`,

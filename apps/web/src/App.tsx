@@ -23,6 +23,7 @@ const VerifyEmailPage = page(() => import('./pages/auth/AuthPages'), 'VerifyEmai
 const ConfirmEmailPage = page(() => import('./pages/auth/AuthPages'), 'ConfirmEmailPage');
 const DuplicatesPage = page(() => import('./pages/review/DuplicatesPage'), 'DuplicatesPage');
 const OperationsMapPage = page(() => import('./pages/review/OperationsMapPage'), 'OperationsMapPage');
+const HealthWarningPage = page(() => import('./pages/review/HealthWarningPage'), 'HealthWarningPage');
 const ReviewQueuePage = page(() => import('./pages/review/ReviewQueuePage'), 'ReviewQueuePage');
 const ReviewReportPage = page(() => import('./pages/review/ReviewReportPage'), 'ReviewReportPage');
 const AdminAnalyticsPage = page(() => import('./pages/admin/AdminAnalyticsPage'), 'AdminAnalyticsPage');
@@ -42,6 +43,7 @@ const OrgDashboardPage = page(() => import('./pages/org/OrgDashboardPage'), 'Org
 const OrgMembersPage = page(() => import('./pages/org/OrgMembersPage'), 'OrgMembersPage');
 const OrgReportsPage = page(() => import('./pages/org/OrgReportsPage'), 'OrgReportsPage');
 const StatsPage = page(() => import('./pages/public/StatsPage'), 'StatsPage');
+const OpenDataPage = page(() => import('./pages/public/OpenDataPage'), 'OpenDataPage');
 const OrgPrintReport = page(() => import('./pages/report/PrintReportPage'), 'OrgPrintReport');
 const AdminPrintReport = page(() => import('./pages/report/PrintReportPage'), 'AdminPrintReport');
 const StatsPrintReport = page(() => import('./pages/report/PrintReportPage'), 'StatsPrintReport');
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="track/:reference" element={<TrackPage />} />
           <Route path="organizations" element={<OrganizationsPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="open-data" element={<OpenDataPage />} />
           <Route path="faq" element={<FaqPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
@@ -101,6 +104,7 @@ export default function App() {
           <Route path="review" element={<RequireAuth access="reviewer"><ReviewQueuePage /></RequireAuth>} />
           <Route path="review/duplicates" element={<RequireAuth access="reviewer"><DuplicatesPage /></RequireAuth>} />
           <Route path="review/map" element={<RequireAuth access="reviewer"><OperationsMapPage /></RequireAuth>} />
+          <Route path="review/health" element={<RequireAuth access="reviewer"><HealthWarningPage /></RequireAuth>} />
           <Route path="org/:orgId" element={<RequireAuth access="orgAdmin"><OrgDashboardPage /></RequireAuth>} />
           <Route path="org/:orgId/members" element={<RequireAuth access="orgAdmin"><OrgMembersPage /></RequireAuth>} />
           <Route path="org/:orgId/areas" element={<RequireAuth access="orgAdmin"><OrgAreasPage /></RequireAuth>} />

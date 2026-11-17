@@ -145,6 +145,7 @@ model User {
   resolutionImages ResolutionImage[]
   feedback         ReportFeedback[]
   deliveries       NotificationDelivery[]
+  healthAlertsAcknowledged HealthAlert[] @relation("HealthAlertAck")
 
   @@map("users")
 }
@@ -243,6 +244,7 @@ model Area {
 
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   reports      Report[]
+  healthAlerts HealthAlert[]
 
   @@index([minLat, maxLat, minLng, maxLng])
   @@map("areas")
@@ -750,4 +752,41 @@ model NotificationDelivery {
   @@index([userId, createdAt])
   @@index([channel, createdAt])
   @@map("notification_deliveries")
+}
+
+// ───────────────────────────── Early warning ─────────────────────────────
+
+enum HealthRiskLevel {
+  WATCH
+  WARNING
+  ALERT
+}
+
+/**
+ * A public-health warning for one area: reports of sewage, unsafe water, standing water, waste and pests
+ * piling up there (services/healthRisk.ts). One open alert per area; it escalates, then closes by itself
+ * when the signals fade. Staff acknowledge it with a note on what they are doing about it.
+ */
+model HealthAlert {
+  id               Int             @id @default(autoincrement())
+  areaId           Int
+  level            HealthRiskLevel
+  peakLevel        HealthRiskLevel
+  score            Float
+  /// The risks behind it, e.g. ["WATERBORNE","VECTOR"].
+  hazards          Json
+  /// Reports per category in the 7-day window when it was last updated.
+  signals          Json
+  openedAt         DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  acknowledgedAt   DateTime?
+  acknowledgedById Int?
+  note             String?         @db.VarChar(500)
+  resolvedAt       DateTime?
+
+  area           Area  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  acknowledgedBy User? @relation("HealthAlertAck", fields: [acknowledgedById], references: [id], onDelete: SetNull)
+
+  @@index([areaId, resolvedAt])
+  @@map("health_alerts")
 }

@@ -82,6 +82,7 @@ export function notificationText(n: Notification): string {
       if (d.severity === 'HIGH' || d.severity === 'CRITICAL') return t('notifications.analysisDoneSevere', { ...vars, severity: t(`severity.${d.severity}`) });
       return t(d.category ? 'notifications.analysisDoneWithCategory' : 'notifications.analysisDone', vars);
     case 'report.received': return t('notifications.received', vars);
+    case 'health.alert': return t('notifications.healthAlert', { area: String(d.area ?? ''), level: t(`healthLevel.${String(d.level ?? 'WARNING')}`) });
     case 'report.urgentInArea': return t('notifications.urgentInArea', { ...vars, area: String(d.area ?? ''), severity: d.severity ? t(`severity.${d.severity}`) : '' });
     default: return n.type;
   }

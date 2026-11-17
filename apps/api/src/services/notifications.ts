@@ -30,6 +30,7 @@ const GROUP: Record<NotificationType, NotificationGroup> = {
   'report.urgentInArea': 'teamAlerts',
   'report.reopened': 'teamAlerts',
   'org.added': 'organization',
+  'health.alert': 'teamAlerts',
   test: 'reportUpdates',
 };
 

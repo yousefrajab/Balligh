@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, Home, Inbox, LayoutDashboard, ListChecks, LogOut, Map, Menu, MessagesSquare, PlusCircle, ScrollText, Settings, ShieldAlert, Tags, Trash2, type LucideIcon, User, Users, X } from 'lucide-react';
+import { BarChart3, Bell, Building2, ClipboardCheck, Copy, FileText, FlaskConical, HeartPulse, Home, Inbox, LayoutDashboard, ListChecks, LogOut, Map, Menu, MessagesSquare, PlusCircle, ScrollText, Settings, ShieldAlert, Tags, Trash2, type LucideIcon, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
@@ -46,6 +46,7 @@ export function AppLayout() {
         { to: '/app/review', label: tr('قائمة المراجعة'), Icon: ClipboardCheck, ready: true },
         { to: '/app/review/duplicates', label: tr('البلاغات المكررة'), Icon: Copy, ready: true },
         { to: '/app/review/map', label: tr('خريطة العمليات'), Icon: Map, ready: true },
+        { to: '/app/review/health', label: tr('الإنذار المبكر'), Icon: HeartPulse, ready: true },
       ],
     });
   }

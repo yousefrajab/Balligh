@@ -10,6 +10,7 @@ export const en: Dict<typeof ar> = {
     tagline: 'A platform to report and document problems in neighbourhoods and displacement sites',
   },
   nav: {
+    openData: 'Open data',
     home: 'Home', about: 'About', how: 'How it works', organizations: 'Organizations', faq: 'FAQ',
     contact: 'Contact us', privacy: 'Privacy', terms: 'Terms of use', login: 'Sign in', register: 'Create account',
     report: 'Report a problem', dashboard: 'My dashboard', profile: 'Profile', logout: 'Sign out', menu: 'Menu',
@@ -108,8 +109,10 @@ export const en: Dict<typeof ar> = {
     alreadyDecided: 'This pair was already decided.', originalClosed: 'The original report is closed or rejected; nothing can be merged into it.',
     alreadyDuplicate: 'This report is already marked as a duplicate.',
   },
+  healthLevel: { WATCH: 'Watch', WARNING: 'Warning', ALERT: 'Alert' },
   notifications: {
     received: 'Your report {reference} arrived. Thank you; we will tell you about every step.',
+    healthAlert: 'Health {level} in {area}: reports that raise the risk of disease are piling up. Open early warning.',
     urgentInArea: 'Urgent report ({severity}) in {area}: {reference}. Please review it soon.',
     analysisDoneSevere: 'Your report {reference} was classified as “{category}” with {severity} severity, so its priority was raised.',
     chatMessage: 'New message from {team} about your report {reference}.',
