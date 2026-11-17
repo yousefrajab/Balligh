@@ -20,6 +20,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The throwaway test database of the service below (Prisma's config needs it even to generate).
+      DATABASE_URL: mysql://root:@localhost:3306/balligh_test
     services:
       mariadb:
         image: mariadb:11.4
