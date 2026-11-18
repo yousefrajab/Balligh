@@ -5,7 +5,7 @@ import { config } from '../../config.ts';
 import type { } from '../../generated/prisma/client.ts';
 import { AnalysisCategory, NOT_A_PROBLEM } from './classify';
 import { mockAnalysis } from './mock';
-import { withRetry, gemini } from './gemini';
+import { generate } from './gemini';
 
 export const draftSchema = z.object({
   category: z.string(),
@@ -57,7 +57,7 @@ export async function draftFromPhotos(input: { images: { data: Buffer; mimeType:
   }
   const codes = input.categories.map((c) => c.code);
   try {
-    const res = await withRetry(() => gemini().models.generateContent({
+    const res = await generate({
       model: config.GEMINI_MODEL,
       contents: [{ role: 'user', parts: input.images.map((i) => createPartFromBase64(i.data.toString('base64'), i.mimeType)) }],
       config: {
@@ -80,12 +80,12 @@ export async function draftFromPhotos(input: { images: { data: Buffer; mimeType:
         // Interactive: the reporter is waiting. On an ambiguous photo default thinking took 83 s, low 9 s.
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
-    }));
+    });
     const parsed = draftSchema.safeParse(JSON.parse(res.text ?? ''));
     if (!parsed.success || ![...codes, NOT_A_PROBLEM].includes(parsed.data.category)) {
       return { ok: false, error: 'invalid response', model: config.GEMINI_MODEL, latencyMs: Date.now() - started };
     }
-    return { ok: true, draft: parsed.data, model: config.GEMINI_MODEL, latencyMs: Date.now() - started };
+    return { ok: true, draft: parsed.data, model: res.usedModel, latencyMs: Date.now() - started };
   } catch (err) {
     const e = err as { status?: number; message?: string };
     return { ok: false, error: `${e.status ?? ''} ${String(e.message ?? err)}`.trim().slice(0, 300), model: config.GEMINI_MODEL, latencyMs: Date.now() - started };

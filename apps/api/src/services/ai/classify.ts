@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { config } from '../../config.ts';
 import type { AiMethod } from '../../generated/prisma/client.ts';
 import { mockAnalysis } from './mock';
-import { withRetry, gemini } from './gemini';
+import { generate } from './gemini';
 
 export type AnalysisCategory = { code: string; nameAr: string; nameEn: string; descriptionAr?: string | null };
 
@@ -98,8 +98,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
   const codes = input.categories.map((c) => c.code);
   let raw: unknown;
   try {
-    const res = await withRetry(() =>
-      gemini().models.generateContent({
+    const res = await generate({
         model,
         contents: [{ role: 'user', parts }],
         config: {
@@ -109,15 +108,14 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
           temperature: input.temperature ?? 0,
           ...(input.thinking === 'low' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
         },
-      }),
-    );
+      }, { exact: !!input.model && input.model !== config.GEMINI_MODEL });
     raw = res.text;
     const parsed = analysisSchema.safeParse(JSON.parse(res.text ?? ''));
     if (!parsed.success) return { ok: false, error: `invalid response: ${parsed.error.message.slice(0, 300)}`, model, latencyMs: Date.now() - started, raw };
     if (![...codes, NOT_A_PROBLEM].includes(parsed.data.category)) {
       return { ok: false, error: `unknown category ${parsed.data.category}`, model, latencyMs: Date.now() - started, raw };
     }
-    return { ok: true, analysis: parsed.data, model, latencyMs: Date.now() - started, raw: parsed.data };
+    return { ok: true, analysis: parsed.data, model: res.usedModel, latencyMs: Date.now() - started, raw: parsed.data };
   } catch (err) {
     const e = err as { status?: number; message?: string };
     return { ok: false, error: `${e.status ?? ''} ${String(e.message ?? err)}`.trim().slice(0, 3000), model, latencyMs: Date.now() - started, raw };

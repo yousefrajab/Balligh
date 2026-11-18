@@ -37,9 +37,11 @@ healthRouter.get('/', async (req, res) => {
 healthRouter.post('/alerts/:id/acknowledge', async (req, res) => {
   const id = z.coerce.number().int().positive().parse(req.params.id);
   const { note } = z.object({ note: z.string().trim().min(3, 'validation.required').max(500) }).parse(req.body);
-  const alert = await prisma.healthAlert.findUnique({ where: { id } });
+  const alert = await prisma.healthAlert.findUnique({ where: { id }, include: { area: { select: { organizationId: true } } } });
   const ids = await myAreaIds(req.user!);
   if (!alert || (ids && !ids.includes(alert.areaId))) throw HttpError.notFound();
+  // Acknowledging means "our team is on it": the area's own organization does that, not an overseeing admin.
+  if (!req.user!.memberships.some((m) => m.organizationId === alert.area.organizationId)) throw HttpError.forbidden('review.adminOversight');
   const updated = await prisma.healthAlert.update({ where: { id }, data: { acknowledgedAt: new Date(), acknowledgedById: req.user!.id, note } });
   await audit(req, 'health.acknowledged', 'HealthAlert', id, null, { note });
   res.json({ alert: updated });

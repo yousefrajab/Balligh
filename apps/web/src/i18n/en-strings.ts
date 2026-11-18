@@ -1470,4 +1470,9 @@ export const EN_STRINGS: Record<string, string> = {
   '{0} سطر': '{0} rows',
   'تنزيل CSV': 'Download CSV',
   'لا بيانات منشورة بعد.': 'No published data yet.',
+  'الإشراف على البلاغات': 'Report oversight',
+  'وضع الإشراف: يحسم فريق الجهة المسؤولة هذا الزوج.': 'Oversight mode: the responsible organization\'s team decides this pair.',
+  'بانتظار استلام فريق الجهة المسؤولة.': 'Waiting for the responsible organization\'s team to take it on.',
+  'وضع الإشراف: للاطلاع فقط': 'Oversight mode: read only',
+  'مدير النظام يتابع كل البلاغات، أما التوثيق والمعالجة والرد على المُبلّغ فهي مهمة فريق الجهة المسؤولة عن المنطقة.': 'The system admin follows every report; verifying, fixing and replying to the reporter are the job of the team responsible for the area.',
 };

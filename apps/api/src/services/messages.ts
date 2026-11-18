@@ -57,10 +57,11 @@ const HAZARD_ACTION_AR: Record<string, string> = {
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const severityFact = (sev: unknown): [string, string][] => (sev ? [['الخطورة', `${SEVERITY_EMOJI[s(sev)] ?? ''} ${SEVERITY_AR[s(sev)] ?? s(sev)}`.trim()]] : []);
 
-export function compose(type: NotificationType, d: Record<string, unknown>): Composed {
+/** `origin`: the site address the links point to (the recipient's own — see notify). */
+export function compose(type: NotificationType, d: Record<string, unknown>, origin = config.WEB_ORIGIN): Composed {
   const ref = s(d.reference);
-  const mine = `${config.WEB_ORIGIN}/app/reports/${s(d.reportId)}`;
-  const review = `${config.WEB_ORIGIN}/app/review/${s(d.reportId)}`;
+  const mine = `${origin}/app/reports/${s(d.reportId)}`;
+  const review = `${origin}/app/review/${s(d.reportId)}`;
   const refFact: [string, string] = ['رقم البلاغ', ref];
   const base = { facts: [refFact] as [string, string][], link: mine, linkLabel: 'تابع بلاغك' };
 
@@ -143,7 +144,7 @@ export function compose(type: NotificationType, d: Record<string, unknown>): Com
 
     case 'chat.message':
       return { ...base, level: 'info', tone: 'brand', emoji: '💬', subject: `رسالة جديدة بخصوص بلاغك ${ref}`, title: `رسالة من ${s(d.team) || 'الجهة المختصة'}`,
-        lines: ['ردّ الفريق في محادثة بلاغك. قد يحتاجون معلومة منك لإكمال العمل.'], link: `${config.WEB_ORIGIN}/app/messages/${s(d.reportId)}`, linkLabel: 'اقرأ الرسالة وردّ',
+        lines: ['ردّ الفريق في محادثة بلاغك. قد يحتاجون معلومة منك لإكمال العمل.'], link: `${origin}/app/messages/${s(d.reportId)}`, linkLabel: 'اقرأ الرسالة وردّ',
         sms: `بلّغ: رسالة جديدة من ${s(d.team) || 'الجهة المختصة'} بخصوص بلاغك ${ref}.` };
 
     case 'report.urgentInArea':
@@ -176,7 +177,7 @@ export function compose(type: NotificationType, d: Record<string, unknown>): Com
           'هذا مؤشر بيئي مبكر وليس تشخيصاً طبياً. نسّقوا مع الجهات الصحية في المنطقة.',
         ],
         facts: [['المنطقة', s(d.area)], ['المستوى', HEALTH_LEVEL_AR[level] ?? level], ['مؤشر الخطر', s(d.score)]],
-        link: `${config.WEB_ORIGIN}/app/review/health`, linkLabel: 'افتح الإنذار المبكر',
+        link: `${origin}/app/review/health`, linkLabel: 'افتح الإنذار المبكر',
         sms: `بلّغ - ${HEALTH_LEVEL_AR[level] ?? level} صحي في ${s(d.area)}: ${what}. افتح الإنذار المبكر.`,
       };
     }
@@ -184,12 +185,12 @@ export function compose(type: NotificationType, d: Record<string, unknown>): Com
     case 'org.added':
       return { level: 'info', tone: 'brand', emoji: '🏢', subject: `أُضفت إلى ${s(d.organization)}`, title: `مرحباً بك في فريق ${s(d.organization)}`,
         lines: [`أُضفت بدور «${ROLE_AR[s(d.role)] ?? s(d.role)}». ستجد قائمة المراجعة وأدوات الفريق في القائمة الجانبية.`],
-        facts: [['الجهة', s(d.organization)], ['الدور', ROLE_AR[s(d.role)] ?? s(d.role)]], link: `${config.WEB_ORIGIN}/app`, linkLabel: 'افتح لوحتك',
+        facts: [['الجهة', s(d.organization)], ['الدور', ROLE_AR[s(d.role)] ?? s(d.role)]], link: `${origin}/app`, linkLabel: 'افتح لوحتك',
         sms: `بلّغ: أُضفت إلى ${s(d.organization)} بدور ${ROLE_AR[s(d.role)] ?? s(d.role)}.` };
 
     case 'test':
       return { level: 'important', tone: 'success', emoji: '🔔', subject: 'رسالة تجريبية من بلّغ', title: 'الإشعارات تعمل!',
         lines: ['هذه رسالة تجريبية طلبتها من ملفك الشخصي. إن وصلتك، فهذه القناة جاهزة لتخبرك بكل جديد عن بلاغاتك.'],
-        facts: [], link: `${config.WEB_ORIGIN}/app/profile`, linkLabel: 'إعدادات الإشعارات', sms: 'بلّغ: رسالة تجريبية. الإشعارات على جوالك تعمل!' };
+        facts: [], link: `${origin}/app/profile`, linkLabel: 'إعدادات الإشعارات', sms: 'بلّغ: رسالة تجريبية. الإشعارات على جوالك تعمل!' };
   }
 }

@@ -5,7 +5,7 @@ import { Alert, Button, cx, PageHeader } from '../../components/ui';
 import { ListSkeleton } from '../../components/brand';
 import { get, post } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
-import { notificationText, type Notification } from '../../lib/review';
+import { notificationLink, notificationText, type Notification } from '../../lib/review';
 import { errorText, numberFormat, tr } from '../../i18n';
 import { EmptyArt } from '../../components/illustrations';
 
@@ -49,10 +49,9 @@ export function NotificationsPage() {
       {!!q.data?.notifications.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
           {q.data.notifications.map((n) => {
-            const reportId = (n.data as { reportId?: number }).reportId;
             return (
               <li key={n.id}>
-                <Link to={n.type === 'health.alert' ? '/app/review/health' : !reportId ? '#' : n.type === 'report.reopened' || n.type === 'report.urgentInArea' ? `/app/review/${reportId}` : `/app/reports/${reportId}`} onClick={() => !n.readAt && readOne.mutate(n.id)}
+                <Link to={notificationLink(n)} onClick={() => !n.readAt && readOne.mutate(n.id)}
                   className={cx('flex gap-3 p-4 hover:bg-surface-2', !n.readAt && 'bg-brand-50/60 dark:bg-brand-900/20')}>
                   <span className={cx('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full', n.readAt ? 'bg-surface-2 text-muted' : 'bg-brand-600 text-white')}>
                     <Bell className="size-4" />

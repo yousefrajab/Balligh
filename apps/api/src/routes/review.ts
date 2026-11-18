@@ -9,7 +9,7 @@ import { HttpError } from '../lib/errors.ts';
 import { systemMessage } from '../services/chat.ts';
 import { notify } from '../services/notifications.ts';
 import { findNearbyOpen, ownerView, recomputePriority, reportInclude } from '../services/reports.ts';
-import { canTransition, REASON_REQUIRED, reviewScope, shouldPublish, TRANSITIONS } from '../services/review.ts';
+import { actionScope, canTransition, REASON_REQUIRED, reviewScope, shouldPublish, TRANSITIONS } from '../services/review.ts';
 import { addResolutionImages, removeResolutionImage } from '../services/resolution.ts';
 import { uploadImages } from '../lib/upload.ts';
 
@@ -20,9 +20,12 @@ reviewRouter.use(requireReviewer);
 const idParam = z.coerce.number().int().positive();
 const STATUS_LABEL: Record<string, string> = { NEW: 'جديد', UNDER_REVIEW: 'قيد المراجعة', VERIFIED: 'موثّق', IN_PROGRESS: 'قيد المعالجة', CLOSED: 'مغلق', REJECTED: 'مرفوض', DUPLICATE: 'مكرر' };
 
-async function loadInScope(id: number, user: SessionUser) {
-  const report = await prisma.report.findFirst({ where: { AND: [{ id }, reviewScope(user)] }, include: reportInclude });
-  if (!report) throw HttpError.notFound('reports.notFound');
+/** A report the user may see (or, with `act`, act on — see actionScope). */
+async function loadInScope(id: number, user: SessionUser, act = false) {
+  const scope = act ? actionScope(user) : reviewScope(user);
+  if (!scope) throw HttpError.forbidden('review.adminOversight');
+  const report = await prisma.report.findFirst({ where: { AND: [{ id }, scope] }, include: reportInclude });
+  if (!report) throw HttpError.notFound(act && (await prisma.report.count({ where: { AND: [{ id }, reviewScope(user)] } })) ? 'review.notYourTeam' : 'reports.notFound');
   return report;
 }
 
@@ -98,6 +101,7 @@ reviewRouter.get('/stats', async (req, res) => {
 // ───────── One report, everything a reviewer needs ─────────
 reviewRouter.get('/reports/:id', async (req, res) => {
   const report = await loadInScope(idParam.parse(req.params.id), req.user!);
+  const canAct = !!actionScope(req.user!) && (await prisma.report.count({ where: { AND: [{ id: report.id }, actionScope(req.user!)!] } })) > 0;
   const [author, analyses, history, notes, nearby, duplicateOf, duplicates, candidates] = await Promise.all([
     report.authorId ? prisma.user.findUnique({ where: { id: report.authorId }, select: { id: true, name: true, email: true, phone: true, createdAt: true, _count: { select: { reports: true } } } }) : null,
     prisma.aiAnalysis.findMany({ where: { reportId: report.id }, orderBy: { createdAt: 'desc' } }),
@@ -123,7 +127,8 @@ reviewRouter.get('/reports/:id', async (req, res) => {
       latitude: Number(r.latitude), longitude: Number(r.longitude),
       distanceMeters: Math.round(distance), createdAt: r.createdAt, thumbUrl: r.images[0] ? `/uploads/${r.images[0].thumbPath}` : null,
     })),
-    allowedTransitions: TRANSITIONS[report.status],
+    allowedTransitions: canAct ? TRANSITIONS[report.status] : [],
+    canAct,
     duplicateOf,
     duplicates,
     candidates: candidates.map((c) => {
@@ -140,7 +145,7 @@ reviewRouter.post('/reports/:id/status', async (req, res) => {
     status: z.enum(REPORT_STATUSES).exclude(['DUPLICATE']),
     reason: z.string().trim().max(500).optional(),
   }).parse(req.body);
-  const report = await loadInScope(id, req.user!);
+  const report = await loadInScope(id, req.user!, true);
 
   if (!canTransition(report.status, status)) throw HttpError.conflict('review.invalidTransition');
   if (REASON_REQUIRED.includes(status) && !reason) throw HttpError.badRequest('review.reasonRequired');
@@ -181,7 +186,7 @@ reviewRouter.post('/reports/:id/status', async (req, res) => {
 
 // ───────── "After" photos: the fixed place, compared with the report photos by the AI ─────────
 reviewRouter.post('/reports/:id/resolution', uploadImages, async (req, res) => {
-  const report = await loadInScope(idParam.parse(req.params.id), req.user!);
+  const report = await loadInScope(idParam.parse(req.params.id), req.user!, true);
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   await addResolutionImages(report.id, files.map((f) => f.buffer), req.user!.id);
   await audit(req, 'report.resolutionPhotos', 'Report', report.id, null, { photos: files.length });
@@ -193,7 +198,7 @@ reviewRouter.delete('/resolution-images/:imageId', async (req, res) => {
   const imageId = idParam.parse(req.params.imageId);
   const img = await prisma.resolutionImage.findUnique({ where: { id: imageId }, select: { reportId: true } });
   if (!img) throw HttpError.notFound();
-  await loadInScope(img.reportId, req.user!); // only the responsible team
+  await loadInScope(img.reportId, req.user!, true); // only the responsible team
   await removeResolutionImage(imageId);
   res.status(204).end();
 });
@@ -208,7 +213,7 @@ reviewRouter.patch('/reports/:id', async (req, res) => {
     summary: z.string().trim().min(3).max(1000).optional(),
     priority: z.object({ score: z.number().int().min(0).max(100), reason: z.string().trim().min(3).max(300) }).nullable().optional(),
   }).parse(req.body);
-  const report = await loadInScope(id, req.user!);
+  const report = await loadInScope(id, req.user!, true);
   const data: Prisma.ReportUpdateInput = {};
 
   if (input.categoryCode && input.categoryCode !== report.category?.code) {
@@ -239,7 +244,7 @@ reviewRouter.patch('/reports/:id', async (req, res) => {
 reviewRouter.post('/reports/:id/notes', async (req, res) => {
   const id = idParam.parse(req.params.id);
   const { body } = z.object({ body: z.string().trim().min(2, 'validation.required').max(2000) }).parse(req.body);
-  await loadInScope(id, req.user!);
+  await loadInScope(id, req.user!, true);
   const note = await prisma.reportNote.create({ data: { reportId: id, userId: req.user!.id, body }, include: { user: { select: { name: true } } } });
   res.status(201).json({ note: { id: note.id, body: note.body, createdAt: note.createdAt, by: note.user?.name ?? null, mine: true } });
 });
@@ -289,7 +294,9 @@ reviewRouter.post('/duplicates/:id/decide', async (req, res) => {
     originalId: z.number().int().optional(),
   }).parse(req.body);
   const user = req.user!;
-  const candidate = await prisma.duplicateCandidate.findFirst({ where: { AND: [{ id }, pairScope(user)] } });
+  const acting = actionScope(user);
+  if (!acting) throw HttpError.forbidden('review.adminOversight');
+  const candidate = await prisma.duplicateCandidate.findFirst({ where: { AND: [{ id }, { report: acting, match: acting }] } });
   if (!candidate) throw HttpError.notFound();
   if (candidate.decision !== 'PENDING') throw HttpError.conflict('duplicates.alreadyDecided');
   const now = new Date();

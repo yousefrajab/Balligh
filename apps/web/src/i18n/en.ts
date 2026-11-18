@@ -62,6 +62,7 @@ export const en: Dict<typeof ar> = {
     cannotConfirmOwn: 'You cannot confirm your own report.', resolutionNotAllowed: 'After-fix photos can be added only once the report is verified.', feedbackClosed: 'You cannot answer for this report now: it is not closed, was already answered, or was closed more than 30 days ago.', reopenReasonRequired: 'Briefly write what was not fixed.', voiceInvalid: 'The voice recording could not be read. Please record again.', voiceTooLong: 'The recording is longer than allowed (two minutes).', analysisRunning: 'The analysis is already running.',
   },
   review: {
+    adminOversight: 'System admins oversee only: verifying, fixing and replying are the job of the team responsible for the area.', notYourTeam: 'This report belongs to another organization.',
     invalidTransition: 'The report cannot move to this status from its current one.',
     reasonRequired: 'Write a reason for this action; the reporter will see it.',
     action: {

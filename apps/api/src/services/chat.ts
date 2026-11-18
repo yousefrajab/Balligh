@@ -4,7 +4,7 @@ import type { SessionUser } from '../lib/auth.ts';
 import { HttpError } from '../lib/errors.ts';
 import { publish } from '../lib/events.ts';
 import { notify } from './notifications.ts';
-import { reviewScope } from './review.ts';
+import { actionScope, reviewScope } from './review.ts';
 
 /**
  * Conversations between a reporter and the team responsible for the report's area.
@@ -23,6 +23,15 @@ export async function sideFor(user: SessionUser, reportId: number): Promise<Side
   const inScope = await prisma.report.count({ where: { AND: [{ id: reportId }, reviewScope(user)] } });
   if (inScope && (user.role === 'ADMIN' || user.memberships.length)) return 'STAFF';
   throw HttpError.notFound('reports.notFound');
+}
+
+/**
+ * The staff side may write (reply, mark as read) only when the user belongs to the responsible team:
+ * a system admin reads conversations to oversee them, but does not speak for an organization.
+ */
+export async function canWriteAsStaff(user: SessionUser, reportId: number) {
+  const scope = actionScope(user);
+  return !!scope && (await prisma.report.count({ where: { AND: [{ id: reportId }, scope] } })) > 0;
 }
 
 /** Everyone on the staff side: the owning organization's active members, or admins when no area applies. */

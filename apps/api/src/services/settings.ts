@@ -15,8 +15,12 @@ export const DEFAULT_SETTINGS = {
    * point at a handful of families: the public position there uses this coarser grid.
    */
   'privacy.campRoundingMeters': 250,
-  /** A report appears on the public map only after this many minutes, so it never shows where someone is right now. */
-  'privacy.publicDelayMinutes': 60,
+  /**
+   * Minutes before a verified report appears on the public map. 0 = at once (the default: verified
+   * means public). A site where showing "someone is here right now" is dangerous can raise it in the
+   * admin settings.
+   */
+  'privacy.publicDelayMinutes': 0,
   'reports.maxPerHour': 10,
   /** Visitors may report without an account (research doc FR-03); limited per network address. */
   'reports.allowGuests': true,

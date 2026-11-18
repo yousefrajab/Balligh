@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from '../../auth/session';
 import { ArrowLeftRight, Copy, ExternalLink, GitMerge, ImageOff, Split } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Marker, Tooltip } from 'react-leaflet';
@@ -72,6 +73,8 @@ export function DuplicatesPage() {
 
 function PairCard({ pair }: { pair: DuplicatePair }) {
   const qc = useQueryClient();
+  // An overseeing system admin (no organization) sees the pairs; the team decides them.
+  const canAct = (useSession().user?.memberships.length ?? 0) > 0;
   // By default the older report (match) stays; the reviewer can swap.
   const [originalId, setOriginalId] = useState(pair.matchId);
   const original = originalId === pair.matchId ? pair.match : pair.report;
@@ -102,7 +105,9 @@ function PairCard({ pair }: { pair: DuplicatePair }) {
         <PairMap a={original} b={copy} />
       </div>
 
-      {pending ? (
+      {pending && !canAct ? (
+        <p className="border-t border-line p-4 text-sm text-muted">{tr('وضع الإشراف: يحسم فريق الجهة المسؤولة هذا الزوج.')}</p>
+      ) : pending ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
           <Button size="sm" loading={decide.isPending && decide.variables === 'CONFIRMED'} onClick={() => decide.mutate('CONFIRMED')}>
             <GitMerge className="size-4" />{' '}{tr('دمج كمكرر')}

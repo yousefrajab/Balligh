@@ -23,3 +23,17 @@ export async function photoWithGps(seed = 0) {
     .withExif({ IFD0: { Make: 'TestCam', Model: 'Phone' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '31/1 31/1 0/1', GPSLongitudeRef: 'E', GPSLongitude: '34/1 27/1 0/1' } })
     .toBuffer();
 }
+
+/**
+ * A reviewer of the relief organization (Mawasi), created on demand: the seed has none, and since
+ * system admins only oversee, someone from the responsible team must act on Mawasi's reports.
+ */
+export async function reliefReviewer(app: Express) {
+  const { prisma } = await import('../src/db.ts');
+  const { hashPassword } = await import('../src/lib/auth.ts');
+  const email = 'relief.reviewer@balligh.test';
+  const org = await prisma.organization.findUniqueOrThrow({ where: { slug: 'demo-relief' } });
+  const user = await prisma.user.upsert({ where: { email }, update: {}, create: { email, name: 'مراجع الإغاثة', passwordHash: await hashPassword(DEV_PASSWORD), emailVerifiedAt: new Date() } });
+  await prisma.organizationMember.upsert({ where: { organizationId_userId: { organizationId: org.id, userId: user.id } }, update: {}, create: { organizationId: org.id, userId: user.id, role: 'REVIEWER' } });
+  return loginAs(app, email);
+}

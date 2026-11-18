@@ -7,7 +7,7 @@ import { HttpError } from '../lib/errors.ts';
 import { subscribe } from '../lib/events.ts';
 import { rateLimit } from '../lib/rateLimit.ts';
 import { suggestReply, summarizeConversation, type ChatContext } from '../services/ai.ts';
-import { inbox, listMessages, markRead, sendMessage, sideFor, teamName, unreadCount } from '../services/chat.ts';
+import { canWriteAsStaff, inbox, listMessages, markRead, sendMessage, sideFor, teamName, unreadCount } from '../services/chat.ts';
 import { findPersonalData } from '../services/privacy.ts';
 
 /** Reporter ↔ organization conversations, one per report, with AI help for the staff side. */
@@ -47,13 +47,17 @@ conversationsRouter.post('/:reportId/messages', messageLimiter, async (req, res)
     aiAssisted: z.boolean().optional(),
   }).parse(req.body);
   const side = await sideFor(req.user!, reportId);
+  if (side === 'STAFF' && !(await canWriteAsStaff(req.user!, reportId))) throw HttpError.forbidden('review.adminOversight');
   const message = await sendMessage(reportId, side, input.body, { senderId: req.user!.id, aiAssisted: side === 'STAFF' && input.aiAssisted });
   res.status(201).json({ message: { id: message.id, side, body: message.body, createdAt: message.createdAt, mine: true }, privacy: findPersonalData(input.body) });
 });
 
 conversationsRouter.post('/:reportId/read', async (req, res) => {
   const reportId = reportIdParam.parse(req.params.reportId);
-  await markRead(reportId, await sideFor(req.user!, reportId));
+  const side = await sideFor(req.user!, reportId);
+  // An overseeing admin reading the thread must not clear the team's unread count.
+  if (side === 'STAFF' && !(await canWriteAsStaff(req.user!, reportId))) { res.status(204).end(); return; }
+  await markRead(reportId, side);
   res.status(204).end();
 });
 
@@ -81,6 +85,7 @@ async function requireStaff(userId: Parameters<typeof sideFor>[0], reportId: num
 conversationsRouter.post('/:reportId/suggest-reply', aiLimiter, async (req, res) => {
   const reportId = reportIdParam.parse(req.params.reportId);
   await requireStaff(req.user!, reportId);
+  if (!(await canWriteAsStaff(req.user!, reportId))) throw HttpError.forbidden('review.adminOversight');
   const started = Date.now();
   const result = await suggestReply(await chatContext(reportId));
   await audit(req, 'chat.aiSuggest', 'Report', reportId, null, { model: result.model, ms: Date.now() - started });

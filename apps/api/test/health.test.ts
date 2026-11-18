@@ -8,7 +8,7 @@ import { createApp } from '../src/app.ts';
 import { prisma } from '../src/db.ts';
 import { outbox } from '../src/lib/mailer.ts';
 import { areaRisks, assess, reportWeight, runHealthCheck } from '../src/services/healthRisk.ts';
-import { loginAs } from './helpers.ts';
+import { loginAs, reliefReviewer } from './helpers.ts';
 
 const app = createApp();
 const DAY = 86_400_000;
@@ -119,10 +119,13 @@ describe('the check, end to end', () => {
     expect((await request(app).post('/api/v1/review/health/check').set('Cookie', reviewer)).status).toBe(403);
   });
 
-  it('an admin acknowledges it with what is being done (audited)', async () => {
+  it("the area's own team acknowledges it with what is being done (audited); the admin only oversees", async () => {
     const admin = await loginAs(app, 'admin@balligh.test');
     const alert = await prisma.healthAlert.findFirstOrThrow({ where: { areaId: mawasi } });
-    const res = await request(app).post(`/api/v1/review/health/alerts/${alert.id}/acknowledge`).set('Cookie', admin)
+    const byAdmin = await request(app).post(`/api/v1/review/health/alerts/${alert.id}/acknowledge`).set('Cookie', admin).send({ note: 'سأتابع الأمر' });
+    expect(byAdmin.status).toBe(403);
+    expect(byAdmin.body.error).toBe('review.adminOversight');
+    const res = await request(app).post(`/api/v1/review/health/alerts/${alert.id}/acknowledge`).set('Cookie', await reliefReviewer(app))
       .send({ note: 'أُرسل فريق صيانة الصرف وصهريج مياه معقّمة' });
     expect(res.status).toBe(200);
     expect(res.body.alert.acknowledgedAt).toBeTruthy();

@@ -28,7 +28,7 @@ export function AdminCategoriesPage() {
       {q.isError && <Alert tone="error">{errorText(q.error)}</Alert>}
       {q.data && (
         <Card className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-surface-2 text-xs text-muted">
                 <tr>

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { config } from '../../config.ts';
 import type { } from '../../generated/prisma/client.ts';
-import { withRetry, gemini } from './gemini';
+import { generate } from './gemini';
 
 /** Light Arabic normalisation: no diacritics/tatweel, unified alef/yaa/taa marbuta. */
 export function normalizeArabic(s: string) {
@@ -41,8 +41,7 @@ export async function textSimilarity(text: string, others: string[]): Promise<{ 
   if (!others.length || config.AI_MODE === 'mock' || !config.GEMINI_API_KEY) return lexical();
   try {
     const list = others.map((o, i) => `${i + 1}. ${o}`).join('\n');
-    const res = await withRetry(() =>
-      gemini().models.generateContent({
+    const res = await generate({
         model: config.GEMINI_MODEL,
         contents: [{ role: 'user', parts: [{ text: `البلاغ الجديد:\n${text}\n\nبلاغات قريبة:\n${list}` }] }],
         config: {
@@ -51,8 +50,7 @@ export async function textSimilarity(text: string, others: string[]): Promise<{ 
           responseJsonSchema: { type: 'object', properties: { scores: { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 } } }, required: ['scores'] },
           temperature: 0,
         },
-      }),
-    );
+      });
     const parsed = z.object({ scores: z.array(z.number().min(0).max(1)) }).safeParse(JSON.parse(res.text ?? ''));
     if (!parsed.success || parsed.data.scores.length !== others.length) return lexical();
     return { scores: parsed.data.scores, source: 'gemini' };

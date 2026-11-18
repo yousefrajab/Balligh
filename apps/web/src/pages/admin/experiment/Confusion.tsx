@@ -11,7 +11,7 @@ export function Confusion({ m, name }: { m: MethodResult; name: (code: string) =
   const { labels, matrix } = m.metrics!;
   const rows = labels.map((l, i) => ({ label: l, cells: matrix[i], total: matrix[i].reduce((a, b) => a + b, 0) })).filter((r) => r.total > 0);
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="border-separate border-spacing-0.5 text-xs">
         <thead>
           <tr>

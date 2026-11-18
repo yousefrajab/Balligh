@@ -21,7 +21,7 @@ async function report(code: string, status: string, extra: Record<string, unknow
   return prisma.report.create({
     data: {
       reference: `BL-2026-8${String(++n).padStart(5, '0')}`, description: 'وصف خاص لا يُنشر أبداً', categoryId: category.id, areaId: area.id, authorId: citizen.id,
-      latitude: 31.4401234, longitude: 34.4101234, publicLatitude: 31.44, publicLongitude: 34.41, status, isPubliclyVisible: status !== 'NEW',
+      latitude: 31.4401234, longitude: 34.4101234, publicLatitude: 31.44, publicLongitude: 34.41, status: status as 'NEW', isPubliclyVisible: status !== 'NEW',
       createdAt: new Date('2026-11-10T09:47:31Z'), ...extra,
     },
   });

@@ -1,4 +1,5 @@
-import type { Request } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { prisma } from '../db.ts';
 import { config, isProduction } from '../config.ts';
 
 /**
@@ -27,3 +28,35 @@ export function linkOrigin(req: Request) {
   const origin = req.get('origin');
   return origin && isTrustedOrigin(origin) ? origin : config.WEB_ORIGIN;
 }
+
+// ───────── Where to point a person's notification links ─────────
+
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+/** The page address a request came from (Origin on writes, Referer on reads), if any. */
+export function requestOrigin(req: Request) {
+  const origin = req.get('origin');
+  if (origin) return origin;
+  try { return new URL(req.get('referer') ?? '').origin; } catch { return null; }
+}
+
+/**
+ * A notification is not an answer to a request, so it cannot use linkOrigin(req). Instead we remember
+ * the last address each person used the site from that OTHER devices can reach — the phone address in
+ * development (https://192.168.x.x:5174), a shared link, the real domain — and point their email,
+ * Telegram and push links there. "localhost" is never remembered: from Gmail on a phone it is an error.
+ */
+const seen = new Map<number, string>();
+export function rememberLinkOrigin(req: Request, _res: Response, next: NextFunction) {
+  const user = req.user;
+  const origin = user ? requestOrigin(req) : null;
+  if (user && origin && origin !== seen.get(user.id) && !LOCAL.test(origin) && isTrustedOrigin(origin)) {
+    seen.set(user.id, origin);
+    void prisma.user.update({ where: { id: user.id }, data: { linkOrigin: origin } }).catch(() => {});
+  }
+  next();
+}
+
+/** The base for a person's notification links: their remembered address if still trusted, else WEB_ORIGIN. */
+export const notificationOrigin = (linkOrigin: string | null | undefined) =>
+  (linkOrigin && isTrustedOrigin(linkOrigin) ? linkOrigin : config.WEB_ORIGIN);

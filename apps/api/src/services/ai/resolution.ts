@@ -6,7 +6,7 @@
 import { createPartFromBase64, ThinkingLevel } from '@google/genai';
 import { z } from 'zod';
 import { config } from '../../config.ts';
-import { gemini, withRetry } from './gemini';
+import { generate } from './gemini';
 
 export const resolutionSchema = z.object({
   same_place: z.boolean(),
@@ -35,7 +35,7 @@ export async function checkResolution(input: { before: Buffer[]; after: Buffer[]
   }
   const img = (b: Buffer) => createPartFromBase64(b.toString('base64'), 'image/jpeg');
   try {
-    const res = await withRetry(() => gemini().models.generateContent({
+    const res = await generate({
       model: config.GEMINI_MODEL,
       contents: [{
         role: 'user',
@@ -56,10 +56,10 @@ export async function checkResolution(input: { before: Buffer[]; after: Buffer[]
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         httpOptions: { timeout: 90_000 },
       },
-    }));
+    });
     const p = resolutionSchema.safeParse(JSON.parse(res.text ?? ''));
     if (!p.success) return null;
-    return { samePlace: p.data.same_place, resolved: p.data.problem_resolved, confidence: p.data.confidence, containsPeople: p.data.contains_people, note: p.data.note_ar, model: config.GEMINI_MODEL, at };
+    return { samePlace: p.data.same_place, resolved: p.data.problem_resolved, confidence: p.data.confidence, containsPeople: p.data.contains_people, note: p.data.note_ar, model: res.usedModel, at };
   } catch (err) {
     console.warn('resolution check failed:', (err as Error).message?.slice(0, 200));
     return null;

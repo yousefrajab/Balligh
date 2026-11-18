@@ -7,6 +7,7 @@ import path from 'node:path';
 import { config, isProduction } from './config.ts';
 import { prisma } from './db.ts';
 import { attachUser, sameOriginWrites } from './lib/auth.ts';
+import { rememberLinkOrigin } from './lib/origin.ts';
 import { errorHandler, notFoundHandler } from './lib/errors.ts';
 import { adminRouter } from './routes/admin.ts';
 import { authRouter } from './routes/auth.ts';
@@ -116,7 +117,7 @@ export function createApp() {
 
   // Server-to-server from Telegram (no browser Origin, no session): checked by its secret token instead.
   app.post('/api/v1/telegram/webhook', telegramWebhook);
-  app.use('/api/v1', sameOriginWrites, attachUser, api);
+  app.use('/api/v1', sameOriginWrites, attachUser, rememberLinkOrigin, api);
   // Report photos. File names are random and unguessable; EXIF (incl. GPS) was removed on upload.
   app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', immutable: true, index: false, dotfiles: 'deny' }));
   if (config.STATIC_DIR) serveWebApp(app, path.resolve(config.STATIC_DIR));

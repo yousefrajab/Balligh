@@ -45,7 +45,8 @@ const HAZARD = (): Record<Hazard, { Icon: typeof Droplets; label: string; action
 });
 
 export function HealthWarningPage() {
-  const { isAdmin } = useSession();
+  const { isAdmin, user } = useSession();
+  const canAct = (user?.memberships.length ?? 0) > 0;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['review', 'health'], queryFn: () => get<Health>('/review/health'), refetchInterval: 5 * 60_000 });
   const cats = useQuery({ queryKey: ['public', 'categories'], queryFn: () => get<{ categories: CategoryLite[] }>('/public/categories') });
@@ -74,7 +75,7 @@ export function HealthWarningPage() {
 
       {open.length > 0 && (
         <section className="mt-6 space-y-3" aria-label={tr('إنذارات مفتوحة')}>
-          {open.map((a) => <AlertCard key={a.id} alert={a} onAck={() => setAck(a)} />)}
+          {open.map((a) => <AlertCard key={a.id} alert={a} onAck={canAct ? () => setAck(a) : undefined} />)}
         </section>
       )}
 
@@ -141,7 +142,7 @@ function LevelChip({ level }: { level: Level | null }) {
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', s.chip)}><span className="size-1.5 rounded-full" style={{ background: s.hex }} aria-hidden />{s.label()}</span>;
 }
 
-function AlertCard({ alert, onAck }: { alert: HealthAlert; onAck: () => void }) {
+function AlertCard({ alert, onAck }: { alert: HealthAlert; onAck?: () => void }) {
   const hz = HAZARD();
   const danger = alert.level === 'ALERT';
   return (
@@ -168,7 +169,8 @@ function AlertCard({ alert, onAck }: { alert: HealthAlert; onAck: () => void }) 
           {alert.acknowledgedAt ? (
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-surface/80 p-2.5 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
               <span><b>{alert.acknowledgedBy?.name ?? tr('الفريق')}</b>{' '}({timeAgo(alert.acknowledgedAt)}): {alert.note}</span></p>
-          ) : <Button size="sm" className="mt-3" onClick={onAck}>{tr('استلمنا: سجّل ما تفعلونه')}</Button>}
+          ) : onAck ? <Button size="sm" className="mt-3" onClick={onAck}>{tr('استلمنا: سجّل ما تفعلونه')}</Button>
+            : <p className="mt-3 text-sm text-muted">{tr('بانتظار استلام فريق الجهة المسؤولة.')}</p>}
         </div>
       </div>
     </div>

@@ -127,7 +127,7 @@ function DatasetCard({ Icon, title, count, text, href }: { Icon: typeof FileSpre
 
 function PreviewTable({ data }: { data: Preview }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-xs" dir="ltr">
         <thead>
           <tr className="bg-surface-2">{data.headers.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 text-start font-semibold">{h}</th>)}</tr>

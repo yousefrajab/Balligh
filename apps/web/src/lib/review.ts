@@ -32,6 +32,8 @@ export type ReviewDetails = {
   notes: ReviewNote[];
   nearby: { id: number; reference: string; status: ReportStatus; category: Category | null; summary: string; latitude: number; longitude: number; distanceMeters: number; createdAt: string; thumbUrl: string | null }[];
   allowedTransitions: ReportStatus[];
+  /** false for an overseeing system admin: the responsible organization's team does the work. */
+  canAct: boolean;
   duplicateOf: { id: number; reference: string; status: ReportStatus } | null;
   duplicates: { id: number; reference: string; createdAt: string }[];
   candidates: { id: number; otherId: number; otherReference: string; totalScore: number }[];
@@ -85,5 +87,22 @@ export function notificationText(n: Notification): string {
     case 'health.alert': return t('notifications.healthAlert', { area: String(d.area ?? ''), level: t(`healthLevel.${String(d.level ?? 'WARNING')}`) });
     case 'report.urgentInArea': return t('notifications.urgentInArea', { ...vars, area: String(d.area ?? ''), severity: d.severity ? t(`severity.${d.severity}`) : '' });
     default: return n.type;
+  }
+}
+
+/**
+ * Where a notification in the bell opens — the same page as the button in its email (services/messages.ts).
+ * A reporter's news opens their report; team alerts open the review page; a team message opens the thread.
+ */
+export function notificationLink(n: { type: string; data: Record<string, unknown> }) {
+  const reportId = n.data.reportId as number | undefined;
+  switch (n.type) {
+    case 'health.alert': return '/app/review/health';
+    case 'org.added': return n.data.role === 'ORG_ADMIN' && n.data.organizationId ? `/app/org/${n.data.organizationId}` : '/app/review';
+    case 'chat.message': return reportId ? `/app/messages/${reportId}` : '/app/messages';
+    case 'report.reopened':
+    case 'report.urgentInArea': return reportId ? `/app/review/${reportId}` : '/app/review';
+    case 'test': return '/app/profile';
+    default: return reportId ? `/app/reports/${reportId}` : '/app/reports';
   }
 }

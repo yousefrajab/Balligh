@@ -1,5 +1,5 @@
 import { NOTIFICATION_CHANNELS, resolveNotificationPrefs, type NotificationChannel, type NotificationGroup } from '@balligh/shared';
-import { config } from '../config.ts';
+import { notificationOrigin } from '../lib/origin.ts';
 import { prisma } from '../db.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { sendMail, type DeliveryResult } from '../lib/mailer.ts';
@@ -49,12 +49,14 @@ export async function notify(userId: number | null | undefined, type: Notificati
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, status: true, notificationPrefs: true, telegramChatId: true, phone: true, phoneVerifiedAt: true },
+      select: { email: true, status: true, notificationPrefs: true, telegramChatId: true, phone: true, phoneVerifiedAt: true, linkOrigin: true },
     });
     if (!user || user.status !== 'ACTIVE') return [];
     const prefs = resolveNotificationPrefs(user.notificationPrefs)[GROUP[type]];
     const on = (c: NotificationChannel) => Boolean(opts.force || prefs[c]);
-    const message = compose(type, data);
+    // Links open where this person uses the site (their phone, the real domain), never a localhost they cannot reach.
+    const origin = notificationOrigin(user.linkOrigin);
+    const message = compose(type, data, origin);
 
     const inApp: ChannelOutcome = { channel: 'inApp', status: type !== 'test' && on('inApp') ? 'SENT' : 'OFF' };
     if (inApp.status === 'SENT') await prisma.notification.create({ data: { userId, type, data: data as Prisma.InputJsonValue } });
@@ -63,7 +65,7 @@ export async function notify(userId: number | null | undefined, type: Notificati
       ['email', async () => (on('email') ? sendMail({ to: user.email, subject: message.subject, text: message.lines.join('\n'), link: message.link, composed: message }) : 'OFF')],
       ['push', async () => {
         if (!on('push')) return 'OFF';
-        const url = message.link.startsWith(config.WEB_ORIGIN) ? message.link.slice(config.WEB_ORIGIN.length) || '/' : message.link;
+        const url = message.link.startsWith(origin) ? message.link.slice(origin.length) || '/' : message.link;
         const n = await sendPush(userId, { title: `${message.emoji} ${message.subject}`, body: pushBody(message), url, tag: `${type}:${data.reportId ?? data.organizationId ?? ''}` });
         return n ? { status: 'SENT' } : 'NOT_CONNECTED';
       }],

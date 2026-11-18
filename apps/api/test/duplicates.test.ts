@@ -4,7 +4,7 @@ import { createApp } from '../src/app.ts';
 import { prisma } from '../src/db.ts';
 import { lexicalSimilarity } from '../src/services/ai.ts';
 import { combineScores } from '../src/services/duplicates.ts';
-import { loginAs, photoWithGps } from './helpers.ts';
+import { reliefReviewer, loginAs, photoWithGps } from './helpers.ts';
 
 const app = createApp();
 let citizen = '';
@@ -117,7 +117,9 @@ describe('reviewer decisions', () => {
   it('"not duplicates" closes the question for good', async () => {
     const pair = await prisma.duplicateCandidate.findFirstOrThrow({ where: { reportId: ids.mawasiB } });
     expect((await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', reviewer).send({ decision: 'REJECTED' })).status).toBe(404);
-    await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', admin).send({ decision: 'REJECTED' });
+    // The system admin oversees but does not decide; the relief organization's own reviewer does.
+    expect((await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', admin).send({ decision: 'REJECTED' })).body.error).toBe('review.adminOversight');
+    expect((await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', await reliefReviewer(app)).send({ decision: 'REJECTED' })).status).toBe(200);
     // re-analysing does not reopen a decided pair
     await request(app).post(`/api/v1/reports/${ids.mawasiB}/reanalyze`).set('Cookie', citizen);
     const rows = await prisma.duplicateCandidate.findMany({ where: { reportId: ids.mawasiB } });

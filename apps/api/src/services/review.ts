@@ -14,6 +14,19 @@ export function reviewScope(user: SessionUser): Prisma.ReportWhereInput {
   return { OR: [{ areaId: null }, { area: { organizationId: { in: orgIds } } }] };
 }
 
+/**
+ * Which reports a user may ACT on — change the status, reply to the reporter, add notes and "after"
+ * photos, decide duplicates, acknowledge health alerts: only the responsible organization's team (its
+ * areas, plus reports outside every area). A system admin oversees: they see every report, but the work
+ * belongs to the organizations, so without a membership they act on none (null). An admin who is also a
+ * member acts within their organizations only, like any member.
+ */
+export function actionScope(user: SessionUser): Prisma.ReportWhereInput | null {
+  const orgIds = user.memberships.map((m) => m.organizationId);
+  if (!orgIds.length) return null;
+  return { OR: [{ areaId: null }, { area: { organizationId: { in: orgIds } } }] };
+}
+
 /** Allowed status changes. Reasons are required for rejecting, closing and reopening. */
 export const TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
   NEW: ['UNDER_REVIEW', 'VERIFIED', 'REJECTED'],

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { config } from '../../config.ts';
 import type { AnalysisCategory } from './classify';
 import { NOT_A_PROBLEM } from './classify';
-import { gemini, withRetry } from './gemini';
+import { generate } from './gemini';
 
 export const voiceSchema = z.object({
   transcript: z.string().max(4000),
@@ -71,7 +71,7 @@ export async function draftFromVoice(input: { audio?: Buffer; mimeType?: string;
     ? { text: `النص المنقول آلياً من الرسالة الصوتية:\n${input.transcript}` }
     : createPartFromBase64(input.audio!.toString('base64'), input.mimeType ?? 'audio/wav');
   try {
-    const res = await withRetry(() => gemini().models.generateContent({
+    const res = await generate({
       model: config.GEMINI_MODEL,
       contents: [{ role: 'user', parts: [part] }],
       config: {
@@ -96,12 +96,12 @@ export async function draftFromVoice(input: { audio?: Buffer; mimeType?: string;
         // The reporter is waiting: rewriting a transcript needs no deep reasoning (minimal thinking is fastest).
         thinkingConfig: { thinkingLevel: fromTranscript ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW },
       },
-    }));
+    });
     const parsed = voiceSchema.safeParse(JSON.parse(res.text ?? ''));
     if (!parsed.success || ![...codes, NOT_A_PROBLEM].includes(parsed.data.category)) {
       return { ok: false, error: 'invalid response', model: config.GEMINI_MODEL, latencyMs: Date.now() - started };
     }
-    return { ok: true, draft: parsed.data, model: config.GEMINI_MODEL, latencyMs: Date.now() - started };
+    return { ok: true, draft: parsed.data, model: res.usedModel, latencyMs: Date.now() - started };
   } catch (err) {
     const e = err as { status?: number; message?: string };
     return { ok: false, error: `${e.status ?? ''} ${String(e.message ?? err)}`.trim().slice(0, 300), model: config.GEMINI_MODEL, latencyMs: Date.now() - started };

@@ -30,7 +30,7 @@ export function ResultsView({ id, live }: { id: number; live: boolean }) {
       <Card>
         <h2 className="mb-1 text-lg font-semibold">{tr('المقارنة العامة')}</h2>
         <p className="mb-4 text-sm text-muted">{tr('التكرار الأول لكل طريقة؛ «± » الانحراف المعياري عبر التكرارات.')}</p>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
             <thead className="bg-surface-2 text-xs text-muted">
               <tr>{[tr('الطريقة'), 'Accuracy', 'Macro F1', 'Weighted F1', 'Macro Precision', 'Macro Recall', tr('الاتساق'), tr('زمن (وسيط)')].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>
@@ -79,7 +79,7 @@ export function ResultsView({ id, live }: { id: number; live: boolean }) {
       <Card className="print-avoid-break">
         <h2 className="mb-1 text-lg font-semibold">{tr('الدقة حسب حالة العينة')}</h2>
         <p className="mb-4 text-sm text-muted">{tr('أثر الصور غير الواضحة والأوصاف المضللة على كل طريقة.')}</p>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead className="bg-surface-2 text-xs text-muted">
               <tr><th className="px-3 py-2 text-start font-medium">{tr('الطريقة')}</th>{(Object.keys(CONDITION_LABEL) as Condition[]).map((c) => <th key={c} className="px-3 py-2 text-start font-medium">{CONDITION_LABEL[c]} ({numberFormat.format(r.samples.byCondition[c] ?? 0)})</th>)}</tr>
@@ -117,7 +117,7 @@ export function Stat({ label, value, tone }: { label: string; value: number; ton
 
 export function PerClass({ m, name }: { m: MethodResult; name: (code: string) => string }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
         <thead className="bg-surface-2 text-xs text-muted">
           <tr>{[tr('الفئة'), tr('العينات'), 'Precision', 'Recall', 'F1'].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>

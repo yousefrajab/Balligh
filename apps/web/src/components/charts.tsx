@@ -226,7 +226,7 @@ function ViewToggle({ asTable, onChange }: { asTable: boolean; onChange: (v: boo
 
 export function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="max-h-80 overflow-auto rounded-lg border border-line">
+    <div className="relative max-h-80 overflow-auto rounded-lg border border-line">
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-surface-2 text-xs text-muted">
           <tr>{head.map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr>

@@ -119,6 +119,9 @@ model User {
   passwordSet       Boolean    @default(true)
   /// A requested new email, applied only after its owner opens the link sent to it.
   pendingEmail      String?    @db.VarChar(191)
+  /// The site address this person last used that other devices can reach (phone address, shared link,
+  /// the real domain): links in their notifications point there, never to a localhost they cannot open.
+  linkOrigin        String?    @db.VarChar(200)
   /// Two-step sign-in: the authenticator secret, AES-256-GCM encrypted (see src/lib/totp.ts).
   /// Set during setup; active only once totpEnabledAt is set.
   totpSecret        String?    @db.VarChar(255)

@@ -74,8 +74,17 @@ export function ReviewReportPage() {
         {isAdmin && <DeleteReportButton reportId={report.id} reference={report.reference} asAdmin after="/app/admin/reports" />}
       </div>
 
+      {!d.canAct && (
+        <div className="mb-6 flex items-start gap-3 rounded-card border border-sky-200 bg-sky-50 p-4 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100" role="status">
+          <Eye className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div className="text-sm">
+            <p className="font-semibold">{tr('وضع الإشراف: للاطلاع فقط')}</p>
+            <p className="mt-0.5">{tr('مدير النظام يتابع كل البلاغات، أما التوثيق والمعالجة والرد على المُبلّغ فهي مهمة فريق الجهة المسؤولة عن المنطقة.')}</p>
+          </div>
+        </div>
+      )}
       {/* Actions allowed from the current status */}
-      <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
+      {d.canAct && <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
         <span className="text-sm font-medium text-ink-2">{tr('الإجراء:')}</span>
         {d.allowedTransitions.map((s) => {
           const Icon = ACTION_ICON[s];
@@ -86,10 +95,12 @@ export function ReviewReportPage() {
           );
         })}
         {report.closeReason && <span className="text-sm text-muted">{tr('السبب المسجّل:')}{' '}{report.closeReason}</span>}
-      </Card>
+      </Card>}
       <DuplicateBanner d={d} />
       {action && <StatusDialog reportId={report.id} status={action} hasAfterPhotos={report.afterImages.length > 0} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}
 
+      {/* Read-only for an overseeing admin: every edit control below is disabled at once. */}
+      <fieldset disabled={!d.canAct} className="m-0 min-w-0 border-0 p-0">
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <AfterPhotosCard d={d} onChanged={refresh} />
@@ -124,6 +135,7 @@ export function ReviewReportPage() {
           </Card>
         </div>
       </div>
+      </fieldset>
     </>
   );
 }

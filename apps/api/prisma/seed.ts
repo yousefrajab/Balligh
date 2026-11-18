@@ -26,8 +26,7 @@ export async function seedBase() {
 
 export async function seed() {
   await seedBase();
-  // Development, demos and tests: a published report shows on the map at once. Production keeps the
-  // default delay (prisma/setup.ts uses seedBase only).
+  // Development, demos and tests: a verified report shows on the map at once (whatever the default).
   await prisma.setting.update({ where: { key: 'privacy.publicDelayMinutes' }, data: { value: 0 } });
 
   const passwordHash = await hashPassword(DEV_PASSWORD);

@@ -9,6 +9,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
+  // Tried in order when the main model's free quota runs out (429) or it is down. Comma-separated.
+  GEMINI_FALLBACK_MODELS: z.string().default('gemini-3.1-flash-lite,gemini-3-flash-preview'),
   AI_MODE: z.enum(['live', 'mock']).default('mock'),
   UPLOAD_DIR: z.string().default('uploads'),
   // Production: the built web app (apps/web/dist). When set, this server delivers the site too, so the

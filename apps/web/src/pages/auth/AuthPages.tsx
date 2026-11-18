@@ -129,16 +129,20 @@ function SecondStep({ onDone, onRestart }: { onDone: (user: SessionUser, next: s
 
 /** Development helper: one click fills a seeded account. Not included in production builds. */
 function DevAccounts({ onPick }: { onPick: (email: string) => void }) {
-  const accounts = [
-    ['citizen@balligh.test', t('roles.USER')], ['reviewer@balligh.test', t('roles.REVIEWER')],
-    ['org@balligh.test', t('roles.ORG_ADMIN')], ['admin@balligh.test', t('roles.ADMIN')],
-  ];
+  // Your own trial accounts come from apps/web/.env.local (never uploaded), e.g.
+  //   VITE_DEV_ACCOUNTS=USER=you@gmail.com,REVIEWER=…,ORG_ADMIN=…,ADMIN=…
+  // Without it, the seeded @balligh.test accounts.
+  const mine = Object.fromEntries(String(import.meta.env.VITE_DEV_ACCOUNTS ?? '').split(',').map((x) => x.split('=').map((y) => y.trim())).filter(([k, v]) => k && v));
+  const accounts = (['USER', 'REVIEWER', 'ORG_ADMIN', 'ADMIN'] as const).map((role) => [
+    mine[role] ?? { USER: 'citizen@balligh.test', REVIEWER: 'reviewer@balligh.test', ORG_ADMIN: 'org@balligh.test', ADMIN: 'admin@balligh.test' }[role],
+    t(`roles.${role}`),
+  ]);
   return (
     <div className="mt-8 rounded-xl border border-dashed border-line p-4">
       <p className="mb-2 text-sm font-semibold text-muted">{t('auth.devAccounts')}</p>
       <div className="flex flex-wrap gap-2">
         {accounts.map(([email, label]) => (
-          <button key={email} type="button" onClick={() => onPick(email)} className="rounded-lg bg-surface-2 px-3 py-1.5 text-sm hover:bg-brand-50 dark:hover:bg-brand-900/30">
+          <button key={email} type="button" onClick={() => onPick(email)} title={email} className="rounded-lg bg-surface-2 px-3 py-1.5 text-sm hover:bg-brand-50 dark:hover:bg-brand-900/30">
             {label}
           </button>
         ))}
