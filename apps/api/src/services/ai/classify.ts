@@ -106,7 +106,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
           responseMimeType: 'application/json',
           responseJsonSchema: responseJsonSchema(codes),
           temperature: input.temperature ?? 0,
-          ...(input.thinking === 'low' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          ...(input.thinking === 'low' ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, httpOptions: { timeout: 30_000 } } : {}),
         },
       }, { exact: !!input.model && input.model !== config.GEMINI_MODEL });
     raw = res.text;

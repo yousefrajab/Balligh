@@ -83,3 +83,13 @@ describe('notification links open where the person uses the site', () => {
     expect(mail.composed?.link ?? mail.link).toBe(`https://192.168.1.20:5174/app/reports/${reportId}`);
   });
 });
+
+describe('re-analysing with the same answer is not news', () => {
+  it('neither the reporter nor the team is told again', async () => {
+    const count = (type: string) => prisma.notification.count({ where: { type, data: { path: '$.reportId', equals: reportId } } });
+    const [mine, urgent] = [await count('report.analysisDone'), await count('report.urgentInArea')];
+    expect((await request(app).post(`/api/v1/reports/${reportId}/reanalyze`).set('Cookie', citizen)).status).toBe(202);
+    expect(await count('report.analysisDone')).toBe(mine);
+    expect(await count('report.urgentInArea')).toBe(urgent);
+  });
+});

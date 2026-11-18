@@ -54,6 +54,13 @@ describe('model fallback', () => {
     expect(calls).toEqual(['main-model']);
   });
 
+  it('a model too slow to answer (timeout) rests for a few minutes; the backup answers', async () => {
+    behaviour = (m) => (m === 'main-model' ? Object.assign(new Error('This operation was aborted'), { name: 'AbortError' }) : `answer from ${m}`);
+    const res = await generate({ contents: 'hi' });
+    expect(res.usedModel).toBe('backup-a');
+    expect(modelCooldowns.get('main-model')! - Date.now()).toBeGreaterThan(4 * 60_000);
+  });
+
   it('every model out of quota: the last error comes back', async () => {
     behaviour = () => quotaError(60);
     await expect(generate({ contents: 'hi' })).rejects.toMatchObject({ status: 429 });

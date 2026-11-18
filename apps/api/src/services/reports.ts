@@ -135,7 +135,13 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
     images: buffers.slice(0, 3).map((data) => ({ data, mimeType: 'image/jpeg' })),
     description: report.description,
     categories: other ? [...categories, other] : categories,
+    // The reporter is watching the page: low thinking answers in seconds (default thinking took ~40 s on
+    // the free tier) with the same category on clear reports. Research experiments set their own.
+    thinking: 'low',
   });
+
+  // The last successful answer before this one (to tell apart news from a repeat).
+  const previous = await prisma.aiAnalysis.findFirst({ where: { reportId, status: 'DONE' }, orderBy: { id: 'desc' }, select: { categoryCode: true, severity: true } });
 
   if (!result.ok) {
     await prisma.$transaction([
@@ -174,11 +180,17 @@ export async function runAnalysis(reportId: number, jpegs?: Buffer[]) {
   ]);
   await recomputePriority(reportId);
   await detectDuplicatesSafely(reportId);
-  await notify(report.authorId, 'report.analysisDone', {
-    reportId, reference: report.reference, category: suggested?.nameAr ?? null, severity: a.severity,
-  });
+  // Re-analysing with the same answer is not news: the reporter hears again only when the type or the
+  // severity changed, and the team's urgent alert goes out only when the report first becomes serious.
+  const serious = (sev?: string | null) => sev === 'HIGH' || sev === 'CRITICAL';
+  const changed = !previous || previous.categoryCode !== a.category || previous.severity !== a.severity;
+  if (changed) {
+    await notify(report.authorId, 'report.analysisDone', {
+      reportId, reference: report.reference, category: suggested?.nameAr ?? null, severity: a.severity,
+    });
+  }
   // A serious problem: tell the responsible team at once, on every channel they connected.
-  if (a.severity === 'HIGH' || a.severity === 'CRITICAL') {
+  if (serious(a.severity) && !serious(previous?.severity)) {
     const where = await prisma.report.findUnique({ where: { id: reportId }, select: { area: { select: { name: true } }, category: { select: { nameAr: true } } } });
     await notifyTeam(reportId, 'report.urgentInArea', {
       reportId, reference: report.reference, severity: a.severity, category: where?.category?.nameAr ?? suggested?.nameAr ?? null, area: where?.area?.name ?? 'خارج المناطق المعرّفة',

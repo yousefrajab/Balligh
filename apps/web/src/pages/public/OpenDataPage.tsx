@@ -84,7 +84,7 @@ export function OpenDataPage() {
           </section>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            <section className="rounded-card border border-line bg-surface p-5">
+            <section className="min-w-0 rounded-card border border-line bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 font-semibold"><Database className="size-5 text-brand-600" />{tr('القطاعات الإنسانية')}</h2>
               <p className="mb-3 text-sm text-ink-2">{tr('كل نوع مشكلة مربوط بالقطاع (Cluster) المسؤول عنه في نظام الأمم المتحدة للتنسيق الإنساني:')}</p>
               <ul className="space-y-2 text-sm">
@@ -96,7 +96,7 @@ export function OpenDataPage() {
                 ))}
               </ul>
             </section>
-            <section className="rounded-card border border-line bg-surface p-5">
+            <section className="min-w-0 rounded-card border border-line bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 font-semibold"><Link2 className="size-5 text-brand-600" />{tr('للمطورين والمنظمات')}</h2>
               <p className="text-sm text-ink-2">{tr('الروابط ثابتة ومتاحة لأي موقع، فتستطيع لوحات المنظمات وأداة HXL Proxy قراءتها مباشرة:')}</p>
               <pre className="mt-3 overflow-x-auto rounded-lg bg-surface-2 p-3 text-xs leading-6" dir="ltr">{`${base}/reports.csv\n${base}/areas.csv`}</pre>

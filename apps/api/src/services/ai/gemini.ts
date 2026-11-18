@@ -59,11 +59,14 @@ export async function generate(params: Omit<Params, 'model'> & { model?: string 
     } catch (err) {
       last = err;
       const status = (err as { status?: number }).status ?? 0;
-      if (status === 429) cooldown.set(model, Date.now() + (retryDelayMs(err) ?? 60_000));
+      // No answer in time (the free tier slows down at busy hours) or the connection dropped: as good as down.
+      const timedOut = !status && /abort|timed? ?out|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up/i.test(`${(err as Error).name} ${(err as Error).message}`);
+      if (timedOut) cooldown.set(model, Date.now() + 5 * 60_000);
+      else if (status === 429) cooldown.set(model, Date.now() + (retryDelayMs(err) ?? 60_000));
       else if (status === 404) cooldown.set(model, Date.now() + 24 * 3_600_000);
       else if (status >= 500) cooldown.set(model, Date.now() + 2 * 60_000);
       else throw err; // a real error in the request: another model would fail the same way
-      console.warn(`[ai] ${model} unavailable (${status}); ${chain.at(-1) === model ? 'no model left' : 'trying the next model'}`);
+      console.warn(`[ai] ${model} unavailable (${timedOut ? 'too slow' : status}); ${chain.at(-1) === model ? 'no model left' : 'trying the next model'}`);
     }
   }
   throw last;

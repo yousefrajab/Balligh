@@ -61,7 +61,7 @@ function useWidth<T extends HTMLElement>() {
   const [width, setWidth] = useState(600);
   useEffect(() => {
     if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.max(280, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => setWidth(Math.max(240, Math.round(e.contentRect.width))));
     ro.observe(ref.current);
     return () => ro.disconnect();
   }, []);
@@ -111,7 +111,8 @@ export function LineChart<T extends { start: string }>({ data, series, bucket, h
           rows={data.map((d) => [bucketLabel(d.start, bucket), ...series.map((s) => numberFormat.format(value(d, s.key)))])} />
       ) : (
         <div ref={ref} dir="ltr" className="relative">
-          <svg width={width} height={height} role="img" aria-label={title} className="block overflow-visible">
+          {/* 100% wide (drawn in the measured width): a fixed pixel width would stretch a narrow box instead of fitting it. */}
+          <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={title} className="block overflow-visible">
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={pad.left} x2={pad.left + w} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" strokeWidth={1} />
