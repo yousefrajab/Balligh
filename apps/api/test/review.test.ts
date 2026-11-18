@@ -93,12 +93,17 @@ describe('reviewing a report', () => {
     expect(mine.body.history.at(-1)).toMatchObject({ toStatus: 'VERIFIED', by: null });
   });
 
-  it('closing needs a reason and keeps the report public; reopening works', async () => {
+  it('closing needs a reason, keeps the report public, and is the end of the cycle for the team', async () => {
     const close = await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status: 'CLOSED', reason: 'نُقلت النفايات' });
     expect(close.body.report.status).toBe('CLOSED');
     expect(close.body.report.closeReason).toBe('نُقلت النفايات');
-    const reopen = await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status: 'VERIFIED' });
-    expect(reopen.body.report.status).toBe('VERIFIED');
+    // The bug a user hit: a "verify" button after closing sent a fixed report back to the start.
+    for (const status of ['VERIFIED', 'IN_PROGRESS', 'UNDER_REVIEW', 'NEW']) {
+      expect((await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status })).status).toBe(409);
+    }
+    const page = await request(app).get(`/api/v1/review/reports/${ids.bureij}`).set('Cookie', reviewer);
+    expect(page.body.allowedTransitions).toEqual([]);
+    expect(page.body.report).toMatchObject({ status: 'CLOSED', isPubliclyVisible: true });
   });
 
   it('rejected reports are hidden from the public', async () => {
@@ -134,8 +139,8 @@ describe('reviewing a report', () => {
 
   it('reports reviewer stats', async () => {
     const res = await request(app).get('/api/v1/review/stats').set('Cookie', reviewer);
-    expect(res.body.countsByStatus.VERIFIED).toBe(1);
-    expect(res.body.myActionsToday).toBeGreaterThanOrEqual(4);
+    expect(res.body.countsByStatus.CLOSED).toBe(1); // closed stays closed
+    expect(res.body.myActionsToday).toBeGreaterThanOrEqual(3);
     expect(res.body.avgHoursToReview).not.toBeNull();
   });
 });

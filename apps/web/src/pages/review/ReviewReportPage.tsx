@@ -4,7 +4,7 @@ import {
   ArrowRight, Ban, CheckCircle2, Eye, EyeOff, Lock, PlayCircle, RotateCcw, type LucideIcon, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
+import { ProgressSteps, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import { timeAgo } from '../../lib/reports';
@@ -84,7 +84,17 @@ export function ReviewReportPage() {
         </div>
       )}
       {/* Actions allowed from the current status */}
-      {d.canAct && <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
+      <Card className="mb-4 px-3 py-4 sm:px-6"><ProgressSteps status={report.status} /></Card>
+      {report.status === 'CLOSED' && (
+        <div className="mb-6 flex items-start gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100" role="status">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden />
+          <div className="text-sm">
+            <p className="font-semibold">{tr('اكتملت الحلقة: المشكلة محلولة والبلاغ مغلق نهائياً.')}</p>
+            <p className="mt-0.5">{report.closeReason ? `${tr('السبب المسجّل:')} ${report.closeReason}. ` : ''}{tr('لا يُعاد فتحه إلا إذا قال صاحبه خلال 30 يوماً إن المشكلة لم تُحل، وعندها يصلكم إشعار.')}</p>
+          </div>
+        </div>
+      )}
+      {d.canAct && d.allowedTransitions.length > 0 && <Card className="mb-6 flex flex-wrap items-center gap-3 p-4">
         <span className="text-sm font-medium text-ink-2">{tr('الإجراء:')}</span>
         {d.allowedTransitions.map((s) => {
           const Icon = ACTION_ICON[s];
@@ -94,7 +104,6 @@ export function ReviewReportPage() {
             </Button>
           );
         })}
-        {report.closeReason && <span className="text-sm text-muted">{tr('السبب المسجّل:')}{' '}{report.closeReason}</span>}
       </Card>}
       <DuplicateBanner d={d} />
       {action && <StatusDialog reportId={report.id} status={action} hasAfterPhotos={report.afterImages.length > 0} onClose={() => setAction(null)} onDone={() => { setAction(null); refresh(); }} />}

@@ -5,7 +5,7 @@ import { Circle, Marker } from 'react-leaflet';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { BaseMap, pinIcon } from '../../components/map';
 import { ChatPanel } from '../../components/chat';
-import { CategoryChip, PriorityBadge, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
+import { CategoryChip, PriorityBadge, ProgressSteps, SeverityBadge, StatusBadge, Timeline } from '../../components/report';
 import { BeforeAfter, FeedbackCard, FeedbackList } from '../../components/resolution';
 import { Alert, Button, Card, cx, Spinner } from '../../components/ui';
 import { EnablePushPrompt } from '../../components/push';
@@ -58,6 +58,16 @@ export function ReportDetailsPage() {
         </div>
       </div>
 
+      <Card className="mb-6 px-3 py-4 sm:px-6"><ProgressSteps status={report.status} /></Card>
+      {report.status === 'CLOSED' && (
+        <div className="mb-6 flex items-start gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100" role="status">
+          <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-600" aria-hidden />
+          <div>
+            <p className="font-bold">{tr('تم حل المشكلة وإغلاق البلاغ ✅')}</p>
+            <p className="mt-0.5 text-sm">{report.closeReason ? `${tr('ما قامت به الجهة:')} ${report.closeReason}` : tr('أنهت الجهة المسؤولة معالجة المشكلة.')}{' '}{tr('شكراً لأنك بلّغت عنها.')}</p>
+          </div>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           {isOwner && report.canGiveFeedback && <FeedbackCard endpoint={`/reports/${report.id}/feedback`} onDone={refresh} />}

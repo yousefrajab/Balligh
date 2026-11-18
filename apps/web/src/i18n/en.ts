@@ -66,14 +66,14 @@ export const en: Dict<typeof ar> = {
     invalidTransition: 'The report cannot move to this status from its current one.',
     reasonRequired: 'Write a reason for this action; the reporter will see it.',
     action: {
-      UNDER_REVIEW: 'Start review', VERIFIED: 'Verify and publish', IN_PROGRESS: 'Start work', REJECTED: 'Reject', CLOSED: 'Close (resolved)', NEW: 'Back to new',
+      UNDER_REVIEW: 'Start review', VERIFIED: 'Verify and publish', IN_PROGRESS: 'Start work', REJECTED: 'Reject', CLOSED: 'Resolved: close the report', NEW: 'Back to new',
     },
     actionHint: {
       UNDER_REVIEW: 'The reporter sees that the report is being reviewed.',
       VERIFIED: 'The report appears on the public map at an approximate position, without the reporter’s name.',
       IN_PROGRESS: 'The team started fixing the problem. The report stays public and the reporter sees that work is under way.',
       REJECTED: 'The report is hidden from the public and the reason is sent to the reporter.',
-      CLOSED: 'The problem was fixed. The report stays visible as resolved.',
+      CLOSED: 'The last step: the report is closed for good and shown to everyone as resolved, and its reporter is asked to rate the fix. It reopens only if the reporter says, within 30 days, that the problem is not fixed.',
       NEW: 'The report goes back to the waiting list.',
     },
   },

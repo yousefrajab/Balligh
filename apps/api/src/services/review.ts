@@ -27,13 +27,22 @@ export function actionScope(user: SessionUser): Prisma.ReportWhereInput | null {
   return { OR: [{ areaId: null }, { area: { organizationId: { in: orgIds } } }] };
 }
 
-/** Allowed status changes. Reasons are required for rejecting, closing and reopening. */
+/**
+ * The team's status changes: one direction only, so the next step is never confused with going back —
+ *
+ *   NEW → UNDER_REVIEW → VERIFIED (published) → IN_PROGRESS → CLOSED (resolved)
+ *     ↘ REJECTED (→ UNDER_REVIEW to look again)
+ *
+ * CLOSED is the end for the team: nothing follows it. The only way back is the reporter saying "not
+ * fixed" within FEEDBACK_DAYS (services/resolution.ts), which reopens it as IN_PROGRESS on purpose.
+ * Reasons are required for rejecting and closing.
+ */
 export const TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
   NEW: ['UNDER_REVIEW', 'VERIFIED', 'REJECTED'],
-  UNDER_REVIEW: ['VERIFIED', 'REJECTED', 'NEW'],
-  VERIFIED: ['IN_PROGRESS', 'CLOSED', 'UNDER_REVIEW'],
-  IN_PROGRESS: ['CLOSED', 'VERIFIED'],
-  CLOSED: ['IN_PROGRESS', 'VERIFIED'],
+  UNDER_REVIEW: ['VERIFIED', 'REJECTED'],
+  VERIFIED: ['IN_PROGRESS', 'CLOSED'],
+  IN_PROGRESS: ['CLOSED'],
+  CLOSED: [],
   REJECTED: ['UNDER_REVIEW'],
   DUPLICATE: ['UNDER_REVIEW'],
 };

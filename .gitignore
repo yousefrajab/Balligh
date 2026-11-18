@@ -21,3 +21,5 @@ backups/
 
 # Load-test run logs (results are kept as JSON)
 apps/api/loadtest/*.log
+# The live `npm run share` link (local, changes every run)
+.share-origin

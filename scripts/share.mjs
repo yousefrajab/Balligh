@@ -4,15 +4,21 @@
  *   2. serves it on http://localhost:4173 (API calls go to the API on :4000, which must be running: npm run dev:api),
  *   3. opens a free Cloudflare quick tunnel and prints the public https link.
  * The link works while this window stays open; it changes every time. Ctrl+C stops everything.
+ *
+ * While it runs, the API puts this link in notification emails, Telegram and push (it reads
+ * apps/api/.share-origin), so tapping a button in Gmail on any phone — any network — opens the site.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 
 const cloudflared = ['C:\\Program Files (x86)\\cloudflared\\cloudflared.exe', 'C:\\Program Files\\cloudflared\\cloudflared.exe']
   .find((p) => existsSync(p)) ?? 'cloudflared';
 const PORT = 4173;
 const children = [];
-const stop = () => { for (const c of children) c.kill(); process.exit(0); };
+// Where the API looks for the live link (removed when sharing stops, so links fall back on their own).
+const ORIGIN_FILE = 'apps/api/.share-origin';
+const stop = () => { rmSync(ORIGIN_FILE, { force: true }); for (const c of children) c.kill(); process.exit(0); };
+process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
 
 const api = await fetch('http://localhost:4000/api/v1/health').then((r) => r.ok).catch(() => false);
@@ -36,7 +42,9 @@ const watch = (chunk) => {
   const url = String(chunk).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
   if (url && !shown) {
     shown = true;
-    console.log(`\n✅ بلّغ على الإنترنت الآن:\n\n   ${url}\n\nافتحه من أي جوال (قد يحتاج الرابط دقيقة ليعمل أول مرة). اترك هذه النافذة مفتوحة؛ Ctrl+C للإيقاف.\n`);
+    writeFileSync(ORIGIN_FILE, JSON.stringify({ url, pid: process.pid }));
+    console.log(`\n✅ بلّغ على الإنترنت الآن:\n\n   ${url}\n\nافتحه من أي جوال (قد يحتاج الرابط دقيقة ليعمل أول مرة). روابط الإيميلات والإشعارات تستخدمه الآن.
+اترك هذه النافذة مفتوحة؛ Ctrl+C للإيقاف.\n`);
   }
 };
 tunnel.stdout.on('data', watch);

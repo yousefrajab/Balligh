@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
+import { readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { prisma } from '../db.ts';
 import { config, isProduction } from '../config.ts';
 
@@ -57,6 +59,45 @@ export function rememberLinkOrigin(req: Request, _res: Response, next: NextFunct
   next();
 }
 
-/** The base for a person's notification links: their remembered address if still trusted, else WEB_ORIGIN. */
+/**
+ * Development on a laptop: WEB_ORIGIN is http://localhost:5173, which a phone cannot open ("localhost"
+ * is the phone itself). Use this computer's address on the Wi-Fi instead (http://192.168.x.x:5173 — the
+ * dev server listens on the network), so a link tapped in Gmail on a phone on the same Wi-Fi opens the
+ * site. Looked up at send time: the address can change when the router restarts.
+ */
+export function lanOrigin(): string | null {
+  if (config.NODE_ENV !== 'development' || !LOCAL.test(config.WEB_ORIGIN)) return null;
+  const port = new URL(config.WEB_ORIGIN).port;
+  const virtual = /vEthernet|virtual|vmware|vbox|docker|wsl|hyper-v|loopback|tailscale|zerotier/i;
+  const candidates = Object.entries(networkInterfaces())
+    .filter(([name]) => !virtual.test(name))
+    .flatMap(([name, list]) => (list ?? []).filter((a) => a.family === 'IPv4' && !a.internal).map((a) => ({ name, ip: a.address })))
+    .filter(({ ip }) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))
+    // Wi-Fi first (that is where the phone is), then cable.
+    .sort((x, y) => Number(!/wi-?fi|wlan|wireless/i.test(x.name)) - Number(!/wi-?fi|wlan|wireless/i.test(y.name)));
+  return candidates[0] ? `http://${candidates[0].ip}${port ? `:${port}` : ''}` : null;
+}
+
+/**
+ * `npm run share` is running: its public https link (written to .share-origin with the script's process
+ * id). It opens from any phone on any network, so in development it beats every other address. A file
+ * left behind by a share that crashed is ignored (its process is gone).
+ */
+export function sharedOrigin(): string | null {
+  if (config.NODE_ENV !== 'development') return null;
+  try {
+    const { url, pid } = JSON.parse(readFileSync('.share-origin', 'utf8')) as { url: string; pid: number };
+    process.kill(pid, 0); // throws when that process no longer exists
+    return TUNNEL.test(url) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The base for a person's notification links. Development: the live shared link if `npm run share` runs,
+ * else the reachable address the person last used (phone), else this computer's Wi-Fi address.
+ * Production: WEB_ORIGIN, the real domain.
+ */
 export const notificationOrigin = (linkOrigin: string | null | undefined) =>
-  (linkOrigin && isTrustedOrigin(linkOrigin) ? linkOrigin : config.WEB_ORIGIN);
+  sharedOrigin() ?? (linkOrigin && isTrustedOrigin(linkOrigin) && !TUNNEL.test(linkOrigin) ? linkOrigin : lanOrigin() ?? config.WEB_ORIGIN);

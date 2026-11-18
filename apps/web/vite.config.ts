@@ -21,7 +21,9 @@ export default defineConfig(({ mode }) => ({
     // in an email) keeps working. Laptop: http://localhost:5173 · phone mode: https://<this PC>:5174.
     port: mode === 'phone' ? 5174 : 5173,
     strictPort: true,
-    host: mode === 'phone' ? true : undefined,
+    // Listen on the Wi-Fi too (not only localhost): a phone on the same network opens the links in its
+    // notification emails (http://<this PC>:5173 — the API puts this address in them during development).
+    host: true,
     // `npm run share` (a free Cloudflare quick tunnel) opens this dev server from the internet.
     allowedHosts: ['.trycloudflare.com'],
     // The API runs on :4000; going through the dev server keeps cookies same-origin.

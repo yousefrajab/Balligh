@@ -1,7 +1,7 @@
 import { CategoryIcon } from './categoryIcon';
 /** Small pieces for showing reports: badges, card, timeline. */
 import type { PriorityLevel, ReportStatus, Severity } from '@balligh/shared';
-import { Clock, ImageOff, MapPin, Users } from 'lucide-react';
+import { Check, Clock, ImageOff, MapPin, Users, XCircle } from 'lucide-react';
 import { Link } from 'react-router';
 import { dateTimeFormat, numberFormat, t, tr, categoryName } from '../i18n';
 import { PRIORITY_COLOR, SEVERITY_STYLE, STATUS_STYLE, timeAgo, type Category, type HistoryEntry, type Report } from '../lib/reports';
@@ -76,6 +76,44 @@ export function Timeline({ history }: { history: HistoryEntry[] }) {
           {h.reason && <p className="mt-1 rounded-lg bg-surface-2 p-2 text-sm">{h.reason}</p>}
         </li>
       ))}
+    </ol>
+  );
+}
+
+/**
+ * Where the report is in its one-way cycle: received → under review → published → being fixed → resolved.
+ * Shown to the reporter and the team alike, so "what comes next" is never a guess.
+ */
+const STEPS: ReportStatus[] = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED'];
+export function ProgressSteps({ status, className }: { status: ReportStatus; className?: string }) {
+  if (status === 'REJECTED' || status === 'DUPLICATE') {
+    return (
+      <div className={cx('flex items-center gap-2 rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2', className)}>
+        <XCircle className="size-5 shrink-0 text-muted" aria-hidden />
+        {status === 'REJECTED' ? tr('لم يُعتمد هذا البلاغ؛ السبب في سجل الحالة.') : tr('هذا البلاغ مكرر لبلاغ آخر عن المشكلة نفسها، وتُتابع هناك.')}
+      </div>
+    );
+  }
+  const at = STEPS.indexOf(status);
+  const label: Record<string, string> = {
+    NEW: tr('وصل'), UNDER_REVIEW: tr('قيد المراجعة'), VERIFIED: tr('موثّق ومنشور'), IN_PROGRESS: tr('قيد المعالجة'), CLOSED: tr('تم الحل'),
+  };
+  return (
+    <ol className={cx('flex items-start', className)} aria-label={tr('مراحل البلاغ')}>
+      {STEPS.map((s, i) => {
+        const done = i < at || status === 'CLOSED';
+        const current = i === at && status !== 'CLOSED';
+        return (
+          <li key={s} className="relative flex flex-1 flex-col items-center text-center" aria-current={current ? 'step' : undefined}>
+            {i > 0 && <span className={cx('absolute end-1/2 top-3.5 h-0.5 w-full', i <= at ? 'bg-brand-500' : 'bg-line')} aria-hidden />}
+            <span className={cx('relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold ring-4 ring-surface',
+              done ? 'bg-brand-600 text-white' : current ? 'bg-amber-400 text-amber-950' : 'bg-surface-2 text-muted')}>
+              {done ? <Check className="size-4" aria-hidden /> : i + 1}
+            </span>
+            <span className={cx('mt-1.5 text-[11px] leading-tight sm:text-xs', current ? 'font-bold text-ink' : done ? 'text-ink-2' : 'text-muted')}>{label[s]}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
