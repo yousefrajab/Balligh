@@ -20,6 +20,16 @@ export type ReviewStats = {
   myActionsToday: number;
   pendingDuplicates: number;
   avgHoursToReview: number | null;
+  myActionsWeek: number;
+  myResolved: number;
+  openHealthAlerts: number;
+  avgHoursToResolve: number | null;
+  resolutionRate: number | null;
+  satisfaction: { average: number | null; ratings: number; reopened: number };
+  oldestWaiting: { id: number; reference: string; createdAt: string } | null;
+  openByArea: { areaId: number | null; name: string | null; count: number }[];
+  trend: { start: string; received: number; resolved: number }[];
+  recent: { toStatus: ReportStatus; at: string; by: string | null; reportId: number; reference: string; category: (Category & { icon?: string }) | null }[];
 };
 
 export type ReviewNote = { id: number; body: string; createdAt: string; by: string | null; mine: boolean };

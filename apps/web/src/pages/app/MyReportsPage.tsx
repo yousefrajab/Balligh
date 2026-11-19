@@ -1,4 +1,4 @@
-import { REPORT_STATUSES, type ReportStatus } from '@balligh/shared';
+import { type ReportStatus, REPORT_STAGE_KEYS, REPORT_STAGES, type ReportStage } from '@balligh/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileSearch, PlusCircle, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,15 +9,21 @@ import { ListSkeleton } from '../../components/brand';
 import { QueuedReports } from '../../components/outbox';
 import { get } from '../../lib/api';
 import type { Report } from '../../lib/reports';
-import { errorText, numberFormat, t, tr } from '../../i18n';
+import { errorText, numberFormat, tr } from '../../i18n';
 import { EmptyArt } from '../../components/illustrations';
 
 type Page = { reports: Report[]; total: number; page: number; pageSize: number; countsByStatus: Partial<Record<ReportStatus, number>> };
+
+const STAGE_LABEL = (): Record<ReportStage, string> => ({
+  waiting: tr('بانتظار المراجعة'), working: tr('قيد المعالجة'), resolved: tr('تم حلّها'), notAccepted: tr('مرفوضة أو مكررة'),
+});
 
 /** SPEC page 19: my reports with status tabs, search and pagination (state kept in the URL). */
 export function MyReportsPage() {
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') as ReportStatus | null) ?? undefined;
+  // Tabs are the stages a reporter understands; an old ?status= link still works and lights its stage.
+  const stage = (params.get('stage') as ReportStage | null) ?? (status ? REPORT_STAGE_KEYS.find((k) => (REPORT_STAGES[k] as readonly string[]).includes(status)) : undefined);
   const page = Number(params.get('page') ?? 1);
   const [search, setSearch] = useState(params.get('q') ?? '');
 
@@ -33,7 +39,7 @@ export function MyReportsPage() {
     setParams(next, { replace: true });
   }
 
-  const qs = new URLSearchParams({ page: String(page), ...(status ? { status } : {}), ...(params.get('q') ? { search: params.get('q')! } : {}) });
+  const qs = new URLSearchParams({ page: String(page), ...(status ? { status } : stage ? { stage } : {}), ...(params.get('q') ? { search: params.get('q')! } : {}) });
   const q = useQuery({ queryKey: ['reports', 'mine', qs.toString()], queryFn: () => get<Page>(`/reports/mine?${qs}`), placeholderData: keepPreviousData });
   const counts = q.data?.countsByStatus ?? {};
   const all = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
@@ -50,10 +56,13 @@ export function MyReportsPage() {
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2" role="tablist">
-          <Tab active={!status} onClick={() => update({ status: null, page: null })} label={tr('الكل')} count={all} />
-          {REPORT_STATUSES.map((s) => (
-            <Tab key={s} active={status === s} onClick={() => update({ status: s, page: null })} label={t(`status.${s}`)} count={counts[s] ?? 0} />
-          ))}
+          <Tab active={!stage} onClick={() => update({ status: null, stage: null, page: null })} label={tr('الكل')} count={all} />
+          {REPORT_STAGE_KEYS.map((k) => {
+            const n = REPORT_STAGES[k].reduce((sum, st) => sum + (counts[st] ?? 0), 0);
+            // "Not accepted" only when there is something in it: a reporter rarely needs it.
+            if (k === 'notAccepted' && !n) return null;
+            return <Tab key={k} active={stage === k} onClick={() => update({ status: null, stage: k, page: null })} label={STAGE_LABEL()[k]} count={n} />;
+          })}
         </div>
         <label className="relative block lg:w-72">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />

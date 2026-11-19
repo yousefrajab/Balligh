@@ -93,3 +93,18 @@ describe('re-analysing with the same answer is not news', () => {
     expect(await count('report.urgentInArea')).toBe(urgent);
   });
 });
+
+describe("the reporter's stages", () => {
+  it('each status belongs to exactly one stage, and ?stage= lists exactly its reports', async () => {
+    const { REPORT_STAGES, REPORT_STATUSES } = await import('@balligh/shared');
+    const all = Object.values(REPORT_STAGES).flat();
+    expect([...all].sort()).toEqual([...REPORT_STATUSES].sort()); // no status missing, none twice
+    // The report of this file was closed above? It is IN_PROGRESS here: "being handled".
+    const working = await request(app).get('/api/v1/reports/mine?stage=working').set('Cookie', citizen);
+    const resolved = await request(app).get('/api/v1/reports/mine?stage=resolved').set('Cookie', citizen);
+    const ids = (r: request.Response) => r.body.reports.map((x: { id: number }) => x.id);
+    expect(ids(working)).toContain(reportId);
+    expect(ids(resolved)).not.toContain(reportId);
+    expect((await request(app).get('/api/v1/reports/mine?stage=nonsense').set('Cookie', citizen)).status).toBe(422);
+  });
+});

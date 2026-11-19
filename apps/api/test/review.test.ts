@@ -142,6 +142,14 @@ describe('reviewing a report', () => {
     expect(res.body.countsByStatus.CLOSED).toBe(1); // closed stays closed
     expect(res.body.myActionsToday).toBeGreaterThanOrEqual(3);
     expect(res.body.avgHoursToReview).not.toBeNull();
+    // The whole cycle for the team's dashboard.
+    expect(res.body.avgHoursToResolve).not.toBeNull();
+    expect(res.body.resolutionRate).toBeGreaterThan(0);
+    expect(res.body.myResolved).toBeGreaterThanOrEqual(1);
+    expect(res.body.trend).toHaveLength(8);
+    expect(res.body.trend[0].start).toMatch(/^\d{4}-\d{2}-\d{2}$/); // charts read YYYY-MM-DD
+    expect(res.body.trend.reduce((n: number, w: { resolved: number }) => n + w.resolved, 0)).toBeGreaterThanOrEqual(1);
+    expect(res.body.recent[0]).toMatchObject({ toStatus: expect.any(String), reference: expect.stringMatching(/^BL-/) });
   });
 });
 

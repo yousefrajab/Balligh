@@ -3,6 +3,20 @@
 export const REPORT_STATUSES = ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS', 'CLOSED', 'REJECTED', 'DUPLICATE'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
+/**
+ * The stages a reporter sees — each status in exactly one, so counts never overlap and a number always
+ * opens the same reports: waiting for review → being handled (verified, in progress) → resolved; or not
+ * accepted (rejected, or merged into another report about the same problem).
+ */
+export const REPORT_STAGES = {
+  waiting: ['NEW', 'UNDER_REVIEW'],
+  working: ['VERIFIED', 'IN_PROGRESS'],
+  resolved: ['CLOSED'],
+  notAccepted: ['REJECTED', 'DUPLICATE'],
+} as const satisfies Record<string, readonly ReportStatus[]>;
+export type ReportStage = keyof typeof REPORT_STAGES;
+export const REPORT_STAGE_KEYS = Object.keys(REPORT_STAGES) as ReportStage[];
+
 export const SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 

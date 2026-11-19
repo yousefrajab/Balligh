@@ -88,13 +88,62 @@ reviewRouter.get('/stats', async (req, res) => {
     prisma.duplicateCandidate.count({ where: { AND: [pairScope(req.user!), { decision: 'PENDING' }] } }),
   ]);
   const hours = reviewed.map((r) => (r.reviewedAt!.getTime() - r.createdAt.getTime()) / 3_600_000);
+  const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+
+  // The whole cycle, for the team's dashboard: how fast problems get fixed, how the reporters judge it,
+  // where the open ones are, what is waiting longest, and the weekly flow in and out.
+  const weekStart = new Date(dayStart.getTime() - 6 * 86_400_000);
+  const weeks = 8;
+  const trendStart = new Date(dayStart.getTime() - (weeks * 7 - 1) * 86_400_000);
+  const [closed, ratings, oldest, openByArea, myWeek, myResolved, recent, received, healthOpen] = await Promise.all([
+    prisma.report.findMany({ where: { AND: [scope, { status: 'CLOSED' }, { closedAt: { not: null } }] }, select: { createdAt: true, closedAt: true }, orderBy: { closedAt: 'desc' }, take: 500 }),
+    prisma.reportFeedback.findMany({ where: { report: scope }, select: { resolved: true, rating: true } }),
+    prisma.report.findFirst({ where: { AND: [scope, { status: { in: ['NEW', 'UNDER_REVIEW'] } }] }, orderBy: { createdAt: 'asc' }, select: { id: true, reference: true, createdAt: true } }),
+    prisma.report.groupBy({ by: ['areaId'], where: { AND: [scope, { status: { in: ['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'] } }] }, _count: true }),
+    prisma.reportStatusHistory.count({ where: { userId: req.user!.id, createdAt: { gte: weekStart }, fromStatus: { not: null } } }),
+    prisma.reportStatusHistory.count({ where: { userId: req.user!.id, toStatus: 'CLOSED' } }),
+    prisma.reportStatusHistory.findMany({
+      where: { fromStatus: { not: null }, report: scope }, orderBy: { createdAt: 'desc' }, take: 6,
+      select: { toStatus: true, createdAt: true, user: { select: { name: true } }, report: { select: { id: true, reference: true, category: { select: { nameAr: true, nameEn: true, color: true, icon: true, code: true } } } } },
+    }),
+    prisma.report.findMany({ where: { AND: [scope, { createdAt: { gte: trendStart } }] }, select: { createdAt: true } }),
+    req.user!.role === 'ADMIN' || req.user!.memberships.length
+      ? prisma.healthAlert.count({ where: { resolvedAt: null, ...(req.user!.role === 'ADMIN' ? {} : { area: { organizationId: { in: req.user!.memberships.map((m) => m.organizationId) } } }) } })
+      : Promise.resolve(0),
+  ]);
+  const areaNames = new Map((await prisma.area.findMany({ where: { id: { in: openByArea.map((a) => a.areaId).filter((x): x is number => x !== null) } }, select: { id: true, name: true } })).map((a) => [a.id, a.name]));
+  const weekIndex = (d: Date) => Math.floor((d.getTime() - trendStart.getTime()) / (7 * 86_400_000));
+  const trend = Array.from({ length: weeks }, (_, i) => ({ start: new Date(trendStart.getTime() + i * 7 * 86_400_000), received: 0, resolved: 0 }));
+  for (const r of received) {
+    const w = trend[weekIndex(r.createdAt)];
+    if (w) w.received++;
+  }
+  for (const r of closed) {
+    const w = r.closedAt! >= trendStart ? trend[weekIndex(r.closedAt!)] : undefined;
+    if (w) w.resolved++;
+  }
+  const counts = Object.fromEntries(byStatus.map((c) => [c.status, c._count])) as Record<string, number>;
+  const accepted = (counts.VERIFIED ?? 0) + (counts.IN_PROGRESS ?? 0) + (counts.CLOSED ?? 0);
+  const rated = ratings.filter((f) => f.resolved && f.rating);
+
   res.json({
-    countsByStatus: Object.fromEntries(byStatus.map((c) => [c.status, c._count])),
+    countsByStatus: counts,
     urgentOpen: urgent,
     newToday: today,
     myActionsToday: mine,
+    myActionsWeek: myWeek,
+    myResolved,
     pendingDuplicates: duplicates,
-    avgHoursToReview: hours.length ? Math.round((hours.reduce((a, b) => a + b, 0) / hours.length) * 10) / 10 : null,
+    openHealthAlerts: healthOpen,
+    avgHoursToReview: avg(hours),
+    avgHoursToResolve: avg(closed.map((r) => (r.closedAt!.getTime() - r.createdAt.getTime()) / 3_600_000)),
+    resolutionRate: accepted ? Math.round(((counts.CLOSED ?? 0) / accepted) * 100) : null,
+    satisfaction: { average: rated.length ? Math.round((rated.reduce((a, f) => a + f.rating!, 0) / rated.length) * 10) / 10 : null, ratings: rated.length, reopened: ratings.filter((f) => !f.resolved).length },
+    oldestWaiting: oldest,
+    openByArea: openByArea.map((a) => ({ areaId: a.areaId, name: a.areaId ? areaNames.get(a.areaId) ?? '—' : null, count: a._count })).sort((x, y) => y.count - x.count),
+    // Charts take the week's first day as YYYY-MM-DD (local), like the analytics series.
+    trend: trend.map((w) => ({ ...w, start: `${w.start.getFullYear()}-${String(w.start.getMonth() + 1).padStart(2, '0')}-${String(w.start.getDate()).padStart(2, '0')}` })),
+    recent: recent.map((h) => ({ toStatus: h.toStatus, at: h.createdAt, by: h.user?.name ?? null, reportId: h.report.id, reference: h.report.reference, category: h.report.category })),
   });
 });
 

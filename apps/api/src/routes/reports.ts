@@ -1,4 +1,4 @@
-import { createReportSchema, REPORT_STATUSES } from '@balligh/shared';
+import { createReportSchema, REPORT_STATUSES, REPORT_STAGE_KEYS, REPORT_STAGES, type ReportStage } from '@balligh/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.ts';
@@ -159,13 +159,14 @@ reportsRouter.post('/:id/feedback', async (req, res) => {
 reportsRouter.get('/mine', async (req, res) => {
   const q = z.object({
     status: z.enum(REPORT_STATUSES).optional(),
+    stage: z.enum(REPORT_STAGE_KEYS as [ReportStage, ...ReportStage[]]).optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(50).default(12),
   }).parse(req.query);
   const where = {
     authorId: req.user!.id,
-    ...(q.status ? { status: q.status } : {}),
+    ...(q.status ? { status: q.status } : q.stage ? { status: { in: [...REPORT_STAGES[q.stage]] } } : {}),
     ...(q.search ? { OR: [{ description: { contains: q.search } }, { reference: { contains: q.search } }, { summary: { contains: q.search } }] } : {}),
   };
   const [total, rows, counts] = await Promise.all([
