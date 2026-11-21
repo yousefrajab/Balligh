@@ -112,7 +112,8 @@ export function ReviewReportPage() {
       <fieldset disabled={!d.canAct} className="m-0 min-w-0 border-0 p-0">
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <AfterPhotosCard d={d} onChanged={refresh} />
+          {/* Proof of the fix belongs to the work: shown once it has started (and after closing). */}
+          {(report.status === 'IN_PROGRESS' || report.status === 'CLOSED') && <AfterPhotosCard d={d} onChanged={refresh} />}
           <Gallery report={report} />
           <Card>
             <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">{tr('وصف المُبلّغ')}

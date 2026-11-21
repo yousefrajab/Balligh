@@ -9,7 +9,8 @@ import { compressImage } from '../../../lib/images';
 import type { ReviewDetails } from '../../../lib/review';
 import { errorText, tr } from '../../../i18n';
 
-const CAN_ADD = ['VERIFIED', 'IN_PROGRESS', 'CLOSED'];
+// Same rule as the server: proof of the fix only once the work has started.
+const CAN_ADD = ['IN_PROGRESS', 'CLOSED'];
 
 export function AfterPhotosCard({ d, onChanged }: { d: ReviewDetails; onChanged: () => void }) {
   const { report } = d;

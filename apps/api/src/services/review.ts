@@ -30,7 +30,7 @@ export function actionScope(user: SessionUser): Prisma.ReportWhereInput | null {
 /**
  * The team's status changes: one direction only, so the next step is never confused with going back —
  *
- *   NEW → UNDER_REVIEW → VERIFIED (published) → IN_PROGRESS → CLOSED (resolved)
+ *   NEW → UNDER_REVIEW → VERIFIED (published) → IN_PROGRESS (work started) → CLOSED (resolved)
  *     ↘ REJECTED (→ UNDER_REVIEW to look again)
  *
  * CLOSED is the end for the team: nothing follows it. The only way back is the reporter saying "not
@@ -40,7 +40,8 @@ export function actionScope(user: SessionUser): Prisma.ReportWhereInput | null {
 export const TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
   NEW: ['UNDER_REVIEW', 'VERIFIED', 'REJECTED'],
   UNDER_REVIEW: ['VERIFIED', 'REJECTED'],
-  VERIFIED: ['IN_PROGRESS', 'CLOSED'],
+  // Fixing comes after starting the work: a report is not closed straight from "verified".
+  VERIFIED: ['IN_PROGRESS'],
   IN_PROGRESS: ['CLOSED'],
   CLOSED: [],
   REJECTED: ['UNDER_REVIEW'],

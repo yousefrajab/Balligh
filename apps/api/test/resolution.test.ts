@@ -19,6 +19,13 @@ async function reportAndClose(citizen: string, reviewer: string, seed: number, w
   const step = (status: string, reason?: string) => request(app).post(`/api/v1/review/reports/${id}/status`).set('Cookie', reviewer).send(reason ? { status, reason } : { status });
   await step('UNDER_REVIEW');
   await step('VERIFIED');
+  // "After" photos are not accepted before the work starts.
+  if (withAfterPhotos) {
+    const tooEarly = await request(app).post(`/api/v1/review/reports/${id}/resolution`).set('Cookie', reviewer)
+      .attach('images', await photoWithGps(seed + 50), { filename: 'early.jpg', contentType: 'image/jpeg' });
+    expect(tooEarly.status).toBe(409);
+  }
+  await step('IN_PROGRESS');
   if (withAfterPhotos) {
     const after = await request(app).post(`/api/v1/review/reports/${id}/resolution`).set('Cookie', reviewer)
       .attach('images', await photoWithGps(seed + 100), { filename: 'after.jpg', contentType: 'image/jpeg' });
@@ -118,7 +125,7 @@ describe('the reporter closes the loop', () => {
     const { reference, trackingToken } = sent.body;
     const id = (await prisma.report.findUniqueOrThrow({ where: { reference } })).id;
     const reviewer = await loginAs(app, 'reviewer@balligh.test');
-    for (const [status, reason] of [['UNDER_REVIEW'], ['VERIFIED'], ['CLOSED', 'جُففت المياه']] as const) {
+    for (const [status, reason] of [['UNDER_REVIEW'], ['VERIFIED'], ['IN_PROGRESS'], ['CLOSED', 'جُففت المياه']] as const) {
       await request(app).post(`/api/v1/review/reports/${id}/status`).set('Cookie', reviewer).send(reason ? { status, reason } : { status });
     }
     const track = await request(app).get(`/api/v1/public/track/${reference}?key=${trackingToken}`);

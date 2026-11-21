@@ -21,7 +21,8 @@ test('the reporter sees before / after and rates the fix', async ({ browser }) =
 
   const reviewer = await asUser(browser, USERS.reviewer);
   const api = reviewer.page.request;
-  for (const status of ['UNDER_REVIEW', 'VERIFIED']) {
+  // The cycle in order: "after" photos only once the work has started.
+  for (const status of ['UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS']) {
     expect((await api.post(`/api/v1/review/reports/${id}/status`, { data: { status } })).status()).toBe(200);
   }
   expect((await api.post(`/api/v1/review/reports/${id}/resolution`, { multipart: { images: { name: 'after.jpg', mimeType: 'image/jpeg', buffer: photo } } })).status()).toBe(201);

@@ -94,6 +94,9 @@ describe('reviewing a report', () => {
   });
 
   it('closing needs a reason, keeps the report public, and is the end of the cycle for the team', async () => {
+    // A verified report is not closed straight away: the work starts first.
+    expect((await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status: 'CLOSED', reason: 'نُقلت النفايات' })).status).toBe(409);
+    expect((await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status: 'IN_PROGRESS' })).status).toBe(200);
     const close = await request(app).post(`/api/v1/review/reports/${ids.bureij}/status`).set('Cookie', reviewer).send({ status: 'CLOSED', reason: 'نُقلت النفايات' });
     expect(close.body.report.status).toBe('CLOSED');
     expect(close.body.report.closeReason).toBe('نُقلت النفايات');

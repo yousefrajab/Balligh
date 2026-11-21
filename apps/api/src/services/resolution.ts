@@ -27,7 +27,8 @@ export function canGiveFeedback(r: ForFeedback, now = new Date()) {
 /** Stores "after" photos, then compares them with the report photos (in the background with live Gemini). */
 export async function addResolutionImages(reportId: number, files: Buffer[], userId: number) {
   const report = await prisma.report.findUniqueOrThrow({ where: { id: reportId }, include: { images: { orderBy: { sortOrder: 'asc' } }, resolutionImages: true } });
-  if (!['VERIFIED', 'IN_PROGRESS', 'CLOSED'].includes(report.status)) throw HttpError.conflict('reports.resolutionNotAllowed');
+  // "After" photos show the work done: only once it has started (and still after closing, to complete the proof).
+  if (!['IN_PROGRESS', 'CLOSED'].includes(report.status)) throw HttpError.conflict('reports.resolutionNotAllowed');
   if (!files.length) throw HttpError.badRequest('reports.imageRequired');
   if (report.resolutionImages.length + files.length > MAX_AFTER_PHOTOS) throw HttpError.badRequest('reports.tooManyImages');
 
