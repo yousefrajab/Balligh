@@ -366,6 +366,8 @@ reviewRouter.post('/duplicates/:id/decide', async (req, res) => {
   ]);
   if (!['NEW', 'UNDER_REVIEW', 'VERIFIED', 'IN_PROGRESS'].includes(original.status)) throw HttpError.conflict('duplicates.originalClosed');
   if (duplicate.status === 'DUPLICATE') throw HttpError.conflict('duplicates.alreadyDuplicate');
+  // A closed report finished its cycle: it is never reopened as someone else's duplicate.
+  if (duplicate.status === 'CLOSED') throw HttpError.conflict('duplicates.duplicateClosed');
 
   await prisma.$transaction([
     prisma.report.update({

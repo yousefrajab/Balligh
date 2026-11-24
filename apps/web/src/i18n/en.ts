@@ -13,7 +13,7 @@ export const en: Dict<typeof ar> = {
     openData: 'Open data',
     home: 'Home', about: 'About', how: 'How it works', organizations: 'Organizations', faq: 'FAQ',
     contact: 'Contact us', privacy: 'Privacy', terms: 'Terms of use', login: 'Sign in', register: 'Create account',
-    report: 'Report a problem', dashboard: 'My dashboard', profile: 'Profile', logout: 'Sign out', menu: 'Menu',
+    report: 'Report a problem', dashboard: 'My dashboard', profile: 'Profile', logout: 'Sign out', menu: 'Menu', back: 'Back',
     theme: 'Toggle dark mode', skip: 'Skip to content', map: 'Map', stats: 'Statistics', newReport: 'New report', myReports: 'My reports',
   },
   roles: { USER: 'Reporter', ADMIN: 'System administrator', REVIEWER: 'Reviewer', ORG_ADMIN: 'Organization manager' },
@@ -107,7 +107,7 @@ export const en: Dict<typeof ar> = {
     locked: 'Settings and samples cannot change once the experiment has run; the results depend on them. Create a new experiment.',
   },
   duplicates: {
-    alreadyDecided: 'This pair was already decided.', originalClosed: 'The original report is closed or rejected; nothing can be merged into it.',
+    alreadyDecided: 'This pair was already decided.', originalClosed: 'The original report is closed or rejected; nothing can be merged into it.', duplicateClosed: 'This report was resolved and closed; it cannot be marked as a duplicate.',
     alreadyDuplicate: 'This report is already marked as a duplicate.',
   },
   healthLevel: { WATCH: 'Watch', WARNING: 'Warning', ALERT: 'Alert' },

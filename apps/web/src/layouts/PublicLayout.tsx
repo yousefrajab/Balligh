@@ -5,6 +5,7 @@ import { useSession } from '../auth/session';
 import { buttonClass, cx, Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { InstallAppButton, InstallBanner } from '../components/install';
 import { PageOutlet } from '../components/PageOutlet';
+import { BackButton } from '../components/BackButton';
 import { t } from '../i18n';
 
 const links = [
@@ -35,13 +36,15 @@ export function PublicLayout() {
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">{t('nav.skip')}</a>
       <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <Logo />
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+          <BackButton className="-ms-2.5 max-sm:px-2" />
+          <Logo narrow={location.pathname !== '/'} />
           <nav className="ms-6 hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label={t('nav.menu')}>
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{t(l.label)}</NavLink>)}
           </nav>
           <div className="ms-auto flex items-center gap-1 sm:gap-2">
-            <InstallAppButton label={false} />
+            {/* On phones the install offer is the banner at the bottom: the header keeps room for "back". */}
+            <span className="contents max-sm:hidden"><InstallAppButton label={false} /></span>
             <LanguageToggle />
             <ThemeToggle />
             {user ? (

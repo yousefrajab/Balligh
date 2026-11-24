@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { BrandMark } from '../components/brand';
 import { Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { PageOutlet } from '../components/PageOutlet';
+import { BackButton } from '../components/BackButton';
 import { HeroIllustration } from '../components/illustrations';
 import { t, tr } from '../i18n';
 
@@ -53,7 +54,8 @@ export function AuthLayout() {
       </aside>
 
       <main className="relative flex flex-col p-4 sm:p-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
+          <BackButton className="-ms-2.5" />
           <div className="lg:hidden"><Logo /></div>
           <div className="ms-auto flex items-center gap-1"><LanguageToggle /><ThemeToggle /></div>
         </div>

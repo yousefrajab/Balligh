@@ -156,11 +156,12 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Logo({ to = '/', compact = false }: { to?: string; compact?: boolean }) {
+/** `narrow`: on small phones only the mark is shown, leaving room in the header (e.g. for "back"). */
+export function Logo({ to = '/', compact = false, narrow = false }: { to?: string; compact?: boolean; narrow?: boolean }) {
   return (
     <Link to={to} className="inline-flex items-center gap-2.5 font-bold text-ink" aria-label={t('app.name')}>
       <BrandMark className="size-9" />
-      {!compact && <span className="text-xl">{t('app.name')}</span>}
+      {!compact && <span className={cx('text-xl', narrow && 'max-[420px]:hidden')}>{t('app.name')}</span>}
     </Link>
   );
 }

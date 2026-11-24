@@ -114,6 +114,19 @@ describe('reviewer decisions', () => {
     expect((await prisma.duplicateCandidate.findFirstOrThrow({ where: { reportId: ids.copy } })).decision).toBe('REJECTED');
   });
 
+  it('a report already resolved and closed is never marked as a duplicate: its cycle is over', async () => {
+    const pair = await prisma.duplicateCandidate.findFirstOrThrow({ where: { reportId: ids.copy } });
+    const copy = await prisma.report.findUniqueOrThrow({ where: { id: ids.copy } });
+    await prisma.report.update({ where: { id: ids.copy }, data: { status: 'CLOSED' } });
+    await prisma.duplicateCandidate.update({ where: { id: pair.id }, data: { decision: 'PENDING' } });
+    const res = await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', reviewer).send({ decision: 'CONFIRMED' });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('duplicates.duplicateClosed');
+    expect((await prisma.report.findUniqueOrThrow({ where: { id: ids.copy } })).status).toBe('CLOSED');
+    await prisma.report.update({ where: { id: ids.copy }, data: { status: copy.status } });
+    await prisma.duplicateCandidate.update({ where: { id: pair.id }, data: { decision: 'REJECTED' } });
+  });
+
   it('"not duplicates" closes the question for good', async () => {
     const pair = await prisma.duplicateCandidate.findFirstOrThrow({ where: { reportId: ids.mawasiB } });
     expect((await request(app).post(`/api/v1/review/duplicates/${pair.id}/decide`).set('Cookie', reviewer).send({ decision: 'REJECTED' })).status).toBe(404);

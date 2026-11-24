@@ -8,7 +8,7 @@ export const ar = {
     openData: 'البيانات المفتوحة',
     home: 'الرئيسية', about: 'عن المنصة', how: 'كيف تعمل؟', organizations: 'المنظمات', faq: 'الأسئلة الشائعة',
     contact: 'تواصل معنا', privacy: 'الخصوصية', terms: 'شروط الاستخدام', login: 'تسجيل الدخول', register: 'إنشاء حساب',
-    report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة',
+    report: 'بلّغ عن مشكلة', dashboard: 'لوحتي', profile: 'الملف الشخصي', logout: 'تسجيل الخروج', menu: 'القائمة', back: 'رجوع',
     theme: 'تبديل الوضع الليلي', skip: 'تخطّ إلى المحتوى', map: 'الخريطة', stats: 'الإحصائيات', newReport: 'بلاغ جديد', myReports: 'بلاغاتي',
   },
   roles: { USER: 'مُبلّغ', ADMIN: 'مدير النظام', REVIEWER: 'مراجع', ORG_ADMIN: 'مدير منظمة' },
@@ -106,7 +106,7 @@ export const ar = {
     locked: 'لا يمكن تعديل الإعدادات أو العينات بعد بدء التشغيل؛ النتائج تعتمد عليها. أنشئ تجربة جديدة.',
   },
   duplicates: {
-    alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.',
+    alreadyDecided: 'حُسم هذا الزوج من قبل.', originalClosed: 'البلاغ الأصلي مغلق أو مرفوض، لا يمكن الدمج فيه.', duplicateClosed: 'هذا البلاغ حُلّ وأُغلق، فلا يُعلَّم مكرراً.',
     alreadyDuplicate: 'هذا البلاغ مُعلَّم كمكرر بالفعل.',
   },
   healthLevel: { WATCH: 'مراقبة', WARNING: 'تحذير', ALERT: 'إنذار' },

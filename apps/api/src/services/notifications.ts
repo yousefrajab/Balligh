@@ -1,4 +1,5 @@
 import { NOTIFICATION_CHANNELS, resolveNotificationPrefs, type NotificationChannel, type NotificationGroup } from '@balligh/shared';
+import { config } from '../config.ts';
 import { notificationOrigin } from '../lib/origin.ts';
 import { prisma } from '../db.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
@@ -74,19 +75,29 @@ export async function notify(userId: number | null | undefined, type: Notificati
       ['sms', async () => (!on('sms') || (message.level === 'info' && !opts.force) ? 'OFF'
         : user.phone && user.phoneVerifiedAt ? sendSms(user.phone, message.sms) : 'NOT_CONNECTED')],
     ];
-    const results: ChannelOutcome[] = await Promise.all(jobs.map(async ([channel, run]) => {
-      try {
-        const r = await run();
-        return typeof r === 'string' ? { channel, status: r } : { channel, status: r.status, error: r.error };
-      } catch (err) {
-        return { channel, status: 'FAILED' as const, error: (err as Error).message.slice(0, 250) };
+    const deliver = async (): Promise<ChannelOutcome[]> => {
+      const results: ChannelOutcome[] = await Promise.all(jobs.map(async ([channel, run]) => {
+        try {
+          const r = await run();
+          return typeof r === 'string' ? { channel, status: r } : { channel, status: r.status, error: r.error };
+        } catch (err) {
+          return { channel, status: 'FAILED' as const, error: (err as Error).message.slice(0, 250) };
+        }
+      }));
+      const delivered = results.filter((r) => r.status === 'SENT' || r.status === 'FAILED' || r.status === 'LOGGED');
+      if (delivered.length) {
+        await prisma.notificationDelivery.createMany({ data: delivered.map((r) => ({ userId, type, channel: r.channel, status: r.status, error: r.error ?? null })) });
       }
-    }));
-    const delivered = results.filter((r) => r.status === 'SENT' || r.status === 'FAILED' || r.status === 'LOGGED');
-    if (delivered.length) {
-      await prisma.notificationDelivery.createMany({ data: delivered.map((r) => ({ userId, type, channel: r.channel, status: r.status, error: r.error ?? null })) });
+      return results;
+    };
+    // The person acting (a reviewer changing a status, replying…) does not wait for Gmail or Telegram:
+    // the bell is updated now and the other channels follow in the background. The profile's test
+    // button (force) and the tests wait, to report what happened on each channel.
+    if (!opts.force && config.NODE_ENV !== 'test') {
+      deliver().catch((err) => console.error('notify delivery failed', err));
+      return [inApp];
     }
-    const all = [inApp, ...results];
+    const all = [inApp, ...await deliver()];
     return NOTIFICATION_CHANNELS.map((c) => all.find((o) => o.channel === c)!);
   } catch (err) {
     console.error('notify failed', err);

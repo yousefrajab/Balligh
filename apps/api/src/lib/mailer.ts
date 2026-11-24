@@ -10,7 +10,19 @@ export type DeliveryResult = { status: 'SENT' | 'LOGGED' | 'FAILED'; error?: str
 export const outbox: Mail[] = [];
 
 let transport: Transporter | null = null;
-const smtp = () => (transport ??= nodemailer.createTransport(config.SMTP_URL));
+/**
+ * One pooled connection kept open and reused: Gmail answers in a second instead of a new login per
+ * email (many logins in a row are what makes it slow down or refuse). Short timeouts, so a stalled
+ * connection fails and is retried instead of holding a notification for minutes. Settings already in
+ * SMTP_URL win.
+ */
+export function smtpOptions(url: string) {
+  const u = new URL(url);
+  const defaults = { pool: 'true', maxConnections: '2', connectionTimeout: '15000', greetingTimeout: '15000', socketTimeout: '30000' };
+  for (const [k, v] of Object.entries(defaults)) if (!u.searchParams.has(k)) u.searchParams.set(k, v);
+  return u.toString();
+}
+const smtp = () => (transport ??= nodemailer.createTransport(smtpOptions(config.SMTP_URL)));
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 

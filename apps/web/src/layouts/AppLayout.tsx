@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { cx, Logo, LanguageToggle, ThemeToggle } from '../components/ui';
 import { PageOutlet } from '../components/PageOutlet';
+import { BackButton } from '../components/BackButton';
 import { OutboxBanner } from '../components/outbox';
 import { InstallAppButton } from '../components/install';
 import { t, tr } from '../i18n';
@@ -130,6 +131,7 @@ export function AppLayout() {
         <button className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={t('nav.menu')}>
           <Menu className="size-5" />
         </button>
+        <BackButton />
         <Link to="/" className="flex size-10 items-center justify-center rounded-xl text-ink-2 hover:bg-surface-2" title={t('nav.home')} aria-label={t('nav.home')}>
           <Home className="size-5" />
         </Link>
