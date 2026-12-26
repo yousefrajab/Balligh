@@ -29,7 +29,7 @@
     "protobufjs@7.6.6": true
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.66.1"
   },
   "overrides": {
     "effect": "3.22.5"
